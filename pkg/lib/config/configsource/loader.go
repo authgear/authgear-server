@@ -9,6 +9,10 @@ import (
 	"github.com/authgear/authgear-server/pkg/util/resource"
 )
 
+// ErrInvalidSecretConfig is wrapped by LoadConfig when the secrets do not
+// satisfy the app config.
+var ErrInvalidSecretConfig = errors.New("invalid secret config")
+
 func LoadConfig(ctx context.Context, res *resource.Manager) (*config.Config, error) {
 
 	result, err := res.Read(ctx, AppConfig, resource.EffectiveResource{})
@@ -47,7 +51,7 @@ func LoadConfig(ctx context.Context, res *resource.Manager) (*config.Config, err
 	config.ApplyFeatureConfigConstraints(cfg.AppConfig, cfg.FeatureConfig)
 
 	if err = cfg.SecretConfig.Validate(ctx, cfg.AppConfig); err != nil {
-		return nil, fmt.Errorf("invalid secret config: %w", err)
+		return nil, fmt.Errorf("%w: %w", ErrInvalidSecretConfig, err)
 	}
 
 	return cfg, nil

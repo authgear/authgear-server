@@ -270,6 +270,21 @@ func (s *AppService) GetManyProjectQuota(ctx context.Context, userIDs []string) 
 
 // LoadRawAppConfig does not need connection.
 func (s *AppService) LoadRawAppConfig(ctx context.Context, app *model.App) (*config.AppConfig, string, error) {
+	bytes, checksum, err := s.LoadRawAppConfigFile(ctx, app)
+	if err != nil {
+		return nil, "", err
+	}
+
+	var cfg *config.AppConfig
+	if err := yaml.Unmarshal(bytes, &cfg); err != nil {
+		return nil, "", err
+	}
+	return cfg, checksum, nil
+}
+
+// LoadRawAppConfigFile returns authgear.yaml as stored, and its checksum.
+// It does not need connection.
+func (s *AppService) LoadRawAppConfigFile(ctx context.Context, app *model.App) ([]byte, string, error) {
 	resMgr := s.AppResMgrFactory.NewManagerWithAppContext(app.Context)
 	result, err := resMgr.ReadAppFile(ctx, configsource.AppConfig,
 		&resource.AppFile{
@@ -280,12 +295,7 @@ func (s *AppService) LoadRawAppConfig(ctx context.Context, app *model.App) (*con
 	}
 
 	bytes := result.([]byte)
-	checksum := checksum.CRC32IEEEInHex(bytes)
-	var cfg *config.AppConfig
-	if err := yaml.Unmarshal(bytes, &cfg); err != nil {
-		return nil, "", err
-	}
-	return cfg, checksum, nil
+	return bytes, checksum.CRC32IEEEInHex(bytes), nil
 }
 
 // LoadAppSecretConfig does not need connection.
