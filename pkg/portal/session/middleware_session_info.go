@@ -1,16 +1,13 @@
 package session
 
 import (
-	"context"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 
 	"github.com/lestrrat-go/jwx/v2/jwk"
 	"github.com/lestrrat-go/jwx/v2/jwt"
-	"github.com/patrickmn/go-cache"
 
 	"github.com/authgear/authgear-server/pkg/api/model"
 	portalconfig "github.com/authgear/authgear-server/pkg/portal/config"
@@ -19,21 +16,9 @@ import (
 	"github.com/authgear/authgear-server/pkg/util/jwtutil"
 )
 
-var simpleCache = cache.New(5*time.Minute, 10*time.Minute)
-
-const cacheKeyJWKs = "jwks"
-
-type jwtClock struct {
-	Clock clock.Clock
-}
-
-func (c jwtClock) Now() time.Time {
-	return c.Clock.NowUTC()
-}
-
 type SessionInfoMiddleware struct {
 	AuthgearConfig *portalconfig.AuthgearConfig
-	HTTPClient     HTTPClient
+	JWKS           *JWKSProvider
 	Clock          clock.Clock
 }
 
@@ -53,7 +38,11 @@ func (m *SessionInfoMiddleware) Handle(next http.Handler) http.Handler {
 func (m *SessionInfoMiddleware) handleAuthorizationHeader(next http.Handler, w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	jwkSet, err := m.getJWKs(ctx)
+	jwkSet, err := m.JWKS.GetJWKs(ctx)
+	if err != nil {
+		panic(err)
+	}
+	audience, err := EndpointOrigin(m.AuthgearConfig.Endpoint)
 	if err != nil {
 		panic(err)
 	}
@@ -63,14 +52,16 @@ func (m *SessionInfoMiddleware) handleAuthorizationHeader(next http.Handler, w h
 	if authorization == "" {
 		// keep sessionInfo as nil. It means no session.
 	} else {
-		sessionInfo = m.jwtToSessionInfo(jwkSet, r.Header)
+		sessionInfo = m.jwtToSessionInfo(jwkSet, audience, r.Header)
 	}
 
 	r = r.WithContext(WithSessionInfo(ctx, sessionInfo))
 	next.ServeHTTP(w, r)
 }
 
-func (m *SessionInfoMiddleware) jwtToSessionInfo(jwkSet jwk.Set, header http.Header) (sessionInfo *model.SessionInfo) {
+// jwtToSessionInfo accepts only a JWT access token whose aud contains audience.
+// An opaque access token fails the typ check below; do not add a fallback for it.
+func (m *SessionInfoMiddleware) jwtToSessionInfo(jwkSet jwk.Set, audience string, header http.Header) (sessionInfo *model.SessionInfo) {
 	// Initialize to zero value.
 	// Zero value means invalid session.
 	sessionInfo = &model.SessionInfo{}
@@ -92,8 +83,9 @@ func (m *SessionInfoMiddleware) jwtToSessionInfo(jwkSet jwk.Set, header http.Hea
 	token, err := jwt.ParseString(rawToken,
 		jwt.WithVerify(true),
 		jwt.WithKeySet(jwkSet),
-		jwt.WithClock(jwtClock{m.Clock}),
+		jwt.WithClock(JWTClock{m.Clock}),
 		jwt.WithAcceptableSkew(duration.ClockSkew),
+		jwt.WithAudience(audience),
 	)
 	if err != nil {
 		return
@@ -152,63 +144,6 @@ func (m *SessionInfoMiddleware) jwtToSessionInfo(jwkSet jwk.Set, header http.Hea
 
 	sessionInfo.IsValid = true
 	return
-}
-
-func (m *SessionInfoMiddleware) getJWKs(ctx context.Context) (jwk.Set, error) {
-	jwkIface, ok := simpleCache.Get(cacheKeyJWKs)
-	if ok {
-		return jwkIface.(jwk.Set), nil
-	}
-
-	parsedEndpoint, err := url.Parse(m.AuthgearConfig.Endpoint)
-	if err != nil {
-		return nil, err
-	}
-
-	// HTTP Host header includes port, so we use .Host
-	httpHostHeader := parsedEndpoint.Host
-
-	connectionEndpoint := parsedEndpoint.String()
-	if m.AuthgearConfig.EndpointInternal != "" {
-		connectionEndpoint = m.AuthgearConfig.EndpointInternal
-	}
-
-	jwksURI, err := url.JoinPath(connectionEndpoint, "/oauth2/jwks")
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequestWithContext(ctx, "GET", jwksURI, nil)
-	if err != nil {
-		return nil, err
-	}
-	// This is the most important line.
-	req.Host = httpHostHeader
-	// When EndpointInternal is an HTTP URL but the public Endpoint is HTTPS,
-	// PublicOriginMiddleware on the auth server would issue a 307 redirect because
-	// the request scheme doesn't match the configured public_origin scheme.
-	// Setting X-Forwarded-Proto to the public endpoint's scheme tells the middleware
-	// that the request is already on the correct scheme, suppressing the redirect.
-	// This mirrors what a TLS-terminating load balancer does when forwarding to an
-	// internal HTTP backend.
-	req.Header.Set("X-Forwarded-Proto", parsedEndpoint.Scheme)
-
-	resp, err := m.HTTPClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("failed to fetch OIDC JWKs: unexpected status code: %v", resp.StatusCode)
-	}
-
-	jwkSet, err := jwk.ParseReader(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-	simpleCache.Set(cacheKeyJWKs, jwkSet, 0)
-
-	return jwkSet, nil
 }
 
 func (m *SessionInfoMiddleware) handleCookie(next http.Handler, w http.ResponseWriter, r *http.Request) {

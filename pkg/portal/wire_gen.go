@@ -83,10 +83,14 @@ func newSessionInfoMiddleware(p *deps.RequestProvider) httproute.Middleware {
 	rootProvider := p.RootProvider
 	authgearConfig := rootProvider.AuthgearConfig
 	httpClient := session.NewHTTPClient()
+	jwksProvider := &session.JWKSProvider{
+		AuthgearConfig: authgearConfig,
+		HTTPClient:     httpClient,
+	}
 	clock := _wireSystemClockValue
 	sessionInfoMiddleware := &session.SessionInfoMiddleware{
 		AuthgearConfig: authgearConfig,
-		HTTPClient:     httpClient,
+		JWKS:           jwksProvider,
 		Clock:          clock,
 	}
 	return sessionInfoMiddleware

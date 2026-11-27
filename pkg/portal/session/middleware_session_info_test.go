@@ -65,11 +65,22 @@ func buildTestJWKSet(t *testing.T) (privateJWKSet jwk.Set, publicJWKSet jwk.Set)
 	return set, pubSet
 }
 
+const testAudience = "https://accounts.example.com"
+
 // signToken builds and signs a JWT with the given typ header and claims.
 func signToken(t *testing.T, privJWKSet jwk.Set, typ string, sub string, issuedAt time.Time, expiry time.Time) string {
 	t.Helper()
+	return signTokenWithAudience(t, privJWKSet, typ, sub, issuedAt, expiry, []string{testAudience})
+}
+
+// signTokenWithAudience is signToken with an explicit aud; nil omits the claim.
+func signTokenWithAudience(t *testing.T, privJWKSet jwk.Set, typ string, sub string, issuedAt time.Time, expiry time.Time, aud []string) string {
+	t.Helper()
 
 	claims := jwt.New()
+	if aud != nil {
+		_ = claims.Set(jwt.AudienceKey, aud)
+	}
 	_ = claims.Set(jwt.SubjectKey, sub)
 	_ = claims.Set(jwt.IssuedAtKey, issuedAt.Unix())
 	_ = claims.Set(jwt.ExpirationKey, expiry.Unix())
@@ -107,7 +118,7 @@ func TestJWTToSessionInfo(t *testing.T) {
 
 		Convey("valid at+jwt access token returns valid session", func() {
 			token := signToken(t, privJWKSet, "at+jwt", "user123", now.Add(-1*time.Minute), now.Add(1*time.Hour))
-			info := m.jwtToSessionInfo(pubJWKSet, makeHeader(token))
+			info := m.jwtToSessionInfo(pubJWKSet, testAudience, makeHeader(token))
 			So(info.IsValid, ShouldBeTrue)
 			So(info.UserID, ShouldEqual, "user123")
 			So(info.UserVerified, ShouldBeTrue)
@@ -116,25 +127,48 @@ func TestJWTToSessionInfo(t *testing.T) {
 
 		Convey("id_token with typ JWT is rejected", func() {
 			token := signToken(t, privJWKSet, "JWT", "user123", now.Add(-1*time.Minute), now.Add(1*time.Hour))
-			info := m.jwtToSessionInfo(pubJWKSet, makeHeader(token))
+			info := m.jwtToSessionInfo(pubJWKSet, testAudience, makeHeader(token))
 			So(info.IsValid, ShouldBeFalse)
 		})
 
 		Convey("missing Authorization header returns invalid session", func() {
-			info := m.jwtToSessionInfo(pubJWKSet, http.Header{})
+			info := m.jwtToSessionInfo(pubJWKSet, testAudience, http.Header{})
 			So(info.IsValid, ShouldBeFalse)
 		})
 
 		Convey("malformed Authorization header returns invalid session", func() {
 			h := http.Header{}
 			h.Set("Authorization", "notabearer")
-			info := m.jwtToSessionInfo(pubJWKSet, h)
+			info := m.jwtToSessionInfo(pubJWKSet, testAudience, h)
 			So(info.IsValid, ShouldBeFalse)
 		})
 
 		Convey("expired token returns invalid session", func() {
 			token := signToken(t, privJWKSet, "at+jwt", "user123", now.Add(-2*time.Hour), now.Add(-1*time.Hour))
-			info := m.jwtToSessionInfo(pubJWKSet, makeHeader(token))
+			info := m.jwtToSessionInfo(pubJWKSet, testAudience, makeHeader(token))
+			So(info.IsValid, ShouldBeFalse)
+		})
+
+		Convey("token whose aud contains the endpoint origin among others returns valid session", func() {
+			token := signTokenWithAudience(t, privJWKSet, "at+jwt", "user123", now.Add(-1*time.Minute), now.Add(1*time.Hour), []string{"https://other.example.com", testAudience})
+			info := m.jwtToSessionInfo(pubJWKSet, testAudience, makeHeader(token))
+			So(info.IsValid, ShouldBeTrue)
+		})
+
+		Convey("token bound to another resource returns invalid session", func() {
+			token := signTokenWithAudience(t, privJWKSet, "at+jwt", "user123", now.Add(-1*time.Minute), now.Add(1*time.Hour), []string{"https://portal.example.com/api/mcp"})
+			info := m.jwtToSessionInfo(pubJWKSet, testAudience, makeHeader(token))
+			So(info.IsValid, ShouldBeFalse)
+		})
+
+		Convey("token without aud returns invalid session", func() {
+			token := signTokenWithAudience(t, privJWKSet, "at+jwt", "user123", now.Add(-1*time.Minute), now.Add(1*time.Hour), nil)
+			info := m.jwtToSessionInfo(pubJWKSet, testAudience, makeHeader(token))
+			So(info.IsValid, ShouldBeFalse)
+		})
+
+		Convey("opaque access token returns invalid session", func() {
+			info := m.jwtToSessionInfo(pubJWKSet, testAudience, makeHeader("Jt3dZ0vb2cA1lH8Qx7wE9rKmN4pS6uYz.dGhpcy1pcy1vcGFxdWU"))
 			So(info.IsValid, ShouldBeFalse)
 		})
 
@@ -142,7 +176,7 @@ func TestJWTToSessionInfo(t *testing.T) {
 			// Sign with our private key but verify against an empty JWK set — no matching key.
 			emptyPubSet := jwk.NewSet()
 			token := signToken(t, privJWKSet, "at+jwt", "user123", now.Add(-1*time.Minute), now.Add(1*time.Hour))
-			info := m.jwtToSessionInfo(emptyPubSet, makeHeader(token))
+			info := m.jwtToSessionInfo(emptyPubSet, testAudience, makeHeader(token))
 			So(info.IsValid, ShouldBeFalse)
 		})
 	})
