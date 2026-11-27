@@ -25,6 +25,18 @@ var ArgDatabaseSchema = &cobraviper.StringArgument{
 	Usage:        "Database schema",
 }
 
+var ArgPortalAuthgearAppID = &cobraviper.StringArgument{
+	ArgumentName: "app-id",
+	EnvName:      "AUTHGEAR_APP_ID",
+	Usage:        "The ID of the portal's Authgear project",
+}
+
+var ArgAppCustomResourceDirectory = &cobraviper.StringArgument{
+	ArgumentName: "app-custom-resource-directory",
+	EnvName:      "APP_CUSTOM_RESOURCE_DIRECTORY",
+	Usage:        "Directory of base resources shared by every app, such as base secrets",
+}
+
 var ArgAuditDatabaseURL = &cobraviper.StringArgument{
 	ArgumentName: "audit-database-url",
 	EnvName:      "AUDIT_DATABASE_URL",
