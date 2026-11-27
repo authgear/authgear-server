@@ -92,8 +92,9 @@ This runs `scripts/sh/setup-dev.sh`, which is idempotent and safe to re-run. It 
 3. Generates `./var/authgear.yaml` and `./var/authgear.secrets.yaml`
 4. Runs all DB migrations (authgear, audit, images, search, portal)
 5. Creates the portal config-source row
-6. Creates MinIO buckets (`images`, `userexport`)
-7. Creates the bootstrap admin account and grants it `owner` on the `accounts` app
+6. Registers the portal MCP resource and enables CIMD (`internal mcp setup`)
+7. Creates MinIO buckets (`images`, `userexport`)
+8. Creates the bootstrap admin account and grants it `owner` on the `accounts` app
 
 **Prerequisites:** `docker` or `podman` on `$PATH`, and `jq`. Auto-detects `podman` if `docker` is not found; override with `COMPOSE_CMD="podman compose"`.
 
