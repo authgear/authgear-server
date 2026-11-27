@@ -87,7 +87,15 @@ The MCP server accepts a request only when all of these hold, otherwise it gets 
 
 The user is `sub`. Per-project access is then checked per tool: the user must be a collaborator (owner or editor) of the project, the same rule the portal applies.
 
-The portal GraphQL API accepts a bearer access token only when its `aud` contains the authorization server's endpoint, the default audience of a first-party client's JWT access token. It therefore rejects an MCP access token, and a token bound to any other Resource. A portal deployed to authenticate through the [session resolver](./api-resolver.md) instead already rejects every third-party token there; see [Access Token Behavior by Client Kind](./client.md#access-token-behavior-by-client-kind).
+Other portal endpoints reject an MCP access token:
+
+| Endpoint | Accepts a bearer access token when |
+|---|---|
+| Portal GraphQL API and the portal's Admin API proxy (`/api/apps/<app ID>/...`), portal authenticating with access tokens | It is a JWT access token whose `aud` contains the authorization server's endpoint, the default audience of a first-party client's JWT access token. The portal's client must therefore issue JWT access tokens. |
+| The same, portal authenticating through the [session resolver](./api-resolver.md) | The session resolver accepts it: any first-party client's token, opaque or JWT, and never a third-party client's. See [Access Token Behavior by Client Kind](./client.md#access-token-behavior-by-client-kind). |
+| Site Admin API | As in the first row, against its own authorization server |
+
+Either way, a third-party client's token is rejected, whether it is bound to the MCP resource or any other Resource, or is the opaque token a third-party client receives without `resource`.
 
 ### Scopes
 
@@ -116,12 +124,12 @@ The command makes the project match this state, creating or updating as needed:
 
 | | |
 |---|---|
-| Resource URI | `<portal origin>/api/mcp` |
+| Resource URI | `<portal origin>/api/mcp`, as given; `http://` is allowed, since the [Resource URI Requirements](./api-resource.md#resource-uri-requirements) do not apply to this Resource |
 | Scopes | `projects:read`, `projects:write` |
 | Access policy | Every client category is allowed, on the Resource and on both Scopes |
 | `authgear.yaml` | [CIMD](./cimd.md) enabled |
 
-[DCR](./dcr.md) open registration is not enabled by the command; an operator may enable it as a fallback for clients without CIMD support. The scripts that set up a new portal (Authgear ONCE and local development) run the command.
+[DCR](./dcr.md) open registration is not enabled by the command; an operator may enable it as a fallback for clients without CIMD support. The local development setup script runs the command.
 
 The user sees a consent screen naming the client and the scopes before any token is issued.
 

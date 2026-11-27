@@ -53,6 +53,8 @@ The URI of a Resource must satisfy the following:
 - It must not have a fragment component.
 - It must not have a userinfo component.
 
+The [Portal MCP](./portal-mcp.md#registering-the-mcp-resource) Resource is the one exception: it is registered by a command, not through the Admin API or the portal, and is not checked against these requirements.
+
 ## Scope Requirements
 
 Scopes are defined per-Resource. A scope value must:
