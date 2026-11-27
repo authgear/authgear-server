@@ -1,0 +1,135 @@
+name: An MCP client gets an MCP access token through authorize, consent and code exchange
+# The resource is registered by `authgear-portal internal mcp setup`, so its
+# http:// URI skips the Resource URI Requirements. This proves such a resource
+# works at the authorization and token endpoints for a CIMD client, the way a
+# real MCP client obtains a token. The portal tests use tokens of this shape.
+authgear.features.yaml:
+  override: |
+    oauth:
+      client_id_metadata_document:
+        insecure_http_allowed: true
+before:
+  - type: user_import
+    user_import: users.json
+steps:
+  - name: mcp_setup
+    action: run_cli
+    run_cli_binary: authgear-portal
+    run_cli_args:
+      - internal
+      - mcp
+      - setup
+      - --app-id
+      - "{{ .AppID }}"
+      - --portal-origin
+      - http://localhost:4004
+    run_cli_output:
+      exit_code: "0"
+
+  - name: configure_document
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:2727/_control/set
+    http_request_body: |
+      {
+        "path": "portal-mcp-{{ .AppID }}.json",
+        "document": {
+          "client_id": "http://localhost:2727/portal-mcp-{{ .AppID }}.json",
+          "client_name": "Example MCP Client",
+          "redirect_uris": ["http://localhost:4000"],
+          "grant_types": ["authorization_code", "refresh_token"],
+          "response_types": ["code"],
+          "token_endpoint_auth_method": "none"
+        }
+      }
+    http_output:
+      http_status: 200
+
+  - name: oauth_setup
+    action: oauth_setup
+    oauth_setup_client_id: "http://localhost:2727/portal-mcp-{{ .AppID }}.json"
+    oauth_setup_scope:
+      - openid
+      - projects:read
+      - projects:write
+    oauth_setup_resource: http://localhost:4004/api/mcp
+
+  - name: create_flow
+    action: create
+    input: |
+      {
+        "type": "login",
+        "name": "default",
+        "url_query": "{{ .steps.oauth_setup.result.query }}"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "identify"
+          }
+        }
+
+  - name: identify
+    action: input
+    input: |
+      {
+        "identification": "username",
+        "login_id": "e2e_login"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "authenticate"
+          }
+        }
+
+  - name: authenticate
+    action: input
+    input: |
+      {
+        "authentication": "primary_password",
+        "password": "password"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "finished",
+            "data": {
+              "finish_redirect_uri": "[[string]]"
+            }
+          }
+        }
+
+  - name: view_consent_page
+    action: http_request
+    http_request_method: GET
+    http_request_url: "{{ .steps.authenticate.result.action.data.finish_redirect_uri }}"
+    http_output:
+      http_status: 200
+      html_text_contains:
+        - "Example MCP Client"
+        - "projects:read"
+        - "projects:write"
+
+  - name: approve_consent
+    action: oauth_approve_consent
+    oauth_approve_consent_redirect_uri: "{{ .steps.authenticate.result.action.data.finish_redirect_uri }}"
+
+  - name: exchange_code
+    action: oauth_exchange_code
+    oauth_exchange_code_code_verifier: "{{ .steps.oauth_setup.result.code_verifier }}"
+    oauth_exchange_code_redirect_uri: "{{ .steps.approve_consent.result.redirect_uri }}"
+    oauth_exchange_code_client_id: "http://localhost:2727/portal-mcp-{{ .AppID }}.json"
+    output:
+      result: |
+        {
+          "access_token_is_jwt": true,
+          "access_token_claims": {
+            "aud": ["http://localhost:4004/api/mcp"],
+            "client_id": "http://localhost:2727/portal-mcp-{{ .AppID }}.json",
+            "scope": "openid projects:read projects:write"
+          }
+        }

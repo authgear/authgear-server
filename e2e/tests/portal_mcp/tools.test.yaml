@@ -1,0 +1,294 @@
+name: Portal MCP tools list, read and update a project's authgear.yaml
+# e2e-portal is the portal's Authgear project (AUTHGEAR_ENDPOINT=http://localhost:4000).
+# The grant is bound to the MCP resource, then refreshed at localhost:4000 so
+# the access token has the iss and aud the portal checks.
+app_id: e2e-portal
+authgear.yaml:
+  override: |
+    http:
+      public_origin: "http://localhost:4000"
+before:
+  - type: custom_sql
+    custom_sql:
+      path: fixture.sql
+steps:
+  - name: generate_token
+    action: generate_refresh_token
+    generate_refresh_token_user_id: "00000000-0000-0000-0000-00000000c001"
+    generate_refresh_token_client_id: e2e
+    generate_refresh_token_resource: http://localhost:4004/api/mcp
+    generate_refresh_token_scope:
+      - openid
+      - offline_access
+      - projects:read
+      - projects:write
+
+  - name: get_access_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4000/oauth2/token
+    http_request_form_urlencoded_body:
+      grant_type: refresh_token
+      refresh_token: "{{ .steps.generate_token.result.refresh_token }}"
+      client_id: e2e
+    http_output:
+      http_status: 200
+      access_token_claims: |
+        {
+          "iss": "http://localhost:4000",
+          "aud": ["http://localhost:4004/api/mcp"],
+          "scope": "openid offline_access projects:read projects:write"
+        }
+
+  - name: list_projects
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": { "name": "list_projects", "arguments": {} }
+      }
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "result": {
+            "isError": "[[never]]",
+            "structuredContent": {
+              "projects": [
+                {
+                  "project_id": "e2e-portal",
+                  "public_origin": "http://localhost:4000"
+                }
+              ]
+            }
+          }
+        }
+
+  - name: get_project_config
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": { "name": "get_project_config", "arguments": { "project_id": "e2e-portal" } }
+      }
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "result": {
+            "structuredContent": {
+              "config": "[[string]]",
+              "checksum": "[[string]]"
+            }
+          }
+        }
+
+  - name: get_unknown_project
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/call",
+        "params": { "name": "get_project_config", "arguments": { "project_id": "e2e-siteadmin-app-alpha" } }
+      }
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "result": {
+            "isError": true,
+            "content": [
+              {
+                "type": "text",
+                "text": "project not found, or you are not a collaborator of it. Call list_projects to see the projects you can access."
+              }
+            ]
+          }
+        }
+
+  - name: update_with_stale_checksum
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tools/call",
+        "params": {
+          "name": "update_project_config",
+          "arguments": {
+            "project_id": "e2e-portal",
+            "config": {{ toJson .steps.get_project_config.result.http_json_body.result.structuredContent.config }},
+            "checksum": "00000000deadbeef"
+          }
+        }
+      }
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "result": {
+            "isError": true,
+            "content": [
+              {
+                "type": "text",
+                "text": "authgear.yaml has changed since it was read. Call get_project_config again and reapply your edit to the new config."
+              }
+            ]
+          }
+        }
+
+  - name: update_changing_id
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 5,
+        "method": "tools/call",
+        "params": {
+          "name": "update_project_config",
+          "arguments": {
+            "project_id": "e2e-portal",
+            "config": {{ toJson (replace "id: e2e-portal" "id: another-project" .steps.get_project_config.result.http_json_body.result.structuredContent.config) }},
+            "checksum": "{{ .steps.get_project_config.result.http_json_body.result.structuredContent.checksum }}"
+          }
+        }
+      }
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "result": {
+            "isError": true,
+            "content": [
+              {
+                "type": "text",
+                "text": "id must stay \"e2e-portal\". Keep id as it was and call update_project_config again."
+              }
+            ]
+          }
+        }
+
+  - name: update_with_invalid_config
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 6,
+        "method": "tools/call",
+        "params": {
+          "name": "update_project_config",
+          "arguments": {
+            "project_id": "e2e-portal",
+            "config": "id: e2e-portal\nhttp:\n  public_origin: 123\n",
+            "checksum": "{{ .steps.get_project_config.result.http_json_body.result.structuredContent.checksum }}"
+          }
+        }
+      }
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "result": {
+            "isError": true,
+            "content": [
+              {
+                "type": "text",
+                "text": "[[string]]"
+              }
+            ]
+          }
+        }
+
+  # Saving the file back unchanged goes through the same path as an edit
+  # without changing e2e-portal, which other tests share.
+  - name: update_project_config
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "tools/call",
+        "params": {
+          "name": "update_project_config",
+          "arguments": {
+            "project_id": "e2e-portal",
+            "config": {{ toJson .steps.get_project_config.result.http_json_body.result.structuredContent.config }},
+            "checksum": "{{ .steps.get_project_config.result.http_json_body.result.structuredContent.checksum }}"
+          }
+        }
+      }
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "result": {
+            "isError": "[[never]]",
+            "structuredContent": {
+              "checksum": "[[string]]"
+            }
+          }
+        }
+
+  - name: audit_log_written
+    action: audit_query
+    audit_query: |
+      SELECT activity_type
+      FROM _audit_log
+      WHERE app_id = 'e2e-portal'
+        AND activity_type = 'project.app.updated'
+        AND data->'context'->'audit_context'->>'actor_user_id' = '00000000-0000-0000-0000-00000000c001'
+      LIMIT 1
+    audit_query_output:
+      rows: |
+        [
+          {
+            "activity_type": "project.app.updated"
+          }
+        ]

@@ -1,0 +1,155 @@
+name: Site Admin API rejects MCP access tokens, other resources' tokens and opaque tokens
+# The site admin verifies bearer tokens itself against
+# SITEADMIN_AUTHGEAR_ENDPOINT=http://localhost:4000 (e2e-portal). It must
+# accept only a JWT access token whose aud is that endpoint.
+app_id: e2e-portal
+authgear.yaml:
+  override: |
+    http:
+      public_origin: "http://localhost:4000"
+before:
+  - type: custom_sql
+    custom_sql:
+      path: fixture.sql
+steps:
+  # Control: a first-party token for the Authgear endpoint is accepted.
+  - name: generate_first_party_token
+    action: generate_refresh_token
+    generate_refresh_token_user_id: "00000000-0000-0000-0000-00000000c001"
+    generate_refresh_token_client_id: e2e
+
+  - name: get_first_party_access_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4000/oauth2/token
+    http_request_form_urlencoded_body:
+      grant_type: refresh_token
+      refresh_token: "{{ .steps.generate_first_party_token.result.refresh_token }}"
+      client_id: e2e
+    http_output:
+      http_status: 200
+
+  - name: site_admin_accepts_first_party_token
+    action: http_request
+    http_request_method: GET
+    http_request_url: http://127.0.0.1:4003/api/v1/plans
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_first_party_access_token.result.http_json_body.access_token }}"
+    http_output:
+      http_status: 200
+
+  # An MCP access token issued to a third-party client.
+  - name: generate_third_party_mcp_token
+    action: generate_refresh_token
+    generate_refresh_token_user_id: "00000000-0000-0000-0000-00000000c001"
+    generate_refresh_token_client_id: e2ethirdparty
+    generate_refresh_token_resource: http://localhost:4004/api/mcp
+    generate_refresh_token_scope:
+      - openid
+      - offline_access
+      - projects:read
+
+  - name: get_third_party_mcp_access_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4000/oauth2/token
+    http_request_form_urlencoded_body:
+      grant_type: refresh_token
+      refresh_token: "{{ .steps.generate_third_party_mcp_token.result.refresh_token }}"
+      client_id: e2ethirdparty
+      client_secret: e2esecret
+    http_output:
+      http_status: 200
+      access_token_claims: |
+        {
+          "aud": ["http://localhost:4004/api/mcp"],
+          "client_id": "e2ethirdparty"
+        }
+
+  - name: site_admin_rejects_mcp_token
+    action: http_request
+    http_request_method: GET
+    http_request_url: http://127.0.0.1:4003/api/v1/plans
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_third_party_mcp_access_token.result.http_json_body.access_token }}"
+    http_output:
+      http_status: 401
+
+  - name: mcp_accepts_third_party_mcp_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_third_party_mcp_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": { "name": "list_projects", "arguments": {} }
+      }
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "result": {
+            "structuredContent": {
+              "projects": [
+                { "project_id": "e2e-portal" }
+              ]
+            }
+          }
+        }
+
+  # Without a resource, a third-party client gets an opaque access token.
+  - name: generate_third_party_token
+    action: generate_refresh_token
+    generate_refresh_token_user_id: "00000000-0000-0000-0000-00000000c001"
+    generate_refresh_token_client_id: e2ethirdparty
+    generate_refresh_token_scope:
+      - openid
+      - offline_access
+
+  - name: get_third_party_opaque_access_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4000/oauth2/token
+    http_request_form_urlencoded_body:
+      grant_type: refresh_token
+      refresh_token: "{{ .steps.generate_third_party_token.result.refresh_token }}"
+      client_id: e2ethirdparty
+      client_secret: e2esecret
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "access_token": "[[string]]"
+        }
+
+  - name: site_admin_rejects_opaque_token
+    action: http_request
+    http_request_method: GET
+    http_request_url: http://127.0.0.1:4003/api/v1/plans
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_third_party_opaque_access_token.result.http_json_body.access_token }}"
+    http_output:
+      http_status: 401
+
+  - name: mcp_rejects_opaque_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_third_party_opaque_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/list"
+      }
+    http_output:
+      http_status: 401
