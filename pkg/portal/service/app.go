@@ -59,7 +59,7 @@ var projectIDPattern_invalid = regexp.MustCompile("^[a-z]{2}-")
 
 type AppConfigService interface {
 	ResolveContext(ctx context.Context, appID string, fn func(context.Context, *config.AppContext) error) error
-	UpdateResources(ctx context.Context, appID string, updates []*resource.ResourceFile) error
+	UpdateResources(ctx context.Context, appID string, updates []*resource.ResourceFile, expectedChecksums map[string]string) error
 	Create(ctx context.Context, opts *CreateAppOptions) error
 }
 
@@ -478,7 +478,7 @@ func (s *AppService) UpdateResources(ctx context.Context, app *model.App, update
 			if err != nil {
 				return err
 			}
-			return s.AppConfigs.UpdateResources(ctx, app.ID, files)
+			return s.updateAppConfigs(ctx, app.ID, files, updates)
 		}
 	}
 
@@ -538,12 +538,29 @@ func (s *AppService) UpdateResources0(ctx context.Context, app *model.App, updat
 		return err
 	}
 
-	err = s.AppConfigs.UpdateResources(ctx, app.ID, files)
+	err = s.updateAppConfigs(ctx, app.ID, files, updates)
 	if err != nil {
 		return err
 	}
 
 	return nil
+}
+
+// updateAppConfigs writes files, checking each update's checksum again on
+// the stored file, as the one ApplyUpdates0 checked may be cached and stale.
+func (s *AppService) updateAppConfigs(ctx context.Context, appID string, files []*resource.ResourceFile, updates []appresource.Update) error {
+	expectedChecksums := map[string]string{}
+	for _, u := range updates {
+		if u.Checksum != "" {
+			expectedChecksums[u.Path] = u.Checksum
+		}
+	}
+
+	err := s.AppConfigs.UpdateResources(ctx, appID, files, expectedChecksums)
+	if errors.Is(err, configsource.ErrResourceUpdateConflict) {
+		return appresource.ResourceUpdateConflict.New(err.Error())
+	}
+	return err
 }
 
 func (s *AppService) makeSMTPUpdate(updates []appresource.Update) (out *appresource.Update, err error) {

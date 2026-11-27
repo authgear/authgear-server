@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
@@ -20,6 +21,7 @@ import (
 	"github.com/authgear/authgear-server/pkg/lib/config/plan"
 	"github.com/authgear/authgear-server/pkg/lib/infra/db"
 	"github.com/authgear/authgear-server/pkg/lib/infra/db/globaldb"
+	"github.com/authgear/authgear-server/pkg/util/checksum"
 	"github.com/authgear/authgear-server/pkg/util/clock"
 	"github.com/authgear/authgear-server/pkg/util/filepathutil"
 	"github.com/authgear/authgear-server/pkg/util/httproute"
@@ -268,11 +270,20 @@ func (d *Database) CreateDatabaseSource(ctx context.Context, appID string, resou
 	})
 }
 
-func (d *Database) UpdateDatabaseSource(ctx context.Context, appID string, updates []*resource.ResourceFile) error {
+// UpdateDatabaseSource writes updates to the app's config source.
+// expectedChecksums maps a path to the checksum of the file the update is
+// based on. The check is made on the locked row, so a concurrent update is
+// never overwritten; a mismatch returns ErrResourceUpdateConflict.
+func (d *Database) UpdateDatabaseSource(ctx context.Context, appID string, updates []*resource.ResourceFile, expectedChecksums map[string]string) error {
 	dbHandle := d.DatabaseHandleFactory()
 	store := d.ConfigSourceStoreFactory(dbHandle)
 	return dbHandle.WithTx(ctx, func(ctx context.Context) error {
-		dbs, err := store.GetDatabaseSourceByAppID(ctx, appID)
+		dbs, err := store.GetDatabaseSourceByAppIDForUpdate(ctx, appID)
+		if err != nil {
+			return err
+		}
+
+		err = checkResourceChecksums(dbs, expectedChecksums)
 		if err != nil {
 			return err
 		}
@@ -303,6 +314,16 @@ func (d *Database) UpdateDatabaseSource(ctx context.Context, appID string, updat
 
 		return nil
 	})
+}
+
+func checkResourceChecksums(dbs *DatabaseSource, expectedChecksums map[string]string) error {
+	for path, expected := range expectedChecksums {
+		key := filepathutil.EscapePath(path)
+		if checksum.CRC32IEEEInHex(dbs.Data[key]) != expected {
+			return fmt.Errorf("%w: %v", ErrResourceUpdateConflict, path)
+		}
+	}
+	return nil
 }
 
 func (d *Database) invalidateHost(ctx context.Context, domain string) {

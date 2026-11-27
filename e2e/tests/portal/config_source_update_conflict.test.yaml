@@ -1,0 +1,6 @@
+name: A config source update based on a file that has since changed is rejected, even when two run at once
+steps:
+  - name: run_against_e2e_database
+    action: go_test
+    go_test_package: ./pkg/lib/config/configsource
+    go_test_run: ^TestE2EUpdateDatabaseSourceConflict$

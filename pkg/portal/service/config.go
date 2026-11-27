@@ -79,10 +79,12 @@ func (s *ConfigService) Create(ctx context.Context, opts *CreateAppOptions) erro
 }
 
 // UpdateResources assumes acquired connection.
-func (s *ConfigService) UpdateResources(ctx context.Context, appID string, files []*resource.ResourceFile) error {
+// UpdateResources writes files. expectedChecksums maps a path to the checksum
+// of the file the update is based on; see configsource.Database.UpdateDatabaseSource.
+func (s *ConfigService) UpdateResources(ctx context.Context, appID string, files []*resource.ResourceFile, expectedChecksums map[string]string) error {
 	switch src := s.Controller.Handle.(type) {
 	case *configsource.Database:
-		err := s.updateDatabase(ctx, src, appID, files)
+		err := s.updateDatabase(ctx, src, appID, files, expectedChecksums)
 		if err != nil {
 			return err
 		}
@@ -146,8 +148,8 @@ func (s *ConfigService) updateLocalFS(l *configsource.LocalFS, appID string, upd
 	return nil
 }
 
-func (s *ConfigService) updateDatabase(ctx context.Context, d *configsource.Database, appID string, updates []*resource.ResourceFile) error {
-	return d.UpdateDatabaseSource(ctx, appID, updates)
+func (s *ConfigService) updateDatabase(ctx context.Context, d *configsource.Database, appID string, updates []*resource.ResourceFile, expectedChecksums map[string]string) error {
+	return d.UpdateDatabaseSource(ctx, appID, updates, expectedChecksums)
 }
 
 func (s *ConfigService) createDatabase(ctx context.Context, d *configsource.Database, opts *CreateAppOptions) error {
