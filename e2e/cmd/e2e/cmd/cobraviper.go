@@ -120,3 +120,13 @@ var ArgClientID = &cobraviper.StringArgument{
 	ArgumentName: "client-id",
 	Usage:        "An OAuth client ID.",
 }
+
+var ArgResource = &cobraviper.StringArgument{
+	ArgumentName: "resource",
+	Usage:        "The URI of the Resource to bind the grant to.",
+}
+
+var ArgScope = &cobraviper.StringArgument{
+	ArgumentName: "scope",
+	Usage:        "Space-separated scopes of the grant.",
+}
