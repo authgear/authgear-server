@@ -21,6 +21,12 @@ func NewResourceURI(ctx context.Context, str string) newResourceURI {
 	return newResourceURI{Value: str}
 }
 
+// NewResourceURIWithoutValidation is for a Resource registered by Authgear
+// itself, which skips the Resource URI Requirements (docs/specs/portal-mcp.md).
+func NewResourceURIWithoutValidation(str string) newResourceURI {
+	return newResourceURI{Value: str}
+}
+
 type NewResourceOptions struct {
 	URI  newResourceURI
 	Name *string
