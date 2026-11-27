@@ -83,6 +83,21 @@ func newAdminAPIHandler(p *deps.RequestProvider) http.Handler {
 	))
 }
 
+func newMCPHandler(p *deps.RequestProvider) http.Handler {
+	panic(wire.Build(
+		DependencySet,
+		session.DependencySet,
+		wire.Bind(new(http.Handler), new(*transport.MCPHandler)),
+	))
+}
+
+func newMCPProtectedResourceMetadataHandler(p *deps.RequestProvider) http.Handler {
+	panic(wire.Build(
+		DependencySet,
+		wire.Bind(new(http.Handler), new(*transport.MCPProtectedResourceMetadataHandler)),
+	))
+}
+
 func newStaticAssetsHandler(p *deps.RequestProvider) http.Handler {
 	panic(wire.Build(
 		DependencySet,

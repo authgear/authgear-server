@@ -332,6 +332,7 @@
 /pkg/portal/session/middleware_session_required.go:12:38: requestcontext
 /pkg/portal/transport/admin_api_handler.go:75:9: requestcontext
 /pkg/portal/transport/graphql_handler.go:41:29: requestcontext
+/pkg/portal/transport/mcp_handler.go:45:9: requestcontext
 /pkg/portal/transport/stripe_webhook_handler.go:49:9: requestcontext
 /pkg/portal/transport/system_config_handler.go:28:10: requestcontext
 /pkg/resolver/handler/resolve.go:51:9: requestcontext
