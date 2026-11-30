@@ -117,6 +117,8 @@ func init() {
 	binder.BindString(cmdInternalMCPSetup.Flags(), portalcmd.ArgDatabaseURL)
 	binder.BindString(cmdInternalMCPSetup.Flags(), portalcmd.ArgDatabaseSchema)
 	binder.BindString(cmdInternalMCPSetup.Flags(), portalcmd.ArgAppCustomResourceDirectory)
+	binder.BindString(cmdInternalMCPSetup.Flags(), portalcmd.ArgConfigSourceType)
+	binder.BindString(cmdInternalMCPSetup.Flags(), portalcmd.ArgConfigSourceDirectory)
 	binder.BindString(cmdInternalMCPSetup.Flags(), portalcmd.ArgPortalAuthgearAppID)
 	cmdInternalMCPSetup.Flags().String("portal-origin", "", "The portal origin, e.g. https://portal.example.com.")
 	_ = cmdInternalMCPSetup.MarkFlagRequired("portal-origin")

@@ -1,12 +1,14 @@
 package internal
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 
-	"sigs.k8s.io/yaml"
+	"go.yaml.in/yaml/v3"
 
 	runtimeresource "github.com/authgear/authgear-server"
 	"github.com/authgear/authgear-server/pkg/api/model"
@@ -17,6 +19,7 @@ import (
 	"github.com/authgear/authgear-server/pkg/lib/infra/db/globaldb"
 	"github.com/authgear/authgear-server/pkg/lib/resourcescope"
 	portalmcp "github.com/authgear/authgear-server/pkg/portal/mcp"
+	"github.com/authgear/authgear-server/pkg/portal/service"
 	"github.com/authgear/authgear-server/pkg/util/checksum"
 	"github.com/authgear/authgear-server/pkg/util/clock"
 	"github.com/authgear/authgear-server/pkg/util/resource"
@@ -26,6 +29,8 @@ type SetupMCPOptions struct {
 	DatabaseURL                string
 	DatabaseSchema             string
 	AppCustomResourceDirectory string
+	ConfigSourceType           string
+	ConfigSourceDirectory      string
 	AppID                      string
 	PortalOrigin               string
 }
@@ -56,14 +61,27 @@ func SetupMCP(ctx context.Context, opts SetupMCPOptions) (*SetupMCPResult, error
 	}
 
 	pool := db.NewPool()
-	src := newDatabaseConfigSource(opts, pool)
-	if err := src.Open(ctx); err != nil {
+	controller, err := newConfigSourceController(opts, pool)
+	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = src.Close() }()
+	if err := controller.Open(ctx); err != nil {
+		return nil, err
+	}
+	defer func() { _ = controller.Close() }()
+
+	configService := &service.ConfigService{
+		Controller:   controller,
+		ConfigSource: controller.GetConfigSource(),
+	}
 
 	result := &SetupMCPResult{ResourceURI: resourceURI}
-	err = src.ResolveContext(ctx, opts.AppID, func(ctx context.Context, appCtx *config.AppContext) error {
+	err = configService.ResolveContext(ctx, opts.AppID, func(ctx context.Context, appCtx *config.AppContext) error {
+		// local_fs ignores the requested app ID and serves its only project.
+		if string(appCtx.Config.AppConfig.ID) != opts.AppID {
+			return fmt.Errorf("config source serves project %s, not %s", appCtx.Config.AppConfig.ID, opts.AppID)
+		}
+
 		creds, ok := appCtx.Config.SecretConfig.LookupData(config.DatabaseCredentialsKey).(*config.DatabaseCredentials)
 		if !ok {
 			return fmt.Errorf("project %s has no database credentials", opts.AppID)
@@ -86,7 +104,7 @@ func SetupMCP(ctx context.Context, opts SetupMCPOptions) (*SetupMCPResult, error
 			return err
 		}
 
-		result.CIMDEnabled, err = enableCIMD(ctx, src, opts.AppID, appCtx)
+		result.CIMDEnabled, err = enableCIMD(ctx, configService, opts.AppID, appCtx)
 		return err
 	})
 	if err != nil {
@@ -110,21 +128,40 @@ func mcpResourceURI(portalOrigin string) (string, error) {
 	return portalmcp.ResourceURI(origin), nil
 }
 
-func newDatabaseConfigSource(opts SetupMCPOptions, pool *db.Pool) *configsource.Database {
+// newConfigSourceController builds the config source the portal server builds
+// for the same CONFIG_SOURCE_TYPE and CONFIG_SOURCE_DIRECTORY.
+func newConfigSourceController(opts SetupMCPOptions, pool *db.Pool) (*configsource.Controller, error) {
+	cfg := &configsource.Config{
+		Type:      configsource.Type(opts.ConfigSourceType),
+		Directory: opts.ConfigSourceDirectory,
+	}
+	if !slices.Contains(configsource.Types, cfg.Type) {
+		return nil, fmt.Errorf("invalid config source type: %q", opts.ConfigSourceType)
+	}
+	if cfg.Type == configsource.TypeLocalFS && cfg.Directory == "" {
+		return nil, fmt.Errorf("config-source-directory is required for the %s config source", configsource.TypeLocalFS)
+	}
+
+	baseResources := resource.NewManagerWithDir(resource.NewManagerWithDirOptions{
+		Registry:              resource.DefaultRegistry,
+		BuiltinResourceFS:     runtimeresource.EmbedFS_resources_authgear,
+		BuiltinResourceFSRoot: runtimeresource.RelativePath_resources_authgear,
+		CustomResourceDir:     opts.AppCustomResourceDirectory,
+	})
+	localFS := &configsource.LocalFS{
+		BaseResources: baseResources,
+		Config:        cfg,
+	}
+
 	creds := &config.GlobalDatabaseCredentialsEnvironmentConfig{
 		DatabaseURL:    opts.DatabaseURL,
 		DatabaseSchema: opts.DatabaseSchema,
 	}
 	dbEnv := config.NewDefaultDatabaseEnvironmentConfig()
 	sqlBuilder := globaldb.NewSQLBuilder(creds)
-	return &configsource.Database{
-		BaseResources: resource.NewManagerWithDir(resource.NewManagerWithDirOptions{
-			Registry:              resource.DefaultRegistry,
-			BuiltinResourceFS:     runtimeresource.EmbedFS_resources_authgear,
-			BuiltinResourceFSRoot: runtimeresource.RelativePath_resources_authgear,
-			CustomResourceDir:     opts.AppCustomResourceDirectory,
-		}),
-		Config:                   &configsource.Config{Type: configsource.TypeDatabase},
+	database := &configsource.Database{
+		BaseResources:            baseResources,
+		Config:                   cfg,
 		Clock:                    clock.NewSystemClock(),
 		ConfigSourceStoreFactory: configsource.NewConfigSourceStoreStoreFactory(sqlBuilder),
 		PlanStoreFactory:         configsource.NewPlanStoreStoreFactory(sqlBuilder),
@@ -133,6 +170,8 @@ func newDatabaseConfigSource(opts SetupMCPOptions, pool *db.Pool) *configsource.
 		DatabaseConfig:           dbEnv,
 		ResolveAppIDType:         configsource.ResolveAppIDTypePath,
 	}
+
+	return configsource.NewController(cfg, localFS, database), nil
 }
 
 func allowAllClientCategories() *model.AccessPolicyPatch {
@@ -215,7 +254,7 @@ func upsertMCPResource(ctx context.Context, cmds *resourcescope.Commands, resour
 	return resourceResult, scopeResults, nil
 }
 
-func enableCIMD(ctx context.Context, src *configsource.Database, appID string, appCtx *config.AppContext) (UpsertResult, error) {
+func enableCIMD(ctx context.Context, configService *service.ConfigService, appID string, appCtx *config.AppContext) (UpsertResult, error) {
 	result, err := appCtx.Resources.Read(ctx, configsource.AppConfig, resource.AppFile{Path: configsource.AuthgearYAML})
 	if err != nil {
 		return "", err
@@ -234,7 +273,7 @@ func enableCIMD(ctx context.Context, src *configsource.Database, appID string, a
 		return "", fmt.Errorf("authgear.yaml with CIMD enabled is invalid: %w", err)
 	}
 
-	err = src.UpdateDatabaseSource(ctx, appID, []*resource.ResourceFile{
+	err = configService.UpdateResources(ctx, appID, []*resource.ResourceFile{
 		{
 			Location: resource.Location{Path: configsource.AuthgearYAML},
 			Data:     out,
@@ -249,42 +288,76 @@ func enableCIMD(ctx context.Context, src *configsource.Database, appID string, a
 }
 
 // setCIMDEnabled sets oauth.client_id_metadata_document.enabled to true.
+// It edits the YAML node tree, so that comments and key order survive; with
+// the local_fs config source the file is hand-edited.
 func setCIMDEnabled(authgearYAML []byte) (out []byte, changed bool, err error) {
-	var m map[string]any
-	if err := yaml.Unmarshal(authgearYAML, &m); err != nil {
+	var doc yaml.Node
+	if err := yaml.Unmarshal(authgearYAML, &doc); err != nil {
+		return nil, false, err
+	}
+	if doc.Kind != yaml.DocumentNode || len(doc.Content) != 1 || doc.Content[0].Kind != yaml.MappingNode {
+		return nil, false, fmt.Errorf("authgear.yaml is not an object")
+	}
+
+	oauth, err := mappingChild(doc.Content[0], "oauth")
+	if err != nil {
+		return nil, false, err
+	}
+	cimd, err := mappingChild(oauth, "client_id_metadata_document")
+	if err != nil {
 		return nil, false, err
 	}
 
-	child := func(parent map[string]any, key string) (map[string]any, error) {
-		v, ok := parent[key]
-		if !ok || v == nil {
-			c := map[string]any{}
-			parent[key] = c
-			return c, nil
+	if enabled := mappingValue(cimd, "enabled"); enabled == nil {
+		cimd.Content = append(cimd.Content,
+			&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "enabled"},
+			&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!bool", Value: "true"},
+		)
+	} else {
+		var b bool
+		if enabled.Decode(&b) == nil && b {
+			return authgearYAML, false, nil
 		}
-		c, ok := v.(map[string]any)
-		if !ok {
-			return nil, fmt.Errorf("authgear.yaml: %s is not an object", key)
+		// Set fields in place, so that comments on the node survive.
+		enabled.Kind, enabled.Tag, enabled.Value, enabled.Style, enabled.Content = yaml.ScalarNode, "!!bool", "true", 0, nil
+	}
+
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	enc.CompactSeqIndent()
+	if err := enc.Encode(&doc); err != nil {
+		return nil, false, err
+	}
+	if err := enc.Close(); err != nil {
+		return nil, false, err
+	}
+	return buf.Bytes(), true, nil
+}
+
+func mappingValue(m *yaml.Node, key string) *yaml.Node {
+	for i := 0; i+1 < len(m.Content); i += 2 {
+		if m.Content[i].Value == key {
+			return m.Content[i+1]
 		}
-		return c, nil
 	}
+	return nil
+}
 
-	oauth, err := child(m, "oauth")
-	if err != nil {
-		return nil, false, err
+// mappingChild returns the object at key, creating it when absent or null.
+func mappingChild(parent *yaml.Node, key string) (*yaml.Node, error) {
+	v := mappingValue(parent, key)
+	switch {
+	case v == nil:
+		v = &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
+		parent.Content = append(parent.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key}, v)
+		return v, nil
+	case v.Kind == yaml.ScalarNode && v.Tag == "!!null":
+		v.Kind, v.Tag, v.Value, v.Style = yaml.MappingNode, "!!map", "", 0
+		return v, nil
+	case v.Kind == yaml.MappingNode:
+		return v, nil
+	default:
+		return nil, fmt.Errorf("authgear.yaml: %s is not an object", key)
 	}
-	cimd, err := child(oauth, "client_id_metadata_document")
-	if err != nil {
-		return nil, false, err
-	}
-	if enabled, _ := cimd["enabled"].(bool); enabled {
-		return authgearYAML, false, nil
-	}
-	cimd["enabled"] = true
-
-	out, err = yaml.Marshal(m)
-	if err != nil {
-		return nil, false, err
-	}
-	return out, true, nil
 }

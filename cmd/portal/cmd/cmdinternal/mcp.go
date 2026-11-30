@@ -34,6 +34,11 @@ var cmdInternalMCPSetup = &cobra.Command{
 		}
 
 		appCustomResourceDirectory := binder.GetString(cmd, portalcmd.ArgAppCustomResourceDirectory)
+		configSourceType, err := binder.GetRequiredString(cmd, portalcmd.ArgConfigSourceType)
+		if err != nil {
+			return err
+		}
+		configSourceDirectory := binder.GetString(cmd, portalcmd.ArgConfigSourceDirectory)
 
 		appID, err := binder.GetRequiredString(cmd, portalcmd.ArgPortalAuthgearAppID)
 		if err != nil {
@@ -49,6 +54,8 @@ var cmdInternalMCPSetup = &cobra.Command{
 			DatabaseURL:                dbURL,
 			DatabaseSchema:             dbSchema,
 			AppCustomResourceDirectory: appCustomResourceDirectory,
+			ConfigSourceType:           configSourceType,
+			ConfigSourceDirectory:      configSourceDirectory,
 			AppID:                      appID,
 			PortalOrigin:               portalOrigin,
 		})

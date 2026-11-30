@@ -40,9 +40,9 @@ func TestSetCIMDEnabled(t *testing.T) {
 			So(changed, ShouldBeTrue)
 			So(string(out), ShouldEqual, `id: accounts
 oauth:
+  clients: []
   client_id_metadata_document:
     enabled: true
-  clients: []
 `)
 		})
 
@@ -53,8 +53,33 @@ oauth:
 			So(string(out), ShouldEqual, `id: accounts
 oauth:
   client_id_metadata_document:
-    allowed_domains:
-    - example.com
+    allowed_domains: [example.com]
+    enabled: true
+`)
+		})
+
+		Convey("keeps comments and key order", func() {
+			out, changed, err := setCIMDEnabled([]byte("# head\nid: accounts\noauth:\n  # disabled for now\n  client_id_metadata_document:\n    enabled: false # off\nhttp:\n  public_origin: http://localhost:3100\n"))
+			So(err, ShouldBeNil)
+			So(changed, ShouldBeTrue)
+			So(string(out), ShouldEqual, `# head
+id: accounts
+oauth:
+  # disabled for now
+  client_id_metadata_document:
+    enabled: true # off
+http:
+  public_origin: http://localhost:3100
+`)
+		})
+
+		Convey("replaces a null oauth", func() {
+			out, changed, err := setCIMDEnabled([]byte("id: accounts\noauth:\n"))
+			So(err, ShouldBeNil)
+			So(changed, ShouldBeTrue)
+			So(string(out), ShouldEqual, `id: accounts
+oauth:
+  client_id_metadata_document:
     enabled: true
 `)
 		})
