@@ -8,9 +8,7 @@
      you are and no more. Every other scope is what makes this a consent
      screen, so with none of them there is nothing to consent to -- the page
      is a sign-in confirmation, and says so instead of listing a permission
-     that restates the act the user is already performing. "openid" itself is
-     mandatory (ValidateScopesByClientConfig rejects a request without it),
-     so this is the minimum, not an empty request. */}}
+     that restates the act the user is already performing. */}}
 {{ $hasFullUserInfoScope := has "https://authgear.com/scopes/full-userinfo" $.Scopes }}
 {{ $hasNamedScopes := or
   $hasFullUserInfoScope
