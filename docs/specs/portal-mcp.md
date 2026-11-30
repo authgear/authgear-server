@@ -99,10 +99,12 @@ Either way, a third-party client's token is rejected, whether it is bound to the
 
 ### Scopes
 
-| Scope | Grants |
-|---|---|
-| `projects:read` | `list_projects`, `get_project_config` |
-| `projects:write` | `update_project_config` |
+| Scope | Grants | Description |
+|---|---|---|
+| `projects:read` | `list_projects`, `get_project_config` | View your Authgear projects and their configuration |
+| `projects:write` | `update_project_config` | Change the configuration of your Authgear projects |
+
+The description is what the consent screen shows for the scope.
 
 `projects:write` does not imply `projects:read`; an agent that edits config needs both, since it must read the checksum first. Calling a tool without its scope fails with `403` and:
 
@@ -125,13 +127,13 @@ The command makes the project match this state, creating or updating as needed:
 | | |
 |---|---|
 | Resource URI | `<portal origin>/api/mcp`, as given; `http://` is allowed, since the [Resource URI Requirements](./api-resource.md#resource-uri-requirements) do not apply to this Resource |
-| Scopes | `projects:read`, `projects:write` |
+| Scopes | `projects:read`, `projects:write`, each with its [description](#scopes) |
 | Access policy | Every client category is allowed, on the Resource and on both Scopes |
 | `authgear.yaml` | [CIMD](./cimd.md) enabled |
 
 [DCR](./dcr.md) open registration is not enabled by the command; an operator may enable it as a fallback for clients without CIMD support. The local development setup script runs the command.
 
-The user sees a consent screen naming the client and the scopes before any token is issued.
+The user sees a consent screen naming the client and describing the scopes before any token is issued.
 
 ## Tools
 
