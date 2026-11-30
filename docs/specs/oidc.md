@@ -133,7 +133,7 @@ Two things the exception does not cover:
 
 ### scope
 
-- `openid`: It is required by the OIDC spec
+- `openid`: Makes the request an OpenID Connect request. It is required to issue an ID token. Without it, the request is a plain OAuth 2.0 request. See also [UserInfo Endpoint](#userinfo-endpoint).
 - `offline_access`: It is required to issue refresh token.
 - `https://authgear.com/scopes/full-access`: Full access scope allows access to privileged user operations.
 - `https://authgear.com/scopes/full-userinfo`: Returns the complete userinfo in the id_token or through the userinfo endpoint.
@@ -314,7 +314,7 @@ Dropping a scope has the same effect as not requesting it:
 
 These still fail with `invalid_scope`, because they are malformed requests rather than scopes the client lacks:
 
-- `openid` is not requested, on any request other than `client_credentials`.
+- `device_sso` is requested without `openid`, since the device secret is bound to the ID token.
 - `https://authgear.com/scopes/pre-authenticated-url` is requested without `device_sso`.
 - A token request asks for a scope outside the grant it exchanges ([RFC 6749 §6](https://www.rfc-editor.org/rfc/rfc6749#section-6)).
 
@@ -328,6 +328,17 @@ These still fail with `invalid_scope`, because they are malformed requests rathe
 | `device_sso`, `https://authgear.com/scopes/pre-authenticated-url` | Clients with `x_pre_authenticated_url_enabled: true` |
 
 An `m2m` client is granted no built-in scope.
+
+## UserInfo Endpoint
+
+`/oauth2/userinfo` does not check `aud`, so a resource-bound access token is accepted like any other.
+
+| Credential | Accepted when |
+|---|---|
+| Access token | Its `scope` contains `openid`, `https://authgear.com/scopes/full-access`, or `https://authgear.com/scopes/full-userinfo` |
+| Session cookie | The session is valid |
+
+The scope checked is the access token's own, which may be narrower than its refresh token's. Any other access token fails with `403` and `WWW-Authenticate: Bearer error="insufficient_scope", scope="openid"`, as UserInfo is an OpenID Connect feature ([OIDC Core §5.3](https://openid.net/specs/openid-connect-core-1_0.html#UserInfo)).
 
 ## RP-Initiated Logout
 

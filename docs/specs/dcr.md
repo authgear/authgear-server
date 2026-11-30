@@ -226,7 +226,7 @@ grant_type=authorization_code
 &resource=https://mcp-server.example.com
 ```
 
-The issued access token has `aud: ["https://mcp-server.example.com"]` (the resource URI only; the project endpoint is not included). The MCP server validates `aud` contains its own URI. If `openid` or other OIDC scopes were also requested and granted, the userinfo endpoint remains accessible via that token.
+The issued access token has `aud: ["https://mcp-server.example.com"]` (the resource URI only; the project endpoint is not included). The MCP server validates `aud` contains its own URI. If `openid` was also requested and granted, the userinfo endpoint remains accessible via that token.
 
 ## Configuration
 
