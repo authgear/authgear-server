@@ -53,6 +53,52 @@ func TestOfflineGrantToSession(t *testing.T) {
 			So(ok, ShouldBeTrue)
 			So(session.ResourceURI, ShouldEqual, "")
 		})
+
+		Convey("takes every field from the matched refresh token", func() {
+			session, ok := grant.ToSession(newHash)
+			So(ok, ShouldBeTrue)
+			So(session.OfflineGrant, ShouldEqual, grant)
+			So(session.InitialTokenHash, ShouldEqual, "initial-hash")
+			So(session.ClientID, ShouldEqual, "client")
+			So(session.CreatedAt, ShouldEqual, now)
+			So(session.Scopes, ShouldResemble, []string{"openid", "read:orders"})
+			So(session.AuthorizationID, ShouldEqual, "authz-id")
+		})
+
+		Convey("an unknown hash does not resolve", func() {
+			_, ok := grant.ToSession("unknown-hash")
+			So(ok, ShouldBeFalse)
+		})
+
+		Convey("a legacy grant resolves from its own fields, by an empty or its own hash", func() {
+			legacy := &OfflineGrant{
+				ID:                         "legacy-grant-id",
+				InitialClientID:            "legacy-client",
+				CreatedAt:                  now,
+				Deprecated_TokenHash:       "legacy-hash",
+				Deprecated_Scopes:          []string{"openid", "offline_access"},
+				Deprecated_AuthorizationID: "legacy-authz-id",
+			}
+			for _, hash := range []string{"", "legacy-hash"} {
+				session, ok := legacy.ToSession(hash)
+				So(ok, ShouldBeTrue)
+				So(session.InitialTokenHash, ShouldEqual, "legacy-hash")
+				So(session.ClientID, ShouldEqual, "legacy-client")
+				So(session.CreatedAt, ShouldEqual, now)
+				So(session.Scopes, ShouldResemble, []string{"openid", "offline_access"})
+				So(session.AuthorizationID, ShouldEqual, "legacy-authz-id")
+				So(session.ResourceURI, ShouldEqual, "")
+			}
+		})
+
+		Convey("an empty hash resolves a grant without legacy fields to empty fields", func() {
+			// An access token issued without offline_access has no refresh token
+			// hash, so it resolves this way. Pinned as current behaviour.
+			session, ok := grant.ToSession("")
+			So(ok, ShouldBeTrue)
+			So(session.Scopes, ShouldBeEmpty)
+			So(session.AuthorizationID, ShouldEqual, "")
+		})
 	})
 }
 
