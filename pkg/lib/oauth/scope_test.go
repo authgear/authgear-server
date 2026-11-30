@@ -40,9 +40,14 @@ func TestValidateScopesByClientConfig(t *testing.T) {
 			So(err, ShouldBeError, "unknown scope: read:orders")
 		})
 
-		Convey("missing openid is invalid_scope", func() {
-			err := ValidateScopesByClientConfig([]string{"profile"}, nil)
-			So(err, ShouldBeError, "must request 'openid' scope")
+		Convey("openid is not required", func() {
+			So(ValidateScopesByClientConfig([]string{"profile"}, nil), ShouldBeNil)
+			So(ValidateScopesByClientConfig([]string{"read:orders"}, []string{"read:orders"}), ShouldBeNil)
+		})
+
+		Convey("device_sso without openid is invalid_scope", func() {
+			err := ValidateScopesByClientConfig([]string{DeviceSSOScope}, nil)
+			So(err, ShouldBeError, "openid must be requested when using device_sso")
 		})
 
 		Convey("pre-authenticated-url without device_sso is invalid_scope", func() {

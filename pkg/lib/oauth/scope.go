@@ -241,8 +241,9 @@ func ValidateScopesByClientConfig(scopes []string, knownResourceScopes []string)
 	if slices.Contains(scopes, PreAuthenticatedURLScope) && !slices.Contains(scopes, DeviceSSOScope) {
 		return protocol.NewError("invalid_scope", "device_sso must be requested when using pre-authenticated url")
 	}
-	if !slices.Contains(scopes, ScopeOpenID) {
-		return protocol.NewError("invalid_scope", "must request 'openid' scope")
+	// The device secret is bound to the ID token, which only openid issues.
+	if slices.Contains(scopes, DeviceSSOScope) && !slices.Contains(scopes, ScopeOpenID) {
+		return protocol.NewError("invalid_scope", "openid must be requested when using device_sso")
 	}
 	return nil
 }
