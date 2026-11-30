@@ -18,7 +18,7 @@ steps:
   - name: resource_registered
     action: query
     query: |
-      SELECT r.uri, s.scope, r.access_policy AS resource_policy, s.access_policy AS scope_policy
+      SELECT r.uri, s.scope, s.description, r.access_policy AS resource_policy, s.access_policy AS scope_policy
       FROM _auth_resource r
       JOIN _auth_resource_scope s ON s.resource_id = r.id
       WHERE r.app_id = '{{ .AppID }}'
@@ -29,6 +29,7 @@ steps:
           {
             "uri": "http://localhost:4004/api/mcp",
             "scope": "projects:read",
+            "description": "View your Authgear projects and their configuration",
             "resource_policy": {
               "allow_static_first_party_client_access": true,
               "allow_static_third_party_client_access": true,
@@ -45,6 +46,7 @@ steps:
           {
             "uri": "http://localhost:4004/api/mcp",
             "scope": "projects:write",
+            "description": "Change the configuration of your Authgear projects",
             "resource_policy": "[[object]]",
             "scope_policy": {
               "allow_static_first_party_client_access": true,

@@ -191,7 +191,8 @@ func allowsAllClientCategories(p model.AccessPolicy) bool {
 		p.AllowDynamicThirdPartyClientAccess
 }
 
-// upsertMCPResource never sets a name or a description; the spec's target
+// upsertMCPResource sets the scopes' descriptions, which the consent screen
+// shows. It never sets the Resource's name or description; the spec's target
 // state does not include them.
 func upsertMCPResource(ctx context.Context, cmds *resourcescope.Commands, resourceURI string) (UpsertResult, []UpsertResult, error) {
 	var resourceResult UpsertResult
@@ -223,11 +224,13 @@ func upsertMCPResource(ctx context.Context, cmds *resourcescope.Commands, resour
 
 	scopeResults := make([]UpsertResult, 0, len(portalmcp.AllScopes))
 	for _, scope := range portalmcp.AllScopes {
+		description := portalmcp.ScopeDescriptions[scope]
 		s, err := cmds.Store.GetResourceScope(ctx, r.ID, scope)
 		switch {
 		case errors.Is(err, resourcescope.ErrScopeNotFound):
 			_, err = cmds.CreateScope(ctx, resourceURI, &resourcescope.NewScopeOptions{
 				Scope:        resourcescope.NewScope(ctx, scope),
+				Description:  &description,
 				AccessPolicy: allowAllClientCategories(),
 			})
 			if err != nil {
@@ -236,12 +239,13 @@ func upsertMCPResource(ctx context.Context, cmds *resourcescope.Commands, resour
 			scopeResults = append(scopeResults, UpsertResultCreated)
 		case err != nil:
 			return "", nil, err
-		case allowsAllClientCategories(s.AccessPolicy):
+		case allowsAllClientCategories(s.AccessPolicy) && s.Description != nil && *s.Description == description:
 			scopeResults = append(scopeResults, UpsertResultNoop)
 		default:
 			_, err = cmds.UpdateScope(ctx, &resourcescope.UpdateScopeOptions{
 				ResourceURI:  resourceURI,
 				Scope:        scope,
+				NewDesc:      &description,
 				AccessPolicy: allowAllClientCategories(),
 			})
 			if err != nil {

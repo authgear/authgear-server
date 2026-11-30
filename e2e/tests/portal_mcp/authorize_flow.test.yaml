@@ -111,8 +111,8 @@ steps:
       http_status: 200
       html_text_contains:
         - "Example MCP Client"
-        - "projects:read"
-        - "projects:write"
+        - "View your Authgear projects and their configuration"
+        - "Change the configuration of your Authgear projects"
 
   - name: approve_consent
     action: oauth_approve_consent
