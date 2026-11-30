@@ -164,8 +164,7 @@ func NewRouter(ctx context.Context, p *deps.RootProvider, configSource *configso
 		p.Middleware(newPublicOriginMiddleware),
 		p.Middleware(newAllSessionMiddleware),
 		httproute.MiddlewareFunc(httputil.NoStore),
-		// Current we only require valid session and do not require any scope.
-		httproute.MiddlewareFunc(oauth.RequireScope()),
+		httproute.MiddlewareFunc(oauth.RequireUserInfoScope()),
 	)
 
 	newWebappChain := func() httproute.Middleware {

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
-	"strings"
 
 	"github.com/authgear/authgear-server/pkg/lib/authn/stdattrs"
 	"github.com/authgear/authgear-server/pkg/lib/config"
@@ -130,19 +129,21 @@ func AccessTokenScopes(s session.ResolvedSession) []string {
 	}
 }
 
-// RequireScope allow request to pass if session contains one of the required scopes.
-// If there is no required scopes, only validity of session is checked.
-func RequireScope(scopes ...string) func(http.Handler) http.Handler {
-	requiredScopes := map[string]struct{}{}
-	for _, s := range scopes {
-		requiredScopes[s] = struct{}{}
-	}
-	scope := strings.Join(scopes, " ")
+// userInfoScopes are the scopes that allow calling /oauth2/userinfo.
+var userInfoScopes = map[string]struct{}{
+	ScopeOpenID:       {},
+	FullAccessScope:   {},
+	FullUserInfoScope: {},
+}
 
+// RequireUserInfoScope lets a request through to /oauth2/userinfo when its
+// credential has openid, full access or full userinfo.
+// See docs/specs/oidc.md § UserInfo Endpoint.
+func RequireUserInfoScope() func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 			session := session.GetSession(r.Context())
-			status, errResp := checkAuthz(session, requiredScopes, scope)
+			status, errResp := checkAuthz(session, AccessTokenScopes(session), userInfoScopes, ScopeOpenID)
 			if errResp != nil {
 				h := errResp.ToWWWAuthenticateHeader()
 				rw.Header().Add("WWW-Authenticate", h)
@@ -159,30 +160,22 @@ func RequireScope(scopes ...string) func(http.Handler) http.Handler {
 	}
 }
 
-func checkAuthz(session session.ResolvedSession, requiredScopes map[string]struct{}, scope string) (int, protocol.ErrorResponse) {
+// checkAuthz passes when session is valid and scopes contain one of
+// acceptedScopes. scope is reported to the client when it does not.
+func checkAuthz(session session.ResolvedSession, scopes []string, acceptedScopes map[string]struct{}, scope string) (int, protocol.ErrorResponse) {
 	if session == nil {
 		return http.StatusUnauthorized, protocol.NewErrorResponse("invalid_grant", "invalid session")
 	}
 
-	// Check scopes only if there are required scopes.
-	if len(requiredScopes) > 0 {
-		sessionScopes := SessionScopes(session)
-		pass := false
-		for _, s := range sessionScopes {
-			if _, ok := requiredScopes[s]; ok {
-				pass = true
-				break
-			}
-		}
-
-		if !pass {
-			resp := protocol.NewErrorResponse("insufficient_scope", "required scope not granted")
-			resp["scope"] = scope
-			return http.StatusForbidden, resp
+	for _, s := range scopes {
+		if _, ok := acceptedScopes[s]; ok {
+			return http.StatusOK, nil
 		}
 	}
 
-	return http.StatusOK, nil
+	resp := protocol.NewErrorResponse("insufficient_scope", "required scope not granted")
+	resp["scope"] = scope
+	return http.StatusForbidden, resp
 }
 
 func ContainsAllScopes(scopes []string, shouldContainsScopes []string) bool {
