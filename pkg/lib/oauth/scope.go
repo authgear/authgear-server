@@ -11,6 +11,7 @@ import (
 	"github.com/authgear/authgear-server/pkg/lib/config"
 	"github.com/authgear/authgear-server/pkg/lib/oauth/protocol"
 	"github.com/authgear/authgear-server/pkg/lib/session"
+	"github.com/authgear/authgear-server/pkg/lib/session/idpsession"
 )
 
 const FullAccessScope = "https://authgear.com/scopes/full-access"
@@ -110,6 +111,22 @@ func SessionScopes(s session.ResolvedSession) []string {
 		return ss.Scopes
 	default:
 		panic("oauth: unexpected session type")
+	}
+}
+
+// AccessTokenScopes returns the scopes of the credential s was resolved from.
+// Unlike SessionScopes, an offline grant reports the scopes of the access
+// token, not of its refresh token. An IDP session reports full access: it is
+// resolved from its cookie, or from an access token that only a first-party
+// client with full access can obtain (see idpsession.IDPSession.GetTokenType).
+func AccessTokenScopes(s session.ResolvedSession) []string {
+	switch s := s.(type) {
+	case *idpsession.IDPSession:
+		return []string{FullAccessScope, PreAuthenticatedURLScope}
+	case *OfflineGrantSession:
+		return s.AccessTokenScopes
+	default:
+		return nil
 	}
 }
 

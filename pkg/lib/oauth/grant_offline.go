@@ -103,6 +103,10 @@ type OfflineGrantSession struct {
 	// value, since only the resolving code path (bearer access token vs.
 	// app session token cookie) knows it -- never by ToSession itself.
 	TokenType session.TokenType
+	// AccessTokenScopes is set by oauth.Resolver to the scopes of the
+	// credential this session was resolved from. Scopes are those of the
+	// refresh token, which the access token may narrow.
+	AccessTokenScopes []string
 }
 
 func (o *OfflineGrantSession) Session() {}

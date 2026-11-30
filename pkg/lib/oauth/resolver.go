@@ -137,6 +137,7 @@ func (re *Resolver) resolveAccessToken(ctx context.Context, token string) (sessi
 		if !ok {
 			return nil, session.ErrInvalidSession
 		}
+		as.AccessTokenScopes = grant.Scopes
 		// The presented bearer access token decoded either as a JWT
 		// (isHash=true, tok is its jti) or as an opaque token (isHash=false).
 		// Record this on the session itself so /resolve's opaque-token gate
@@ -238,6 +239,7 @@ func (re *Resolver) resolveAppSessionCookie(ctx context.Context, r *http.Request
 	// -- always full-access (checked above), so /resolve's opaque-token
 	// gate must always accept it, same as an IDP session cookie.
 	offlineGrantSession.TokenType = session.TokenTypeAppSession
+	offlineGrantSession.AccessTokenScopes = []string{FullAccessScope}
 
 	return offlineGrantSession, nil
 }
