@@ -107,7 +107,7 @@ func SessionScopes(s session.ResolvedSession) []string {
 		return []string{FullAccessScope, PreAuthenticatedURLScope}
 	case session.TypeOfflineGrant:
 		ss := s.(*OfflineGrantSession)
-		return ss.Scopes
+		return ss.RefreshToken().Scopes
 	default:
 		panic("oauth: unexpected session type")
 	}
@@ -123,7 +123,7 @@ func AccessTokenScopes(s session.ResolvedSession) []string {
 	case *idpsession.IDPSession:
 		return []string{FullAccessScope, PreAuthenticatedURLScope}
 	case *OfflineGrantSession:
-		return s.AccessTokenScopes
+		return s.AccessTokenScopes()
 	default:
 		return nil
 	}

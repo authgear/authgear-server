@@ -80,9 +80,9 @@ func (c *End2End) GenerateAppSessionToken(ctx context.Context, appID string, ref
 			return fmt.Errorf("refresh token hash does not match offline grant")
 		}
 
-		session, ok := offlineGrant.ToSession(tokenHash)
+		rt, ok := offlineGrant.ResolveRefreshToken(tokenHash)
 		if !ok {
-			return fmt.Errorf("failed to resolve offline grant session from token hash")
+			return fmt.Errorf("failed to resolve refresh token from its hash")
 		}
 
 		// Verify the authorization has full-access scope.
@@ -96,7 +96,7 @@ func (c *End2End) GenerateAppSessionToken(ctx context.Context, appID string, ref
 
 		var authz *oauth.Authorization
 		err = appProvider.AppDatabase.ReadOnly(ctx, func(ctx context.Context) error {
-			authz, err = authzStore.GetByID(ctx, session.AuthorizationID)
+			authz, err = authzStore.GetByID(ctx, rt.AuthorizationID)
 			return err
 		})
 		if err != nil {
@@ -116,7 +116,7 @@ func (c *End2End) GenerateAppSessionToken(ctx context.Context, appID string, ref
 			CreatedAt:               now,
 			ExpireAt:                now.Add(appSessionTokenDuration),
 			TokenHash:               oauth.HashToken(rawToken),
-			InitialRefreshTokenHash: session.InitialTokenHash,
+			InitialRefreshTokenHash: rt.InitialTokenHash,
 		}
 
 		err = redisStore.CreateAppSessionToken(ctx, sToken)

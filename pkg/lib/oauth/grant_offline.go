@@ -90,62 +90,97 @@ type OfflineGrant struct {
 
 var _ session.ListableSession = &OfflineGrant{}
 
+// ResolvedRefreshToken is an offline grant accessed through one of its
+// refresh tokens. It is not a session.ResolvedSession; see OfflineGrantSession.
+type ResolvedRefreshToken struct {
+	OfflineGrant *OfflineGrant
+	// OfflineGrantRefreshToken is the matched refresh token. For a legacy
+	// grant, it is built from the grant's own fields.
+	OfflineGrantRefreshToken
+}
+
+// OfflineGrantSession is an offline grant accessed by a request credential:
+// an access token, or an app session token cookie. Construct it with
+// NewAccessTokenSession or NewAppSessionTokenSession.
 type OfflineGrantSession struct {
-	OfflineGrant     *OfflineGrant
-	CreatedAt        time.Time
-	InitialTokenHash string
-	ClientID         string
-	Scopes           []string
-	AuthorizationID  string
-	DPoPJKT          string
-	ResourceURI      string
-	// TokenType is set by oauth.Resolver after ToSession constructs this
-	// value, since only the resolving code path (bearer access token vs.
-	// app session token cookie) knows it -- never by ToSession itself.
-	TokenType session.TokenType
-	// AccessTokenScopes is set by oauth.Resolver to the scopes of the
-	// credential this session was resolved from. Scopes are those of the
-	// refresh token, which the access token may narrow.
-	AccessTokenScopes []string
+	refreshToken      *ResolvedRefreshToken
+	accessTokenScopes []string
+	tokenType         session.TokenType
+}
+
+// NewAccessTokenSession is the session of a request authenticated by an
+// access token issued from rt.
+func NewAccessTokenSession(rt *ResolvedRefreshToken, grant *AccessGrant, tokenType session.TokenType) *OfflineGrantSession {
+	return &OfflineGrantSession{
+		refreshToken:      rt,
+		accessTokenScopes: grant.Scopes,
+		tokenType:         tokenType,
+	}
+}
+
+// NewAppSessionTokenSession is the session of a request authenticated by an
+// app session token cookie issued from rt. It always has full access.
+func NewAppSessionTokenSession(rt *ResolvedRefreshToken) *OfflineGrantSession {
+	return &OfflineGrantSession{
+		refreshToken:      rt,
+		accessTokenScopes: []string{FullAccessScope},
+		tokenType:         session.TokenTypeAppSession,
+	}
+}
+
+// RefreshToken is the refresh token the request credential was issued from.
+func (o *OfflineGrantSession) RefreshToken() *ResolvedRefreshToken {
+	return o.refreshToken
+}
+
+// OfflineGrant is RefreshToken().OfflineGrant.
+func (o *OfflineGrantSession) OfflineGrant() *OfflineGrant {
+	return o.refreshToken.OfflineGrant
+}
+
+// AccessTokenScopes are the scopes of the request credential, which may be
+// narrower than those of its refresh token.
+func (o *OfflineGrantSession) AccessTokenScopes() []string {
+	return o.accessTokenScopes
 }
 
 func (o *OfflineGrantSession) Session() {}
 func (o *OfflineGrantSession) SessionID() string {
-	return o.OfflineGrant.ID
+	return o.OfflineGrant().ID
 }
 func (o *OfflineGrantSession) SessionType() session.Type {
-	return o.OfflineGrant.SessionType()
+	return o.OfflineGrant().SessionType()
 }
 func (o *OfflineGrantSession) GetTokenType() session.TokenType {
-	return o.TokenType
+	return o.tokenType
 }
 func (o *OfflineGrantSession) GetCreatedAt() time.Time {
-	return o.CreatedAt
+	return o.refreshToken.CreatedAt
 }
 func (o *OfflineGrantSession) GetExpireAt() time.Time {
-	return o.OfflineGrant.ExpireAtForResolvedSession
+	return o.OfflineGrant().ExpireAtForResolvedSession
 }
 func (o *OfflineGrantSession) GetAuthenticationInfo() authenticationinfo.T {
-	return o.OfflineGrant.GetAuthenticationInfo()
+	return o.OfflineGrant().GetAuthenticationInfo()
 }
 func (o *OfflineGrantSession) GetAccessInfo() *access.Info {
-	return &o.OfflineGrant.AccessInfo
+	return &o.OfflineGrant().AccessInfo
 }
 func (o *OfflineGrantSession) SSOGroupIDPSessionID() string {
-	return o.OfflineGrant.SSOGroupIDPSessionID()
+	return o.OfflineGrant().SSOGroupIDPSessionID()
 }
 func (o *OfflineGrantSession) CreateNewAuthenticationInfoByThisSession() authenticationinfo.T {
-	amr, _ := o.OfflineGrant.GetOIDCAMR()
+	amr, _ := o.OfflineGrant().GetOIDCAMR()
 	return authenticationinfo.T{
-		UserID:                     o.OfflineGrant.GetUserID(),
-		AuthenticatedAt:            o.OfflineGrant.GetAuthenticatedAt(),
+		UserID:                     o.OfflineGrant().GetUserID(),
+		AuthenticatedAt:            o.OfflineGrant().GetAuthenticatedAt(),
 		AMR:                        amr,
 		AuthenticatedBySessionType: string(o.SessionType()),
 		AuthenticatedBySessionID:   o.SessionID(),
 	}
 }
 
-func (g *OfflineGrantSession) MatchDPoPJKT(
+func (g *ResolvedRefreshToken) MatchDPoPJKT(
 	ctx context.Context,
 	client *config.OAuthClientConfig,
 	errorLogger func(err error),
@@ -269,57 +304,36 @@ func (g *OfflineGrant) EqualSession(ss session.SessionBase) bool {
 	return g.SessionID() == ss.SessionID() && g.SessionType() == ss.SessionType()
 }
 
-func (g *OfflineGrant) ToSession(refreshTokenHash string) (*OfflineGrantSession, bool) {
+// ResolveRefreshToken finds the refresh token of g by its current or initial
+// hash.
+func (g *OfflineGrant) ResolveRefreshToken(refreshTokenHash string) (*ResolvedRefreshToken, bool) {
 	// Note(tung): For backward compatibility,
 	// if refreshTokenHash is empty, the "root" offline grant should be used
 	isEmpty := subtle.ConstantTimeCompare([]byte(refreshTokenHash), []byte("")) == 1
 	isEqualRoot := subtle.ConstantTimeCompare([]byte(refreshTokenHash), []byte(g.Deprecated_TokenHash)) == 1
-	var result *OfflineGrantSession = nil
 	if isEmpty || isEqualRoot {
-		result = &OfflineGrantSession{
-			OfflineGrant:     g,
-			CreatedAt:        g.CreatedAt,
-			InitialTokenHash: g.Deprecated_TokenHash,
-			ClientID:         g.InitialClientID,
-			Scopes:           g.Deprecated_Scopes,
-			AuthorizationID:  g.Deprecated_AuthorizationID,
-			DPoPJKT:          "",
-		}
+		return &ResolvedRefreshToken{
+			OfflineGrant: g,
+			OfflineGrantRefreshToken: OfflineGrantRefreshToken{
+				InitialTokenHash: g.Deprecated_TokenHash,
+				ClientID:         g.InitialClientID,
+				CreatedAt:        g.CreatedAt,
+				Scopes:           g.Deprecated_Scopes,
+				AuthorizationID:  g.Deprecated_AuthorizationID,
+			},
+		}, true
 	}
 
 	for _, token := range g.RefreshTokens {
-		if token.MatchCurrentHash(refreshTokenHash) && result == nil {
-			result = &OfflineGrantSession{
-				OfflineGrant:     g,
-				CreatedAt:        token.CreatedAt,
-				InitialTokenHash: token.InitialTokenHash,
-				ClientID:         token.ClientID,
-				Scopes:           token.Scopes,
-				AuthorizationID:  token.AuthorizationID,
-				DPoPJKT:          token.DPoPJKT,
-				ResourceURI:      token.ResourceURI,
-			}
-		}
-
-		if token.MatchInitialHash(refreshTokenHash) && result == nil {
-			result = &OfflineGrantSession{
-				OfflineGrant:     g,
-				CreatedAt:        token.CreatedAt,
-				InitialTokenHash: token.InitialTokenHash,
-				ClientID:         token.ClientID,
-				Scopes:           token.Scopes,
-				AuthorizationID:  token.AuthorizationID,
-				DPoPJKT:          token.DPoPJKT,
-				ResourceURI:      token.ResourceURI,
-			}
+		if token.MatchCurrentHash(refreshTokenHash) || token.MatchInitialHash(refreshTokenHash) {
+			return &ResolvedRefreshToken{
+				OfflineGrant:             g,
+				OfflineGrantRefreshToken: token,
+			}, true
 		}
 	}
 
-	if result == nil {
-		return nil, false
-	}
-
-	return result, true
+	return nil, false
 }
 
 func (g *OfflineGrant) MatchCurrentHash(refreshTokenHash string) bool {

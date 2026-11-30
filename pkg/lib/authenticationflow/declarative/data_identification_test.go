@@ -24,13 +24,14 @@ import (
 // implementation of the interface that merely reports that SessionType would
 // panic there.
 func fakeOfflineGrantSessionWithoutScope(userID string) *oauth.OfflineGrantSession {
-	return &oauth.OfflineGrantSession{
+	rt := &oauth.ResolvedRefreshToken{
 		OfflineGrant: &oauth.OfflineGrant{
 			ID:    "offline-grant-id",
 			Attrs: session.Attrs{UserID: userID},
 		},
-		Scopes: []string{oauth.FullAccessScope},
+		OfflineGrantRefreshToken: oauth.OfflineGrantRefreshToken{Scopes: []string{oauth.FullAccessScope}},
 	}
+	return oauth.NewAccessTokenSession(rt, &oauth.AccessGrant{Scopes: []string{oauth.FullAccessScope}}, session.TokenTypeJWT)
 }
 
 type fakeResolvedSessionForSelectAccount struct {

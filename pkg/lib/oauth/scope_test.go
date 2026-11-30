@@ -282,9 +282,13 @@ func TestRequireUserInfoScope(t *testing.T) {
 			h.ServeHTTP(rw, r)
 			return rw
 		}
-		// Scopes is the refresh token's; the check must use AccessTokenScopes.
+		// The check must use the access token's scopes, not the refresh token's.
 		accessToken := func(refreshTokenScopes []string, accessTokenScopes ...string) *OfflineGrantSession {
-			return &OfflineGrantSession{Scopes: refreshTokenScopes, AccessTokenScopes: accessTokenScopes}
+			rt := &ResolvedRefreshToken{
+				OfflineGrant:             &OfflineGrant{},
+				OfflineGrantRefreshToken: OfflineGrantRefreshToken{Scopes: refreshTokenScopes},
+			}
+			return NewAccessTokenSession(rt, &AccessGrant{Scopes: accessTokenScopes}, session.TokenTypeJWT)
 		}
 
 		Convey("rejects a request without a session", func() {

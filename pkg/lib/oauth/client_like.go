@@ -33,7 +33,7 @@ func SessionClientLike(ctx context.Context, s session.ResolvedSession, clientRes
 			Scopes:              scopes,
 		}
 	case *OfflineGrantSession:
-		client := clientResolver.ResolveClient(ctx, s.ClientID)
+		client := clientResolver.ResolveClient(ctx, s.RefreshToken().ClientID)
 		if client == nil {
 			return ClientLikeNotFound
 		}

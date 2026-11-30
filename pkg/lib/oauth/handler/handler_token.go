@@ -761,7 +761,7 @@ func (h *TokenHandler) handleRefreshToken(
 	}
 
 	accessEvent := access.NewEvent(h.Clock.NowUTC(), h.RemoteIP, h.UserAgentString)
-	offlineGrantSession, ok := offlineGrant.ToSession(currentRefreshTokenHash)
+	rt, ok := offlineGrant.ResolveRefreshToken(currentRefreshTokenHash)
 	if !ok {
 		// NOTE(DEV-2982): This is for debugging the session lost problem
 		logger.WithSkipStackTrace().WithError(err).Warn(ctx,
@@ -773,7 +773,7 @@ func (h *TokenHandler) handleRefreshToken(
 		return nil, ErrInvalidRefreshToken
 	}
 
-	handleResult, err := h.issueTokensForRefreshToken(ctx, client, offlineGrantSession, authz, r.Resource())
+	handleResult, err := h.issueTokensForRefreshToken(ctx, client, rt, authz, r.Resource())
 	if err != nil {
 		// NOTE(DEV-2982): This is for debugging the session lost problem
 		logger.WithSkipStackTrace().WithError(err).Warn(ctx,
@@ -785,12 +785,12 @@ func (h *TokenHandler) handleRefreshToken(
 		return nil, err
 	}
 
-	if client.ClientID != offlineGrantSession.ClientID {
+	if client.ClientID != rt.ClientID {
 		// NOTE(DEV-2982): This is for debugging the session lost problem
 		logger.WithSkipStackTrace().Warn(ctx,
 			"client ID in request does match that of refresh token",
 			slog.String("client_id", client.ClientID),
-			slog.String("offline_grant_client_id", offlineGrantSession.ClientID),
+			slog.String("offline_grant_client_id", rt.ClientID),
 			slog.String("offline_grant_id", offlineGrant.ID),
 			slog.String("user_id", offlineGrant.GetUserID()),
 			slog.Bool("refresh_token_log", true),
@@ -798,7 +798,7 @@ func (h *TokenHandler) handleRefreshToken(
 		return nil, protocol.NewError("invalid_request", "client id doesn't match the refresh token")
 	}
 
-	_, err = h.OfflineGrantService.AccessOfflineGrant(ctx, offlineGrant.ID, offlineGrantSession.InitialTokenHash, &accessEvent, offlineGrant.ExpireAtForResolvedSession)
+	_, err = h.OfflineGrantService.AccessOfflineGrant(ctx, offlineGrant.ID, rt.InitialTokenHash, &accessEvent, offlineGrant.ExpireAtForResolvedSession)
 	if err != nil {
 		// NOTE(DEV-2982): This is for debugging the session lost problem
 		logger.WithSkipStackTrace().WithError(err).Warn(ctx,
@@ -1622,15 +1622,15 @@ func (h *TokenHandler) handleApp2AppRequest(
 		return nil, err
 	}
 
-	offlineGrantSession, ok := originalOfflineGrant.ToSession(refreshTokenHash)
+	rt, ok := originalOfflineGrant.ResolveRefreshToken(refreshTokenHash)
 	if !ok {
 		return nil, ErrInvalidRefreshToken
 	}
 
 	// FIXME(DEV-1430): The new scopes should be validated against the new client
-	projectScopes := slice.Filter(offlineGrantSession.Scopes, func(s string) bool { return !oauth.IsResourceScope(s) })
+	projectScopes := slice.Filter(rt.Scopes, func(s string) bool { return !oauth.IsResourceScope(s) })
 
-	originalClient := h.ClientResolver.ResolveClient(ctx, offlineGrantSession.ClientID)
+	originalClient := h.ClientResolver.ResolveClient(ctx, rt.ClientID)
 	if originalClient == nil {
 		return nil, protocol.NewError("server_error", "cannot find original client for app2app")
 	}
@@ -1669,7 +1669,7 @@ func (h *TokenHandler) handleApp2AppRequest(
 		h.ResourceAccessPolicyService,
 		originalClient,
 		client,
-		map[string][]string{offlineGrantSession.ResourceURI: offlineGrantSession.Scopes},
+		map[string][]string{rt.ResourceURI: rt.Scopes},
 		r.Resource(),
 	)
 	if err != nil {
@@ -1764,8 +1764,8 @@ func (h *TokenHandler) handleIDToken(
 			ctx,
 			client,
 			r.DeviceSecret(),
-			offlineGrantSession.Scopes,
-			offlineGrantSession.OfflineGrant,
+			offlineGrantSession.RefreshToken().Scopes,
+			offlineGrantSession.OfflineGrant(),
 			resp,
 		)
 		if err != nil {
@@ -2199,16 +2199,16 @@ func (h *TokenHandler) doIssueTokensForAuthorizationCode(
 func (h *TokenHandler) issueTokensForRefreshToken(
 	ctx context.Context,
 	client *config.OAuthClientConfig,
-	offlineGrantSession *oauth.OfflineGrantSession,
+	rt *oauth.ResolvedRefreshToken,
 	authz *oauth.Authorization,
 	requestedResource string,
 ) (*HandleResult, error) {
-	issueIDToken := slices.Contains(offlineGrantSession.Scopes, "openid")
+	issueIDToken := slices.Contains(rt.Scopes, "openid")
 
 	// Per access-token-audience-binding.md's refresh_token grant:
 	// downscoping (omitting resource) keeps the original binding;
 	// upscoping (a different resource) is rejected.
-	resourceURI := offlineGrantSession.ResourceURI
+	resourceURI := rt.ResourceURI
 	if requestedResource != "" && requestedResource != resourceURI {
 		return nil, protocol.NewError("invalid_target", "resource must be a subset of the resource originally authorized")
 	}
@@ -2216,7 +2216,7 @@ func (h *TokenHandler) issueTokensForRefreshToken(
 	// Re-read the access policy before issuing anything: only the token
 	// issued here is narrowed, the grant itself keeps every authorized
 	// scope. See docs/specs/api-resource.md § Revocation.
-	issuedScopes, err := resourceScopesForIssuance(ctx, h.ResourceAccessPolicyService, client, resourceURI, offlineGrantSession.Scopes)
+	issuedScopes, err := resourceScopesForIssuance(ctx, h.ResourceAccessPolicyService, client, resourceURI, rt.Scopes)
 	if err != nil {
 		return nil, err
 	}
@@ -2226,14 +2226,14 @@ func (h *TokenHandler) issueTokensForRefreshToken(
 	offlineGrant, _, err := h.rotateDeviceSecretIfSufficientScope(
 		ctx,
 		client,
-		offlineGrantSession.Scopes,
-		offlineGrantSession.OfflineGrant,
+		rt.Scopes,
+		rt.OfflineGrant,
 		resp)
 	if err != nil {
 		return nil, err
 	}
 
-	eventUserCtx, err := h.resolveUserBlockingEventContext(ctx, offlineGrantSession.GetAuthenticationInfo().UserID)
+	eventUserCtx, err := h.resolveUserBlockingEventContext(ctx, rt.OfflineGrant.GetAuthenticationInfo().UserID)
 	if err != nil {
 		return nil, err
 	}
@@ -2242,8 +2242,8 @@ func (h *TokenHandler) issueTokensForRefreshToken(
 	if issueIDToken {
 		prepareIDTokenResult, err = h.IDTokenIssuer.PrepareIDToken(ctx, oidc.PrepareIDTokenOptions{
 			ClientID:                 client.ClientID,
-			SID:                      oauth.EncodeSID(offlineGrantSession.OfflineGrant),
-			AuthenticationInfo:       offlineGrantSession.GetAuthenticationInfo(),
+			SID:                      oauth.EncodeSID(rt.OfflineGrant),
+			AuthenticationInfo:       rt.OfflineGrant.GetAuthenticationInfo(),
 			ClientLike:               oauth.ClientClientLike(client, authz.ProjectScopes()),
 			DeviceSecretHash:         offlineGrant.DeviceSecretHash,
 			UserBlockingEventContext: eventUserCtx,
@@ -2257,9 +2257,9 @@ func (h *TokenHandler) issueTokensForRefreshToken(
 		ClientConfig:             client,
 		Scopes:                   issuedScopes,
 		AuthorizationID:          authz.ID,
-		AuthenticationInfo:       offlineGrantSession.GetAuthenticationInfo(),
-		SessionLike:              offlineGrantSession,
-		InitialRefreshTokenHash:  offlineGrantSession.InitialTokenHash,
+		AuthenticationInfo:       rt.OfflineGrant.GetAuthenticationInfo(),
+		SessionLike:              rt.OfflineGrant,
+		InitialRefreshTokenHash:  rt.InitialTokenHash,
 		UserBlockingEventContext: eventUserCtx,
 		ResourceURI:              resourceURI,
 	}
@@ -2289,9 +2289,9 @@ func (h *TokenHandler) IssueAppSessionToken(ctx context.Context, refreshToken st
 		return "", nil, protocol.NewError("access_denied", "the client is not authorized to have full user access")
 	}
 
-	session, ok := grant.ToSession(currentRefreshTokenHash)
+	rt, ok := grant.ResolveRefreshToken(currentRefreshTokenHash)
 	if !ok {
-		panic(fmt.Errorf("unexpected: failed to resolve session from current refresh token hash"))
+		panic(fmt.Errorf("unexpected: failed to resolve refresh token from its current hash"))
 	}
 
 	now := h.Clock.NowUTC()
@@ -2302,7 +2302,7 @@ func (h *TokenHandler) IssueAppSessionToken(ctx context.Context, refreshToken st
 		CreatedAt:               now,
 		ExpireAt:                now.Add(AppSessionTokenDuration),
 		TokenHash:               oauth.HashToken(token),
-		InitialRefreshTokenHash: session.InitialTokenHash,
+		InitialRefreshTokenHash: rt.InitialTokenHash,
 	}
 
 	err = h.AppSessionTokens.CreateAppSessionToken(ctx, sToken)
