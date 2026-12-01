@@ -30,9 +30,6 @@
     "eslint-plugin-sonarjs": {
       "minimatch": "^11.0.4"
     },
-    "ts-jest": {
-      "handlebars": "^4.7.10"
-    },
     "tailwindcss": {
       "postcss-selector-parser": "^7.1.6"
     },
