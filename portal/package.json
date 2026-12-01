@@ -44,19 +44,19 @@
       "minimatch": "^11.0.4"
     },
     "@joshwooding/vite-plugin-react-docgen-typescript": {
-      "glob": "^14.0.3"
+      "glob": "^14.0.6"
     },
     "@jest/reporters": {
-      "glob": "^14.0.3"
+      "glob": "^14.0.6"
     },
     "jest-config": {
-      "glob": "^14.0.3"
+      "glob": "^14.0.6"
     },
     "jest-runtime": {
-      "glob": "^14.0.3"
+      "glob": "^14.0.6"
     },
     "test-exclude": {
-      "glob": "^14.0.3",
+      "glob": "^14.0.6",
       "minimatch": "^11.0.4"
     }
   },
@@ -147,7 +147,7 @@
     "react-dom": "18.3.1",
     "react-helmet-async": "2.0.5",
     "react-intl": "^6.8.9",
-    "react-router-dom": "7.18.2",
+    "react-router-dom": "7.18.6",
     "tzdata": "^1.0.54",
     "uuid": "14.0.0",
     "zxcvbn": "4.4.2"
