@@ -82,6 +82,13 @@ function restore(serialized: string): AuthflowState;
 | `resource` | All except `accountRecovery` | As in `authenticate()`. |
 | `scopes` | All except `accountRecovery` | As in `authenticate()`. |
 
+```typescript
+const state = await authgear.authflow.login({
+  name: "my_login_flow",
+  uiLocales: ["zh-HK"],
+});
+```
+
 ## AuthflowState
 
 ```typescript
