@@ -2167,7 +2167,7 @@ When you are in this step of this flow, you will see a response like the followi
     "action": {
       "type": "reset_password",
       "data": {
-        "type": "reset_password_data",
+        "type": "new_password_data",
         "password_policy": {
           "minimum_length": 8,
           "digit_required": true,
