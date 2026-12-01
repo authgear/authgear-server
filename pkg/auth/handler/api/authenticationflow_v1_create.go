@@ -142,6 +142,11 @@ func (h *AuthenticationFlowV1CreateHandler) create0(ctx context.Context, w http.
 	// Accept client_id, state, ui_locales from query.
 	// This is essential if the templates of some features require these paramenters.
 	sessionOptionsFromQuery := h.makeSessionOptionsFromQuery(request.URLQuery)
+	// The flow allowlist is checked against the client of the OAuth session,
+	// so the query must not change it.
+	if sessionOptionsFromOAuth != nil {
+		sessionOptionsFromQuery.ClientID = ""
+	}
 
 	// The query overrides the cookie.
 	sessionOptions := sessionOptionsFromOAuth.PartiallyMergeFrom(sessionOptionsFromQuery)
