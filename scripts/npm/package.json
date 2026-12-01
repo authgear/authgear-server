@@ -11,11 +11,11 @@
   },
   "overrides": {
     "mjml-cli": {
-      "glob": "^14.0.3",
+      "glob": "^14.0.6",
       "minimatch": "^11.0.4"
     },
     "js-beautify": {
-      "glob": "^14.0.3"
+      "glob": "^14.0.6"
     },
     "editorconfig": {
       "minimatch": "^11.0.4"
