@@ -19,6 +19,7 @@
   * [Account Linking by Login IDs](#account-linking-by-login-ids)
     * [Defaults of Account Linking of Login IDs](#defaults-of-account-linking-of-login-ids)
   * [Account Linking in Promote Flow](#account-linking-in-promote-flow)
+  * [Account Linking in Login Flow](#account-linking-in-login-flow)
   * [Usecases](#usecases)
     * [Common Cases](#common-cases)
     * [Edge Cases](#edge-cases)
@@ -30,7 +31,7 @@
 
 A single user could have accounts in multiple identity providers, such as Google, Facebook, Github. We want to provide a way to identify and link accounts from different identity providers into a single authgear account.
 
-This spec documents a feature that allows users to link a oauth account to an existing authgear account during the signup flow.
+This spec documents a feature that allows users to link a oauth account to an existing authgear account during the signup flow or the login flow.
 
 ## Configuration
 
@@ -180,11 +181,13 @@ Read the above [Defining how the linking occurs and the corresponding action](#d
 
 Additionally, `login_flow` is available as a configurable parameter of account linking. If a login flow is triggered during account linking, and `login_flow` is provided, the configured `login_flow` will be used as the name of the login flow which used to perform account linking. If not provided, the current flow name will be used. For example, if you triggered account linking in the `default` signup flow, then `default` login flow will be used if `login_flow` is not specified.
 
+The `identify` step of a login flow accepts `account_linking` too, with the limits in [Account Linking in Login Flow](#account-linking-in-login-flow).
+
 ### Default Behaviors
 
 The account linking config will be read according to the below precedence:
 
-1. If exist, always use the configurations in `account_linking` inside the current flow object in `signup_flows`.
+1. If exist, always use the configurations in `account_linking` inside the current flow object in `signup_flows` or `login_flows`.
 2. Else, use the `authentication_flow.account_linking` configuration, if exist.
 3. Else, it is the built in default behavior. Please read the following sections for detail.
 
@@ -443,6 +446,23 @@ Account linking can occur in promote flow, however, only `error` is allowed to b
 This is because currently prmote flow does not support logging in to existing user in promote flow. So actions such as `login_and_link` which actually logged in to an existing user is also not possible at the moment. However, this restriction could be relaxed after we supported logging in to an existing user in promote flow.
 
 Any action set in `authentication_flow.account_linking` will be treated as error. And `action` in `signup_flows.account_linking` only allows `error` as value.
+
+## Account Linking in Login Flow
+
+Account linking also occurs in the `identify` step of a login flow, when the user identifies with `oauth` and the OAuth identity does not belong to any user. The identity is matched against existing identities with `account_linking.oauth`, as described in [Defining Linkings](#defining-linkings).
+
+| Matched identities | Result |
+|---|---|
+| None | The login fails because the user is not found. |
+| At least one with `action: error` | The login fails because the user is not found. The error names the existing identity. |
+| All with `action: login_and_link` | The user selects one of the matched identities, and logs in as the user of that identity. When the login completes, the OAuth identity is added to that user. |
+
+- The user must log in as the user of the selected identity. Logging in as any other user fails.
+- A login that is linking an identity does not link another one. If the login flow cannot log in with the selected identity, the login fails because the user is not found.
+- The user logs in with the login flow named by `login_flow`. When `login_flow` is not set, the user continues the current login flow.
+- `account_linking` in a login flow overrides `action` and `login_flow`, as described in [Customize the config in specific step](#customize-the-config-in-specific-step). It is allowed only on a branch with `identification: oauth`, and contains `oauth` only. Any other `account_linking` in a login flow is rejected.
+- Login IDs and LDAP identities are not linked in a login flow. A linked login ID needs the steps that the signup flow continues with, such as `verify` and `create_authenticator` (see [Why we need to continue the original signup flow](#why-we-need-to-continue-the-original-signup-flow-instead-of-simply-adding-the-oauth-identity-to-the-user)), and a login flow has none. LDAP has no `login_and_link` in any flow.
+- A reauth flow does not link.
 
 ## Usecases
 
