@@ -45,8 +45,9 @@ type Project struct {
 }
 
 type ProjectConfig struct {
-	Config   string `json:"config"`
-	Checksum string `json:"checksum"`
+	Config        string `json:"config"`
+	Checksum      string `json:"checksum"`
+	Documentation string `json:"documentation"`
 }
 
 func (s *Service) ListProjects(ctx context.Context, userID string) ([]Project, error) {

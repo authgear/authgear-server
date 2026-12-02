@@ -94,7 +94,8 @@ steps:
           "result": {
             "structuredContent": {
               "config": "[[string]]",
-              "checksum": "[[string]]"
+              "checksum": "[[string]]",
+              "documentation": "[[string]]"
             }
           }
         }

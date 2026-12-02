@@ -46,16 +46,16 @@ The URL is the MCP server's **resource URI** (RFC 8707 / RFC 9728). The endpoint
 The `initialize` result carries [`instructions`](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle#initialization) telling the agent:
 
 - How to change a project: read it with `get_project_config`, then call `update_project_config` with the checksum it read.
-- Where to learn what a setting means. The server does not serve these sources itself:
+- To look up every setting it explains, recommends or changes in the sources below, and name the page it relied on, rather than rely on its own knowledge of Authgear, which may be out of date. When it cannot read them, to say its explanation is unverified. The server does not serve these sources itself:
 
   | Source | Entry point | Notes |
   |---|---|---|
   | Authgear documentation | The [Authgear Docs MCP server](https://docs.authgear.com/~gitbook/mcp) if the agent has it; otherwise [`llms.txt`](https://docs.authgear.com/llms.txt), and the Markdown of a page at its URL plus `.md` | Mostly describes the portal's screens rather than `authgear.yaml` keys. `llms-full.txt` is too large to read. |
-  | Authgear specifications | [`docs/specs`](https://github.com/authgear/authgear-server/tree/main/docs/specs) on the `main` branch | Describes `authgear.yaml` keys precisely, but for the latest development version: a key may not exist on this server yet. |
+  | Authgear specifications | [`docs/specs`](https://github.com/authgear/authgear-server/tree/main/docs/specs) on the `main` branch: the file list from the GitHub contents API, and each file from `raw.githubusercontent.com` | Describes `authgear.yaml` keys precisely, but for the latest development version: a key may not exist on this server yet. |
 
 - That a rejected update says what to fix, and that secrets must be set in the portal first.
 
-`get_project_config`'s description also links both sources, for clients that do not pass `instructions` to the model.
+Not every client passes `instructions` to the model, so the look-up rule is repeated where the agent works: in the descriptions of `get_project_config` and `update_project_config`, and in the `documentation` field of the `get_project_config` result.
 
 ## Authorization
 
@@ -196,12 +196,14 @@ Output:
 ```json
 {
   "config": "id: myapp\nhttp:\n  public_origin: https://myapp.authgear.cloud\n...",
-  "checksum": "8d3c..."
+  "checksum": "8d3c...",
+  "documentation": "Before you explain, recommend or change a setting, look it up in ..."
 }
 ```
 
 - `config` — the file as YAML text.
 - `checksum` — an opaque string identifying this version of the file; pass it to `update_project_config`.
+- `documentation` — the look-up rule of the [server instructions](#server-instructions), with the sources' URLs.
 
 ### update_project_config
 

@@ -68,13 +68,13 @@ var listProjectsTool = &mcp.Tool{
 
 var getProjectConfigTool = &mcp.Tool{
 	Name:        "get_project_config",
-	Description: "Read a project's authgear.yaml as stored, with the checksum needed to update it. For what the settings mean, see the Authgear documentation (" + docsURL + ") and specifications (" + specsURL + ").",
+	Description: "Read a project's authgear.yaml as stored, with the checksum needed to update it. " + documentation,
 	Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 }
 
 var updateProjectConfigTool = &mcp.Tool{
 	Name:        "update_project_config",
-	Description: "Replace a project's authgear.yaml. config is the complete new file; checksum is from the get_project_config result the edit is based on.",
+	Description: "Replace a project's authgear.yaml. config is the complete new file; checksum is from the get_project_config result the edit is based on. Look up each setting you change in " + lookUpSources + " before changing it.",
 	Annotations: &mcp.ToolAnnotations{
 		ReadOnlyHint:    false,
 		DestructiveHint: new(true),
@@ -119,6 +119,7 @@ func (h *toolHandlers) getProjectConfig(ctx context.Context, _ *mcp.CallToolRequ
 	if err != nil {
 		return nil, ProjectConfig{}, toolError(ctx, err, input.ProjectID)
 	}
+	cfg.Documentation = documentation
 	return nil, *cfg, nil
 }
 
