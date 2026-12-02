@@ -6,6 +6,7 @@
     + [Errors](#errors)
     + [Finishing](#finishing)
     + [Saving and restoring](#saving-and-restoring)
+  * [Login link](#login-link)
   * [Steps the app handles](#steps-the-app-handles)
   * [Use cases](#use-cases)
     + [UC1. Sign in with an email address and a password, then a TOTP](#uc1-sign-in-with-an-email-address-and-a-password-then-a-totp)
@@ -19,6 +20,8 @@
     + [UC9. Forgot password](#uc9-forgot-password)
     + [UC10. Reset password from a link](#uc10-reset-password-from-a-link)
     + [UC11. Offer the passkey on this device](#uc11-offer-the-passkey-on-this-device)
+    + [UC12. Sign in with a login link](#uc12-sign-in-with-a-login-link)
+    + [UC13. Approve a login link in the app](#uc13-approve-a-login-link-in-the-app)
   * [Limitations](#limitations)
   * [Future works](#future-works)
 
@@ -44,6 +47,7 @@ Except for account recovery, which issues no tokens, the SDK sends the authoriza
 - `reauth` fails unless the user is signed in and the SDK has an ID token. Call `refreshIDToken()` first.
 - `promote` fails unless an anonymous user is signed in on this device.
 - `accountRecoveryWithLink(link)` continues the account recovery flow that sent a link, and returns the state after the link's code is verified. `link` is the URL the email or SMS links to. The SDK reads the code from its `code` query parameter, and fails when there is none.
+- `inspectLoginLink(link)` and `approveLoginLink(link)` are for a login link, as in [Login link](#login-link).
 
 ```typescript
 interface AuthflowOptions {
@@ -63,6 +67,8 @@ function reauth(options?: AuthflowAuthorizationOptions): Promise<AuthflowState>;
 function promote(options?: AuthflowAuthorizationOptions): Promise<AuthflowState>;
 function accountRecovery(options?: AuthflowOptions): Promise<AuthflowState>;
 function accountRecoveryWithLink(link: string): Promise<AuthflowState>;
+function inspectLoginLink(link: string): Promise<void>;
+function approveLoginLink(link: string): Promise<void>;
 
 function finishLogin(state: AuthflowState): Promise<UserInfo>;
 function finishSignup(state: AuthflowState): Promise<UserInfo>;
@@ -104,6 +110,8 @@ interface AuthflowState {
   batchInput(inputs: object[]): Promise<AuthflowState>;
   // Retrieves this state again.
   refresh(): Promise<AuthflowState>;
+  // Cancellable. See Login link.
+  waitForLoginLinkApproval(): Promise<AuthflowState>;
   serialize(): string;
 }
 
@@ -130,8 +138,6 @@ Each type also has an unknown case that keeps the raw value, for a value the ser
 
 `input` takes a JSON object, as described in the API reference.
 
-`refresh()` is for a state whose data changes without input, such as waiting for a login link to be approved on another device.
-
 Intended usage:
 
 ```typescript
@@ -155,7 +161,7 @@ A state never changes. Each `input()` returns a new state, and the state it was 
 
 When the server rejects an input, `input()` fails with an error carrying the server's `reason` and `info`. The state it was called on stays usable.
 
-When the flow has expired, `input()`, `batchInput()` and `refresh()` fail. The app starts a new flow.
+When the flow has expired, `input()`, `batchInput()`, `refresh()` and `waitForLoginLinkApproval()` fail. The app starts a new flow.
 
 ### Finishing
 
@@ -182,11 +188,25 @@ An account recovery flow has no finish method. It is complete when `isFinished` 
 
 The string contains the PKCE code verifier. Keep it with the app's own saved state, and never log it or send it anywhere.
 
+## Login link
+
+`state.waitForLoginLinkApproval()` completes a [login link](./authentication-flow-api-reference.md#login-link) step: it waits until the link is approved, passes `{"check": true}`, and returns the next state. It fails unless the data of the state is `verify_oob_otp_data` with `otp_form: link`.
+
+1. It connects to `websocket_url`, then retrieves the state again, so an approval made before the connection opened is not missed.
+2. Until `can_check` is true, it waits for `{"kind":"refresh"}` and retrieves the state again.
+3. If the connection is lost, for example while the app is in the background, it starts again from 1.
+4. It passes `{"check": true}` and returns the result.
+
+The app can cancel the wait, for example when the user leaves the screen. Cancelling closes the connection, passes no input, and the call fails with a cancellation error. Each SDK uses its language's way of cancelling, or takes a cancellation parameter where the language has none.
+
+`inspectLoginLink(link)` and `approveLoginLink(link)` call [inspect](./login-link.md#post-apiv1login_linkinspect) and [approve](./login-link.md#post-apiv1login_linkapprove) with the code of a login link, read from `link` as `accountRecoveryWithLink` does. They need no flow on this device.
+
 ## Steps the app handles
 
 | Step | What the app does |
 |---|---|
 | [`identification: oauth`](./authentication-flow-api-reference.md#identification-oauth) | Opens `oauth_authorization_url` in a browser session, receives the callback at the `redirect_uri` it passed, and passes the callback's query as input |
+| [Login link](./authentication-flow-api-reference.md#login-link) | Calls [`waitForLoginLinkApproval()`](#login-link), as in [UC12](#uc12-sign-in-with-a-login-link) |
 | [Bot protection](./authentication-flow-api-reference.md#bot-protection) | Obtains the token from the provider's SDK and passes it as input |
 | [`identification: passkey`](./authentication-flow-api-reference.md#identification-passkey), [`authentication: primary_passkey`](./authentication-flow-api-reference.md#authentication-primary_passkey), [`prompt_create_passkey`](./authentication-flow-api-reference.md#type-signup-actiontype-prompt_create_passkey) | Passes `request_options` or `creation_options` to the platform passkey API, and passes the result as `assertion_response` or `creation_response`. The app must be listed in [`x_native_apps`](./passkey-webview.md#configuration), and `http.public_origin` must be on a custom domain, as in [Association files](./passkey-webview.md#association-files) |
 
@@ -482,11 +502,61 @@ useEffect(() => {
 
 The screen asks once. Coming back to it, as in UC5, does not ask again.
 
+### UC12. Sign in with a login link
+
+The project uses [login link](./login-link.md). After the email screen of UC2, the flow sends a link instead of a code. The user opens it on this device or another one, and approves it. Meanwhile the screen waits, including while the user switches to the email app and back.
+
+```tsx
+// Login link screen: verify_oob_otp_data, with otpForm "link"
+const data = state.action.data as VerifyOOBOTPData;
+
+<Text>Open the link sent to {data.maskedClaimValue} to sign in.</Text>
+<Button title="Resend" onPress={onResend} disabled={now < data.canResendAt} />
+
+useEffect(() => {
+  const controller = new AbortController();
+  (async () => {
+    const finishedState = await state.waitForLoginLinkApproval({ signal: controller.signal });
+    const userInfo = await authgear.authflow.finishSignupLogin(finishedState);
+    navigation.popToTop();
+  })();
+  // Cancels the wait when the user leaves the screen, or resends.
+  return () => controller.abort();
+}, [state]);
+```
+
+`onResend` is as in UC2. The example cancels with an `AbortSignal`, the cancellation parameter a JavaScript SDK would take, as in [Login link](#login-link).
+
+### UC13. Approve a login link in the app
+
+The project sets its [`login_link` page](./custom-ui.md#pages) to a URL the app handles as a universal link or App Link. The app opens an approval screen with the link, as in UC10. The URL still serves an [approval page](./login-link.md#approval-page) on the web, for a device without the app.
+
+```tsx
+// Approval screen, opened with the link as route.params.link
+<Text>Sign in on the device that asked for this link?</Text>
+<Button title="Approve" onPress={onApprove} disabled={!valid} />
+
+useEffect(() => {
+  (async () => {
+    await authgear.authflow.inspectLoginLink(route.params.link);
+    setValid(true);
+  })();
+}, []);
+
+const onApprove = async () => {
+  await authgear.authflow.approveLoginLink(route.params.link);
+  navigation.goBack();
+};
+```
+
+When the link is invalid, used or expired, the screen shows the error and cannot approve. It approves only when the user taps, as an [approval page](./login-link.md#approval-page) must. When the login link screen of UC12 is waiting in this app, it then finishes the flow.
+
 ## Limitations
 
 - **No SSO.** The flow creates no IdP session, so it shares no session with sign-ins in a browser.
 - **No "remember this device".** The device token is set as a cookie, which the SDK does not keep. An app should not offer the option. Passing it has no effect on later sign-ins.
 - **Account recovery by link** completes in the app only when the app handles the link as a universal link or App Link, as in [UC10](#uc10-reset-password-from-a-link). Otherwise it completes in the browser that opens the link.
+- **A login link** is approved in the app only when the app handles it as a universal link or App Link, as in [UC13](#uc13-approve-a-login-link-in-the-app). Otherwise it is approved in the browser that opens it, and the flow still continues in the app, as in [UC12](#uc12-sign-in-with-a-login-link).
 
 ## Future works
 
