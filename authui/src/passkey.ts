@@ -441,16 +441,13 @@ export class AuthflowPasskeyRequestController extends Controller {
   connect() {
     window.addEventListener("pageshow", this.onPageShow);
 
+    // The button is enabled even if passkey is unavailable,
+    // so that tapping it shows that passkey is not supported.
     if (this.hasButtonTarget) {
       this.buttonTarget.disabled = false;
-      // Disable the button if PublicKeyCredential is unavailable.
-      if (!passkeyIsAvailable()) {
-        this.buttonTarget.disabled = true;
-        return;
-      }
     }
 
-    if (this.autoValue === "true") {
+    if (this.autoValue === "true" && passkeyIsAvailable()) {
       this._use();
     }
   }
@@ -467,7 +464,7 @@ export class AuthflowPasskeyRequestController extends Controller {
       return;
     }
     this.requesting = false;
-    if (this.hasButtonTarget && passkeyIsAvailable()) {
+    if (this.hasButtonTarget) {
       this.buttonTarget.disabled = false;
     }
   };
@@ -547,13 +544,10 @@ export class AuthflowPasskeyCreationController extends Controller {
   declare optionsValue: string;
 
   connect() {
+    // The button is enabled even if passkey is unavailable,
+    // so that tapping it shows that passkey is not supported.
     if (this.hasButtonTarget) {
       this.buttonTarget.disabled = false;
-      // Disable the button if PublicKeyCredential is unavailable.
-      if (!passkeyIsAvailable()) {
-        this.buttonTarget.disabled = true;
-        return;
-      }
     }
   }
 
