@@ -45,7 +45,7 @@ type PortalAdminAPIAuthContext struct {
 	Usage       Usage  `json:"usage"`
 	ActorUserID string `json:"actor_user_id,omitempty"`
 	// ActorClientID and ActorClientName are the client of the portal's Authgear
-	// project that acted for ActorUserID, such as an MCP client. The name is
+	// project that acted for ActorUserID: the portal's own, or an MCP client. The name is
 	// chosen by whoever registered the client, so it is a label, not an identity.
 	ActorClientID   string `json:"actor_client_id,omitempty"`
 	ActorClientName string `json:"actor_client_name,omitempty"`

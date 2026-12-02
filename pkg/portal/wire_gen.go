@@ -123,15 +123,15 @@ func newHealthzHandler(p *deps.RequestProvider) http.Handler {
 }
 
 func newGraphQLHandler(p *deps.RequestProvider) http.Handler {
-	request := p.Request
 	rootProvider := p.RootProvider
+	authgearConfig := rootProvider.AuthgearConfig
+	request := p.Request
 	pool := rootProvider.Database
 	environmentConfig := rootProvider.EnvironmentConfig
 	globalDatabaseCredentialsEnvironmentConfig := &environmentConfig.GlobalDatabase
 	databaseEnvironmentConfig := &environmentConfig.DatabaseConfig
 	handle := globaldb.NewHandle(pool, globalDatabaseCredentialsEnvironmentConfig, databaseEnvironmentConfig)
 	trustProxy := environmentConfig.TrustProxy
-	authgearConfig := rootProvider.AuthgearConfig
 	adminAPIConfig := rootProvider.AdminAPIConfig
 	controller := rootProvider.ConfigSourceController
 	configSource := deps.ProvideConfigSource(controller)
@@ -406,6 +406,7 @@ func newGraphQLHandler(p *deps.RequestProvider) http.Handler {
 		TokenService:            tokenService,
 	}
 	graphQLHandler := &transport.GraphQLHandler{
+		AuthgearConfig: authgearConfig,
 		GraphQLContext: context,
 	}
 	return graphQLHandler

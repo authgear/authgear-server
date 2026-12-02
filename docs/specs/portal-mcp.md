@@ -235,11 +235,11 @@ On success it has the same effects as saving `authgear.yaml` in the portal, incl
 { "checksum": "a91f..." }
 ```
 
-The audit log entry names the user in `audit_context.actor_user_id`, as an entry from the portal does, and also names the MCP client:
+The audit log entry names the user in `audit_context.actor_user_id`, and the client that acted for them. Every audit log entry the portal writes names its client the same way: an entry from the portal's own API names the portal's client.
 
 | Key in `audit_context` | Value |
 |---|---|
-| `actor_client_id` | The access token's `client_id` |
+| `actor_client_id` | Through MCP: the access token's `client_id`. Through the portal: the portal's client ID in its Authgear project. |
 | `actor_client_name` | The client's name when the entry was written. Omitted when the client has none or no longer exists. The name is chosen by whoever registered the client, so `actor_client_id` is what identifies it. |
 
 ## Errors
