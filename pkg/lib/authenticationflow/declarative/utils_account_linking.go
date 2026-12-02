@@ -439,6 +439,20 @@ type CreateIdentityRequestLDAP struct {
 	Spec *identity.Spec `json:"spec,omitempty"`
 }
 
+// isLoginAndLinkConflicts reports whether the conflicts can be linked by logging in,
+// that is, there is at least one conflict and none of them is an error.
+func isLoginAndLinkConflicts(conflicts []*AccountLinkingConflict) bool {
+	if len(conflicts) == 0 {
+		return false
+	}
+	for _, c := range conflicts {
+		if c.Action != config.AccountLinkingActionLoginAndLink {
+			return false
+		}
+	}
+	return true
+}
+
 func NewCreateOAuthIdentityRequest(spec *identity.Spec) *CreateIdentityRequest {
 	return &CreateIdentityRequest{
 		Type: model.IdentityTypeOAuth,
