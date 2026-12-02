@@ -339,3 +339,35 @@ account_recovery_flows:
 `)
 	})
 }
+
+func TestAuthenticationFlowLoginFlowAccountLinkingAfterDefaults(t *testing.T) {
+	ctx := context.Background()
+	Convey("A login flow stays valid after its defaults are exported and parsed again", t, func() {
+		cfg, err := Parse(ctx, []byte(`
+id: test
+http:
+  public_origin: http://test
+authentication_flow:
+  login_flows:
+  - name: default
+    steps:
+    - type: identify
+      one_of:
+      - identification: oauth
+        account_linking:
+          oauth:
+          - name: google_link_by_email
+            action: login_and_link
+      - identification: username
+`))
+		So(err, ShouldBeNil)
+
+		exported, err := json.Marshal(cfg)
+		So(err, ShouldBeNil)
+		exportedYAML, err := yaml.JSONToYAML(exported)
+		So(err, ShouldBeNil)
+
+		_, err = Parse(ctx, exportedYAML)
+		So(err, ShouldBeNil)
+	})
+}
