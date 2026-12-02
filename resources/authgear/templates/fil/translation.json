@@ -471,6 +471,7 @@
   "v2.component.verify-bot-protection.default.title": "Sinusuri ang iyong sistema...",
   "v2.error.account-conflict": "{ IdentityTypeIncoming, select, login_id {{FlowType, select, login {Mukhang ginamit mo na ang {OAuthProviderNameExisting} para mag-login dati.} other {Naka-rehistro na ang {LoginIDNameIncoming} na ito.}}} oauth {Mukhang hindi mo pa naka-link ang account na iyon sa {OAuthProviderNameIncoming}.} other {Naka-rehistro na ang account na ito} }",
   "v2.error.account-not-found": "{ IdentityTypeIncoming, select, login_id {{ LoginIDTypeIncoming, select, email {Ang email na ito} phone {Ang numero ng telepono na ito} username {Ang username na ito} other {Ang pagkakakilanlan na ito} }} oauth {Ang email na ito} other {Ang pagkakakilanlan na ito} } ay hindi mahanap. Gusto mo bang gumawa ng account?",
+  "v2.error.account-not-found-public-signup-disabled": "Hindi mahanap ang { IdentityTypeIncoming, select, login_id {{ LoginIDTypeIncoming, select, email {email na ito} phone {numero ng telepono na ito} username {username na ito} other {pagkakakilanlan na ito} }} oauth {email na ito} other {pagkakakilanlan na ito} }.",
   "v2.error.allowed-characters": "Ang mga sumusunod na character lamang ang pinapayagan: {kinds}",
   "v2.error.blocked-by-fraud-protection": "Masyadong maraming pagtatangka. Maghintay muna bago subukang muli.",
   "v2.error.bot-protection-cloudflare": "May mali na nangyari sa Cloudflare Turnstile, mangyaring makipag-ugnayan sa suporta.",

@@ -1,6 +1,9 @@
 package viewmodels
 
-import "github.com/authgear/authgear-server/pkg/api/apierrors"
+import (
+	"github.com/authgear/authgear-server/pkg/api/apierrors"
+	"github.com/authgear/authgear-server/pkg/api/model"
+)
 
 type OAuthErrorViewModel struct {
 	OAuthError error
@@ -12,7 +15,9 @@ func NewOAuthErrorViewModel(rawError *apierrors.APIError) OAuthErrorViewModel {
 		if rawError == nil {
 			return nil
 		}
-		if rawError.Reason == "UserNotFound" && rawError.Info_ReadOnly["IdentityTypeExisting"] != nil {
+		// An IdP button reaches UserNotFound only through the login flow, which AuthUI uses when public signup is disabled.
+		if rawError.Reason == "UserNotFound" && (rawError.Info_ReadOnly["IdentityTypeExisting"] != nil ||
+			rawError.Info_ReadOnly["IdentityTypeIncoming"] == string(model.IdentityTypeOAuth)) {
 			return rawError
 		} else if rawError.Reason == "InvariantViolated" {
 			cause, ok := rawError.Info_ReadOnly["cause"].(map[string]any)
