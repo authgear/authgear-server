@@ -24,6 +24,8 @@ import (
 	"github.com/authgear/authgear-server/pkg/util/slogutil"
 )
 
+var AuditServiceLogger = slogutil.NewLogger("audit-service")
+
 type AuditServiceAppService interface {
 	Get(ctx context.Context, id string) (*model.App, error)
 }
@@ -89,7 +91,7 @@ func (s *AuditService) Log(ctx context.Context, app *model.App, payload event.No
 	hookSink := newHookSink(authgearApp, s.DenoEndpoint)
 
 	// Use the target app ID.
-	e, err := s.resolveNonBlockingEvent(ctx, app.ID, payload)
+	e, err := s.resolveNonBlockingEvent(ctx, app.ID, authgearApp, payload)
 	if err != nil {
 		return err
 	}
@@ -118,11 +120,22 @@ func (s *AuditService) nextSeq(ctx context.Context) (seq int64, err error) {
 	return
 }
 
-func (s *AuditService) makeContext(ctx context.Context, appID string, payload event.Payload) event.Context {
+func (s *AuditService) makeContext(ctx context.Context, appID string, authgearApp *model.App, payload event.Payload) event.Context {
 	var userIDStr string
 	portalSession := portalsession.GetValidSessionInfo(ctx)
 	if portalSession != nil {
 		userIDStr = portalSession.UserID
+	}
+
+	actorClientID := portalsession.GetActorClientID(ctx)
+	var actorClientName string
+	if actorClientID != "" {
+		var err error
+		actorClientName, err = s.resolveActorClientName(ctx, authgearApp, actorClientID)
+		if err != nil {
+			// The name is a label for the client ID, which is still recorded.
+			AuditServiceLogger.GetLogger(ctx).WithError(err).Warn(ctx, "failed to resolve the actor client name")
+		}
 	}
 
 	preferredLanguageTags := intl.GetPreferredLanguageTags(ctx)
@@ -138,9 +151,11 @@ func (s *AuditService) makeContext(ctx context.Context, appID string, payload ev
 	// This audit context must be constructed here.
 	// We cannot use GetAdminAuthzAudit because that is for Admin API to audit context.
 	portalAuditCtx := PortalAdminAPIAuthContext{
-		Usage:       UsageInternal,
-		ActorUserID: userIDStr,
-		HTTPReferer: s.Request.Header.Get("Referer"),
+		Usage:           UsageInternal,
+		ActorUserID:     userIDStr,
+		ActorClientID:   actorClientID,
+		ActorClientName: actorClientName,
+		HTTPReferer:     s.Request.Header.Get("Referer"),
 	}
 
 	auditCtx := portalAuditCtx.ToAuditContext(s.HTTPRequestURL)
@@ -171,8 +186,8 @@ func (s *AuditService) makeContext(ctx context.Context, appID string, payload ev
 	return *eventCtx
 }
 
-func (s *AuditService) resolveNonBlockingEvent(ctx context.Context, appID string, payload event.NonBlockingPayload) (*event.Event, error) {
-	eventContext := s.makeContext(ctx, appID, payload)
+func (s *AuditService) resolveNonBlockingEvent(ctx context.Context, appID string, authgearApp *model.App, payload event.NonBlockingPayload) (*event.Event, error) {
+	eventContext := s.makeContext(ctx, appID, authgearApp, payload)
 	var seq int64
 	var err error
 	err = s.GlobalDatabase.WithTx(ctx, func(ctx context.Context) error {

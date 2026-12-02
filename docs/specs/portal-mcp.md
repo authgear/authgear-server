@@ -216,6 +216,13 @@ On success it has the same effects as saving `authgear.yaml` in the portal, incl
 { "checksum": "a91f..." }
 ```
 
+The audit log entry names the user in `audit_context.actor_user_id`, as an entry from the portal does, and also names the MCP client:
+
+| Key in `audit_context` | Value |
+|---|---|
+| `actor_client_id` | The access token's `client_id` |
+| `actor_client_name` | The client's name when the entry was written. Omitted when the client has none or no longer exists. The name is chosen by whoever registered the client, so `actor_client_id` is what identifies it. |
+
 ## Errors
 
 Tool failures are returned as a tool result with `isError: true` (not a JSON-RPC error), so the agent can read and act on them. The text content states what went wrong and what to do next.

@@ -44,7 +44,12 @@ const (
 type PortalAdminAPIAuthContext struct {
 	Usage       Usage  `json:"usage"`
 	ActorUserID string `json:"actor_user_id,omitempty"`
-	HTTPReferer string `json:"http_referer,omitempty"`
+	// ActorClientID and ActorClientName are the client of the portal's Authgear
+	// project that acted for ActorUserID, such as an MCP client. The name is
+	// chosen by whoever registered the client, so it is a label, not an identity.
+	ActorClientID   string `json:"actor_client_id,omitempty"`
+	ActorClientName string `json:"actor_client_name,omitempty"`
+	HTTPReferer     string `json:"http_referer,omitempty"`
 }
 
 func (c *PortalAdminAPIAuthContext) ToAuditContext(requestURL httputil.HTTPRequestURL) event.AuditContext {
@@ -52,6 +57,12 @@ func (c *PortalAdminAPIAuthContext) ToAuditContext(requestURL httputil.HTTPReque
 		"usage":         c.Usage,
 		"actor_user_id": c.ActorUserID,
 		"http_referer":  c.HTTPReferer,
+	}
+	if c.ActorClientID != "" {
+		info["actor_client_id"] = c.ActorClientID
+	}
+	if c.ActorClientName != "" {
+		info["actor_client_name"] = c.ActorClientName
 	}
 
 	return event.NewAuditContext(string(requestURL), info)

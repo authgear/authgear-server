@@ -279,16 +279,19 @@ steps:
   - name: audit_log_written
     action: audit_query
     audit_query: |
-      SELECT activity_type
+      SELECT activity_type,
+        data->'context'->'audit_context'->>'actor_client_name' AS actor_client_name
       FROM _audit_log
       WHERE app_id = 'e2e-portal'
         AND activity_type = 'project.app.updated'
         AND data->'context'->'audit_context'->>'actor_user_id' = '00000000-0000-0000-0000-00000000c001'
+        AND data->'context'->'audit_context'->>'actor_client_id' = 'e2e'
       LIMIT 1
     audit_query_output:
       rows: |
         [
           {
-            "activity_type": "project.app.updated"
+            "activity_type": "project.app.updated",
+            "actor_client_name": "reactweb"
           }
         ]

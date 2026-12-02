@@ -19,8 +19,9 @@ import (
 var ErrInvalidToken = errors.New("invalid MCP access token")
 
 type AccessToken struct {
-	UserID string
-	Scopes []string
+	UserID   string
+	ClientID string
+	Scopes   []string
 }
 
 func (t *AccessToken) HasScope(scope string) bool {
@@ -77,8 +78,19 @@ func (v *TokenVerifier) Verify(ctx context.Context, rawToken string, resourceURI
 		scopes = strings.Fields(scopeStr)
 	}
 
+	// Authgear sets client_id on every JWT access token.
+	clientIDIface, ok := token.Get("client_id")
+	if !ok {
+		return nil, ErrInvalidToken
+	}
+	clientID, ok := clientIDIface.(string)
+	if !ok || clientID == "" {
+		return nil, ErrInvalidToken
+	}
+
 	return &AccessToken{
-		UserID: token.Subject(),
-		Scopes: scopes,
+		UserID:   token.Subject(),
+		ClientID: clientID,
+		Scopes:   scopes,
 	}, nil
 }

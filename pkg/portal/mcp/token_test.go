@@ -64,6 +64,7 @@ func TestTokenVerifier(t *testing.T) {
 				jwt.AudienceKey:   []string{resourceURI},
 				jwt.ExpirationKey: now.Add(time.Hour).Unix(),
 				jwt.IssuedAtKey:   now.Add(-time.Minute).Unix(),
+				"client_id":       "https://mcp-client.example.com/client.json",
 				"scope":           "openid projects:read projects:write",
 			}
 		}
@@ -90,6 +91,7 @@ func TestTokenVerifier(t *testing.T) {
 			token, err := verify(sign("at+jwt", validClaims()))
 			So(err, ShouldBeNil)
 			So(token.UserID, ShouldEqual, "user-1")
+			So(token.ClientID, ShouldEqual, "https://mcp-client.example.com/client.json")
 			So(token.Scopes, ShouldResemble, []string{"openid", "projects:read", "projects:write"})
 			So(token.HasScope(ScopeProjectsWrite), ShouldBeTrue)
 		})
@@ -143,6 +145,12 @@ func TestTokenVerifier(t *testing.T) {
 		Convey("rejects a token without sub", func() {
 			c := validClaims()
 			delete(c, jwt.SubjectKey)
+			shouldBeInvalid(sign("at+jwt", c))
+		})
+
+		Convey("rejects a token without client_id", func() {
+			c := validClaims()
+			delete(c, "client_id")
 			shouldBeInvalid(sign("at+jwt", c))
 		})
 

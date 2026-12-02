@@ -93,6 +93,7 @@ func (h *MCPHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		IsValid: true,
 		UserID:  token.UserID,
 	})
+	ctx = session.WithActorClientID(ctx, token.ClientID)
 	ctx = portalmcp.WithAccessToken(ctx, token)
 
 	sdkHandler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server {
