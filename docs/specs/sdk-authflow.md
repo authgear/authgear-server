@@ -454,9 +454,9 @@ const onReset = async () => {
 
 ### UC10. Reset password from a link
 
-The destination the user chose in UC9 sends a link instead of a code. The app handles the link as a universal link or App Link.
+The project sets its [`account_recovery` page](./custom-ui.md#pages) to a URL the app handles as a universal link or App Link. The URL still serves an account recovery page on the web, for a device without the app.
 
-The app opens a screen with the link, whether the link starts the app or reaches it while running, for example with React Navigation's linking configuration.
+The user chose, in UC9, a destination that sends a link, and opens it. The app opens a screen with the link, whether the link starts the app or reaches it while running, for example with React Navigation's linking configuration. The link needs no state from UC9, so it works even after the app was ended.
 
 ```tsx
 // Recovery link screen, opened with the link as route.params.link
@@ -465,13 +465,35 @@ The app opens a screen with the link, whether the link starts the app or reaches
 useEffect(() => {
   (async () => {
     const state = await authgear.authflow.accountRecoveryWithLink(route.params.link);
-    // new_password_data. The reset password screen of UC9.
-    navigation.replace("ResetPassword", { state });
+    navigation.replace("LinkResetPassword", { state });
   })();
 }, []);
+
+// Reset password screen: new_password_data
+const { passwordPolicy } = state.action.data as NewPasswordData;
+
+<TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder="New password" />
+<PasswordRequirements policy={passwordPolicy} />
+<Button title="Reset password" onPress={onReset} />
+
+const onReset = async () => {
+  const finishedState = await state.input({ new_password: password });
+  // finishedState.isFinished is true. Account recovery has no finish method.
+  navigation.replace("PasswordResetDone");
+};
+
+// Password reset done screen
+<Text>Your password has been reset.</Text>
+<Button title="Sign in" onPress={onSignIn} />
+
+const onSignIn = async () => {
+  // The login state of UC1 may be gone, so the user signs in from the start.
+  const state = await authgear.authflow.login();
+  navigation.reset({ index: 0, routes: [{ name: "Email", params: { state } }] });
+};
 ```
 
-When the link has expired or was already used, the screen shows the error.
+When the link has expired or was already used, the recovery link screen shows the error. When the new password does not meet the policy, `input()` fails and the reset password screen shows the error.
 
 ### UC11. Offer the passkey on this device
 
