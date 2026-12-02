@@ -6,6 +6,7 @@ The portal exposes an [MCP](https://modelcontextprotocol.io/specification/2025-1
 
 - [Scope](#scope)
 - [Endpoint](#endpoint)
+- [Server instructions](#server-instructions)
 - [Authorization](#authorization)
   - [Protected Resource Metadata](#protected-resource-metadata)
   - [MCP access tokens](#mcp-access-tokens)
@@ -39,6 +40,22 @@ Everything else is out of scope, including `authgear.secrets.yaml`, `authgear.fe
 | Capabilities | `tools` only |
 
 The URL is the MCP server's **resource URI** (RFC 8707 / RFC 9728). The endpoint is always served; clients can obtain a token for it only once it is [registered](#registering-the-mcp-resource).
+
+## Server instructions
+
+The `initialize` result carries [`instructions`](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle#initialization) telling the agent:
+
+- How to change a project: read it with `get_project_config`, then call `update_project_config` with the checksum it read.
+- Where to learn what a setting means. The server does not serve these sources itself:
+
+  | Source | Entry point | Notes |
+  |---|---|---|
+  | Authgear documentation | The [Authgear Docs MCP server](https://docs.authgear.com/~gitbook/mcp) if the agent has it; otherwise [`llms.txt`](https://docs.authgear.com/llms.txt), and the Markdown of a page at its URL plus `.md` | Mostly describes the portal's screens rather than `authgear.yaml` keys. `llms-full.txt` is too large to read. |
+  | Authgear specifications | [`docs/specs`](https://github.com/authgear/authgear-server/tree/main/docs/specs) on the `main` branch | Describes `authgear.yaml` keys precisely, but for the latest development version: a key may not exist on this server yet. |
+
+- That a rejected update says what to fix, and that secrets must be set in the portal first.
+
+`get_project_config`'s description also links both sources, for clients that do not pass `instructions` to the model.
 
 ## Authorization
 

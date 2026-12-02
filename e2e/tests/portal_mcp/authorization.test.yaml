@@ -134,6 +134,34 @@ steps:
           }
         }
 
+  - name: initialize_returns_instructions
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_read_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2025-11-25",
+          "capabilities": {},
+          "clientInfo": { "name": "e2e", "version": "0" }
+        }
+      }
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "result": {
+            "instructions": "[[string]]"
+          }
+        }
+
   - name: update_without_projects_write
     action: http_request
     http_request_method: POST

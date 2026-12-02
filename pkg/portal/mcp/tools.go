@@ -68,7 +68,7 @@ var listProjectsTool = &mcp.Tool{
 
 var getProjectConfigTool = &mcp.Tool{
 	Name:        "get_project_config",
-	Description: "Read a project's authgear.yaml as stored, with the checksum needed to update it.",
+	Description: "Read a project's authgear.yaml as stored, with the checksum needed to update it. For what the settings mean, see the Authgear documentation (" + docsURL + ") and specifications (" + specsURL + ").",
 	Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 }
 

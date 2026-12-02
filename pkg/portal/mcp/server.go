@@ -19,7 +19,8 @@ func NewServer(svc *Service) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{
 		Name: "authgear-portal",
 	}, &mcp.ServerOptions{
-		SchemaCache: schemaCache,
+		Instructions: instructions,
+		SchemaCache:  schemaCache,
 	})
 
 	// The SDK calls handlers on goroutines of its own, which the portal's
