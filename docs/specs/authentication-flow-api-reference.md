@@ -306,11 +306,13 @@ Retrieve a state by by specifying `state_token`. Typically you do not need this 
 ## Listen for change with Websocket
 
 ```
-GET /api/v1/authentication_flows/ws?flow_id={{ FLOW_ID }}
+GET {{ websocket_url }}
 Connection: Upgrade
 ```
 
-Connect to the websocket by specifying `flow_id`. The only message you will receive is `{"kind":"refresh"}`. Upon receiving the message, you should retrieve the state again with [Retrieve a state again](#retrieve-a-state-again). The `step.data` should contain updated information.
+Connect to the `websocket_url` in the data of a step. Only a [login link](#login-link) step has it. The only message you will receive is `{"kind":"refresh"}`, sent when the link is approved. Upon receiving the message, [retrieve the state again](#retrieve-a-state-again).
+
+A message sent while you are not connected is lost. After connecting, and after reconnecting, retrieve the state again to see a change made meanwhile.
 
 # Login link
 
