@@ -27,6 +27,7 @@ func NewRouter(p *deps.RootProvider, configSource *configsource.ConfigSource, au
 		httproute.MiddlewareFunc(httputil.XContentTypeOptionsNosniff),
 		httproute.MiddlewareFunc(httputil.XRobotsTag),
 		httproute.MiddlewareFunc(httputil.PermissionsPolicyHeader),
+		httproute.MiddlewareFunc(httputil.CrossOriginOpenerPolicySameOrigin),
 		// x-frame-options: deny must be kept in sync of content-security-policy.
 		httproute.MiddlewareFunc(httputil.XFrameOptionsDeny),
 		// content-security-policy must be kept in sync of x-frame-options.

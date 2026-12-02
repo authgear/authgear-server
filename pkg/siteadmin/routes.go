@@ -17,6 +17,7 @@ func NewRouter(p *deps.RootProvider) http.Handler {
 	securityMiddleware := httproute.Chain(
 		httproute.MiddlewareFunc(httputil.XContentTypeOptionsNosniff),
 		httproute.MiddlewareFunc(httputil.XFrameOptionsDeny),
+		httproute.MiddlewareFunc(httputil.CrossOriginOpenerPolicySameOrigin),
 		httproute.MiddlewareFunc(httputil.XRobotsTag),
 		httproute.MiddlewareFunc(portal.PortalCSPMiddleware),
 		httproute.MiddlewareFunc(httputil.PermissionsPolicyHeader),
