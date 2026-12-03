@@ -23,6 +23,9 @@ export class OtpSmsFallbackController extends Controller {
     if (!(notice instanceof HTMLElement)) {
       return;
     }
+    if (!(this.element instanceof HTMLElement)) {
+      return;
+    }
     const open = notice.offsetHeight + OPEN_PADDING_PX;
     this.element.style.setProperty("--otp-sms-fallback-open", `${open}px`);
   }
