@@ -85,8 +85,12 @@
     </form>
   {{ end }}
 
-  {{ if $.BeforeSubmitTemplate }}
-    {{ include $.BeforeSubmitTemplate $.BeforeSubmitData }}
+  {{ if eq $.BeforeSubmit "enter-oob" }}
+    {{ template "authflowv2/__enter_oob_otp_sms_fallback.html" $.BeforeSubmitData }}
+  {{ else if eq $.BeforeSubmit "settings-mfa" }}
+    {{ template "authflowv2/__settings_mfa_sms_fallback.html" $.BeforeSubmitData }}
+  {{ else if eq $.BeforeSubmit "settings-phone" }}
+    {{ template "authflowv2/__settings_identity_verify_phone_sms_fallback.html" $.BeforeSubmitData }}
   {{ end }}
 
   <button

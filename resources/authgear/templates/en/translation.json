@@ -649,6 +649,7 @@
   "v2.page.enter-oob-otp.subtitle.destination-lead": "We''ve just sent a {CodeLength}-digit verification code to",
   "v2.page.enter-oob-otp.subtitle.reauth-prefix": "For your security, we need to verify it''s you.",
   "v2.page.enter-oob-otp.subtitle.whatsapp-lead": "We''ve just sent a {CodeLength}-digit verification code via",
+  "v2.page.enter-oob-otp.subtitle.whatsapp-name": "WhatsApp",
   "v2.page.enter-oob-otp.subtitle.whatsapp-tail": "to {MaskedClaimValue}",
   "v2.page.enter-oob-otp.whatsapp-fallback.action": "Get code via SMS",
   "v2.page.enter-oob-otp.whatsapp-fallback.title": "Can''t get the code on WhatsApp?",
