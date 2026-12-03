@@ -3,6 +3,8 @@ package declarative
 import (
 	"context"
 
+	"github.com/authgear/authgear-server/pkg/api/event"
+	"github.com/authgear/authgear-server/pkg/api/event/nonblocking"
 	"github.com/authgear/authgear-server/pkg/api/model"
 	"github.com/authgear/authgear-server/pkg/lib/authenticationflow"
 	authflow "github.com/authgear/authgear-server/pkg/lib/authenticationflow"
@@ -95,7 +97,41 @@ func (n *NodeDoCreateIdentity) GetEffects(ctx context.Context, deps *authflow.De
 
 			return nil
 		}),
+		authflow.OnCommitEffect(func(ctx context.Context, deps *authflow.Dependencies) error {
+			// user.created and user.anonymous.promoted already carry the identities of the user they announce.
+			_, isPromoteFlow := flows.Root.Intent.(*IntentPromoteFlow)
+			if isCreatingNewUser(flows) || isPromoteFlow {
+				return nil
+			}
+
+			payload := newIdentityAddedEventPayload(n.Identity)
+			if payload == nil {
+				return nil
+			}
+			return deps.Events.DispatchEventOnCommit(ctx, payload)
+		}),
 	}, nil
+}
+
+// newIdentityAddedEventPayload is the event for an identity added to an existing user, as the settings page dispatches.
+func newIdentityAddedEventPayload(info *identity.Info) event.Payload {
+	userRef := model.UserRef{
+		Meta: model.Meta{
+			ID: info.UserID,
+		},
+	}
+	switch info.Type {
+	case model.IdentityTypeLoginID:
+		if payload, ok := nonblocking.NewIdentityLoginIDAddedEventPayload(userRef, info.ToModel(), string(info.LoginID.LoginIDType), false); ok {
+			return payload
+		}
+	case model.IdentityTypeOAuth:
+		return &nonblocking.IdentityOAuthConnectedEventPayload{
+			UserRef:  userRef,
+			Identity: info.ToModel(),
+		}
+	}
+	return nil
 }
 
 func (n *NodeDoCreateIdentity) identification() model.Identification {
