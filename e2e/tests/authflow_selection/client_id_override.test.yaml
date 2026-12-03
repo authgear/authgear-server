@@ -1,0 +1,88 @@
+---
+name: Flow allowlist uses the client of the OAuth session, not client_id in url_query
+authgear.yaml:
+  override: |
+    authentication:
+        identities:
+          - login_id
+        primary_authenticators:
+          - password
+
+    identity:
+      oauth:
+        providers:
+          - alias: google
+            client_id: "google"
+            type: google
+
+    authentication_flow:
+        login_flows:
+        - name: oauth_only
+          steps:
+          - type: identify
+            one_of:
+            - identification: oauth
+
+    oauth:
+      clients:
+      - client_id: custom_app
+        name: Custom App
+        redirect_uris:
+        - http://localhost:4000
+        x_authentication_flow_allowlist:
+          flows:
+          - type: login
+            name: oauth_only
+      - client_id: other_app
+        name: Other App
+        redirect_uris:
+        - http://localhost:4000
+steps:
+  - name: custom_app_oauth_setup
+    action: oauth_setup
+    oauth_setup_client_id: custom_app
+    oauth_setup_scope:
+      - openid
+
+  # client_id of another client must not override the client of the OAuth session
+  - action: "create"
+    input: |
+      {
+        "type": "login",
+        "url_query": "{{ regexFind "x_ref=[^&]+" .steps.custom_app_oauth_setup.result.query }}&client_id=other_app",
+        "name": "default"
+      }
+    output:
+      error: |
+        {
+          "reason": "AuthenticationFlowNotAllowed"
+        }
+
+  # Nor can an unknown client_id
+  - action: "create"
+    input: |
+      {
+        "type": "login",
+        "url_query": "{{ regexFind "x_ref=[^&]+" .steps.custom_app_oauth_setup.result.query }}&client_id=unknown_app",
+        "name": "default"
+      }
+    output:
+      error: |
+        {
+          "reason": "AuthenticationFlowNotAllowed"
+        }
+
+  # The allowed flow can still be created
+  - action: "create"
+    input: |
+      {
+        "type": "login",
+        "url_query": "{{ regexFind "x_ref=[^&]+" .steps.custom_app_oauth_setup.result.query }}&client_id=other_app",
+        "name": "oauth_only"
+      }
+    output:
+      result: |
+        {
+          "type": "login",
+          "name": "oauth_only"
+        }

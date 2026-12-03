@@ -24,6 +24,8 @@ This command:
 - Applies all database migrations
 - Starts services fresh
 
+It does **not** build AuthUI. Run `make authui` from the repo root first (after `cd authui && npm ci` if `authui/node_modules` is missing) on a fresh clone or git worktree, and whenever `authui/` changed. Do not copy `resources/authgear/generated/` from another checkout: assets from a different commit make every rendered-page test fail (404 on the login/signup/consent pages) while the Authflow API tests still pass.
+
 ### Running Tests
 
 After setup completes, run tests from the `e2e` directory:
@@ -41,6 +43,8 @@ go test ./pkg/testrunner/ -count 1 -v -timeout 10m
 ### When Setup Fails
 
 If `make teardown && make setup` fails:
+
+0. **`Error: Failed to start authgear.`** — check `e2e/logs/authgear.log`. `open resources/authgear/generated/manifest.json: file does not exist` means AuthUI was never built: run `make authui` from the repo root (see above).
 
 1. **Try again** - transient Docker issues are common:
    ```bash
