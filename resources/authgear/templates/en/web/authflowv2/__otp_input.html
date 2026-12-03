@@ -85,6 +85,10 @@
     </form>
   {{ end }}
 
+  {{ if $.BeforeSubmitTemplate }}
+    {{ include $.BeforeSubmitTemplate $.BeforeSubmitData }}
+  {{ end }}
+
   <button
     form="{{ $.FormName }}"
     class="primary-btn w-full"

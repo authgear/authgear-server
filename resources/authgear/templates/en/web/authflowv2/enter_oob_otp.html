@@ -27,20 +27,8 @@
       <h1 class="screen-title">
         {{ include "v2.page.enter-oob-otp.default.title" nil }}
       </h1>
-      <h2 class="screen-description">
-        {{ if eq $.Channel "whatsapp" }}
-          {{ if eq $.FlowType "reauth" }}
-            {{ include "v2.page.enter-oob-otp.auth-email-or-sms.subtitle-reauth--whatsapp" . }}
-          {{ else }}
-            {{ include "v2.page.enter-oob-otp.auth-whatsapp.subtitle" . }}
-          {{ end }}
-        {{ else }}
-          {{ if eq $.FlowType "reauth" }}
-            {{ include "v2.page.enter-oob-otp.auth-email-or-sms.subtitle-reauth" . }}
-          {{ else }}
-            {{ include "v2.page.enter-oob-otp.auth-email-or-sms.subtitle" . }}
-          {{ end }}
-        {{ end }}
+      <h2 class="screen-description otp-description">
+        {{ template "authflowv2/__otp_destination.html" . }}
       </h2>
 
       {{ template "authflowv2/__alert_message.html"
@@ -74,14 +62,41 @@
           "SubmitEvent" "authgear.button.submit_verification_code"
           "ResendEvent" "authgear.button.resend_verification_code"
           "ErrorMessage" $otp_error_message
+          "BeforeSubmitTemplate" "authflowv2/__enter_oob_otp_sms_fallback.html"
+          "BeforeSubmitData" .
         )
       }}
 
       {{ if $.DeviceTokenEnabled }}
         {{ template "authflowv2/__device_token_checkbox.html" (dict "Form" "main-form" "Classname" "mt-4") }}
       {{ end }}
+
     </div>
 
-    {{ template "authflowv2/__authflow_branch.html" $ }}
+    {{ template "authflowv2/__authflow_branch.html" (merge (dict "BranchButtonVariant" "text" "ShowOTPWhatsAppSMSFallback" true) $) }}
   </div>
+{{ end }}
+
+{{ define "authflowv2/__enter_oob_otp_sms_fallback.html" }}
+  {{ if eq $.Channel "whatsapp" }}
+    {{ range $.Branches }}
+      {{ if eq .Channel "sms" }}
+        <form
+          class="otp-sms-fallback-slot"
+          method="post"
+          novalidate
+          data-controller="turbo-form"
+          data-action="{{ if .BotProtectionRequired }}submit->bot-protection#verifyFormSubmit {{ end }}submit->turbo-form#submitForm"
+        >
+          <input type="hidden" name="x_index" value="{{ .Index }}">
+          <input type="hidden" name="x_channel" value="{{ .Channel }}">
+          <input type="hidden" name="x_action" value="take_branch">
+          {{ if .BotProtectionRequired }}
+            {{ template "web/authflowv2/__bot_protection_form_input.html" $ }}
+          {{ end }}
+          {{ template "authflowv2/__otp_sms_fallback_notice.html" . }}
+        </form>
+      {{ end }}
+    {{ end }}
+  {{ end }}
 {{ end }}

@@ -46,3 +46,4 @@
 @import "./components/settings-text-color.css";
 @import "./components/settings-dialog.css";
 @import "./components/badge.css";
+@import "./components/otp-sms-fallback.css";

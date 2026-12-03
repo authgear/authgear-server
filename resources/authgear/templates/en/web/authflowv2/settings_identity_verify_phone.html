@@ -20,12 +20,8 @@
 
 <div class="settings-content settings-content-form flex-1-0-auto">
     <div class="screen-title-description">
-      <h2 class="screen-description">
-        {{ if eq $.Channel "whatsapp" }}
-          {{ include "v2.page.settings-mfa-enter-oob-otp.auth-whatsapp.subtitle" . }}
-        {{ else }}
-          {{ include "v2.page.settings-mfa-enter-oob-otp.auth-email-or-sms.subtitle" . }}
-        {{ end }}
+      <h2 class="screen-description otp-description">
+        {{ template "authflowv2/__otp_destination.html" . }}
       </h2>
     </div>
     <div>
@@ -59,17 +55,25 @@
           "SubmitEvent" "authgear.button.submit_verification_code"
           "ResendEvent" "authgear.button.resend_verification_code"
           "ErrorMessage" $otp_error_message
+          "BeforeSubmitTemplate" "authflowv2/__settings_identity_verify_phone_sms_fallback.html"
+          "BeforeSubmitData" .
         )
       }}
     </div>
 
-    {{- if gt (len $.Channels) 1 }}
-    {{ template "authflowv2/__divider.html" . }}
-    {{- end }}
+    {{- $otherChannels := 0 -}}
+    {{- range $.Channels -}}
+      {{- if and (not (eq . $.Channel)) (not (or (and (eq $.Channel "whatsapp") (eq . "sms")) (and (eq $.Channel "sms") (eq . "whatsapp")))) -}}
+        {{- $otherChannels = add $otherChannels 1 -}}
+      {{- end -}}
+    {{- end -}}
 
-    <div class="settings-content-form-fields">
+    {{- if gt $otherChannels 0 }}
+    {{ template "authflowv2/__divider.html" . }}
+
+    <div class="otp-alt-list">
       {{ range $.Channels }}
-        {{ if not (eq . $.Channel) }}
+        {{ if and (not (eq . $.Channel)) (not (or (and (eq $.Channel "whatsapp") (eq . "sms")) (and (eq $.Channel "sms") (eq . "whatsapp")))) }}
           {{ $actionUrl := "/settings/identity/add_phone?q_login_id_key=phone" }}
           {{ if $.IdentityID }}
             {{ $actionUrl = "/settings/identity/change_phone?q_login_id_key=phone" }}
@@ -89,12 +93,12 @@
             <input type="hidden" name="x_channel" value="{{ . }}">
 
             <button
-              class="secondary-btn w-full"
+              class="otp-alt-btn"
               type="submit"
               name="x_action"
               value=""
             >
-              <div class="secondary-btn__alternative-option-content--no-badge">
+              <div class="otp-alt-btn__content">
                 {{- if eq . "sms" }}
                   <span class="material-icons secondary-btn__icon--material">phone_iphone</span>
                   {{ include "v2.page.settings-identity-verify-phone.default.setup-phone-otp-sms-instead" nil }}
@@ -109,10 +113,38 @@
         {{ end }}
       {{ end }}
     </div>
+    {{- end }}
 </div>
 
 {{ end }}
 
 {{ define "__settings_identity_verify_phone_inline_breakable.html" }}
   <span class="break-all"><b>{{ . }}</b></span>
+{{ end }}
+
+{{ define "authflowv2/__settings_identity_verify_phone_sms_fallback.html" }}
+  {{ if eq $.Channel "whatsapp" }}
+    {{ range $.Channels }}
+      {{ if eq . "sms" }}
+        {{ $actionUrl := "/settings/identity/add_phone?q_login_id_key=phone" }}
+        {{ if $.IdentityID }}
+          {{ $actionUrl = "/settings/identity/change_phone?q_login_id_key=phone" }}
+        {{ end }}
+        <form
+          class="otp-sms-fallback-slot"
+          action="{{ $actionUrl }}"
+          method="post"
+          novalidate
+          data-restore-form="false"
+          data-controller="turbo-form"
+          data-action="submit->turbo-form#submitForm"
+        >
+          <input type="hidden" name="x_login_id" value="{{ $.LoginID }}">
+          <input type="hidden" name="x_identity_id" value="{{ $.IdentityID }}">
+          <input type="hidden" name="x_channel" value="sms">
+          {{ template "authflowv2/__otp_sms_fallback_notice.html" $ }}
+        </form>
+      {{ end }}
+    {{ end }}
+  {{ end }}
 {{ end }}

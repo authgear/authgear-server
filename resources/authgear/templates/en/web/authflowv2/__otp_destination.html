@@ -1,0 +1,30 @@
+{{ define "authflowv2/__otp_destination.html" }}
+  {{ if eq $.Channel "whatsapp" }}
+    <span class="otp-lead">
+      {{- if eq $.FlowType "reauth" -}}
+        {{ include "v2.page.enter-oob-otp.subtitle.reauth-prefix" nil }}
+      {{- end -}}
+      {{ include "v2.page.enter-oob-otp.subtitle.whatsapp-lead" . }}
+      <span class="otp-channel">
+        <span class="sso-icon whatsapp-icon otp-channel__icon" aria-hidden="true"></span>
+        {{- include "usage.name.whatsapp" nil -}}
+      </span>
+      {{ include "v2.page.enter-oob-otp.subtitle.whatsapp-tail" . }}
+    </span>
+  {{ else }}
+    <span class="otp-lead">
+      {{- if eq $.FlowType "reauth" -}}
+        {{ include "v2.page.enter-oob-otp.subtitle.reauth-prefix" nil }}
+      {{- end -}}
+      {{ include "v2.page.enter-oob-otp.subtitle.destination-lead" . }}
+    </span>
+    <span class="otp-target">
+      {{- if eq $.Channel "sms" -}}
+        <span class="material-icons otp-target__icon" aria-hidden="true">phone_iphone</span>
+      {{- else -}}
+        <span class="material-icons otp-target__icon" aria-hidden="true">mail</span>
+      {{- end -}}
+      {{ $.MaskedClaimValue }}.
+    </span>
+  {{ end }}
+{{ end }}
