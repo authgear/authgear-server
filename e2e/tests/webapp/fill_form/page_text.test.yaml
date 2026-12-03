@@ -49,13 +49,13 @@ authgear.yaml:
               - authentication: primary_password
         - type: fill_form
           form:
-            name: consent
+            name: names
             fields:
+            - user_profile:
+                pointer: /given_name
             - user_profile:
                 pointer: /x_terms
                 required: true
-            - user_profile:
-                pointer: /x_newsletter
         - type: fill_form
           form:
             fields:
