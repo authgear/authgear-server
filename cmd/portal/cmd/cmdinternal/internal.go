@@ -56,6 +56,7 @@ func init() {
 	cmdInternal.AddCommand(cmdInternalDomain)
 	cmdInternal.AddCommand(cmdInternalCollaborator)
 	cmdInternal.AddCommand(cmdInternalBreakingChange)
+	cmdInternal.AddCommand(cmdInternalMCP)
 
 	cmdInternalBreakingChange.AddCommand(cmdInternalBreakingChangeMigrateK8SToDB)
 	cmdInternalBreakingChange.AddCommand(cmdInternalBreakingChangeMigrateResources)
@@ -70,6 +71,8 @@ func init() {
 	cmdInternalDomain.AddCommand(cmdInternalDomainApplyK8SResources)
 
 	cmdInternalCollaborator.AddCommand(cmdInternalCollaboratorAdd)
+
+	cmdInternalMCP.AddCommand(cmdInternalMCPSetup)
 
 	binder.BindString(cmdInternalConfigSourceCreate.Flags(), portalcmd.ArgDatabaseURL)
 	binder.BindString(cmdInternalConfigSourceCreate.Flags(), portalcmd.ArgDatabaseSchema)
@@ -110,6 +113,15 @@ func init() {
 	_ = cmdInternalCollaboratorAdd.MarkFlagRequired("user-id")
 	cmdInternalCollaboratorAdd.Flags().String("role", "", "The role of collaborator. Valid values are owner or editor.")
 	_ = cmdInternalCollaboratorAdd.MarkFlagRequired("role")
+
+	binder.BindString(cmdInternalMCPSetup.Flags(), portalcmd.ArgDatabaseURL)
+	binder.BindString(cmdInternalMCPSetup.Flags(), portalcmd.ArgDatabaseSchema)
+	binder.BindString(cmdInternalMCPSetup.Flags(), portalcmd.ArgAppCustomResourceDirectory)
+	binder.BindString(cmdInternalMCPSetup.Flags(), portalcmd.ArgConfigSourceType)
+	binder.BindString(cmdInternalMCPSetup.Flags(), portalcmd.ArgConfigSourceDirectory)
+	binder.BindString(cmdInternalMCPSetup.Flags(), portalcmd.ArgPortalAuthgearAppID)
+	cmdInternalMCPSetup.Flags().String("portal-origin", "", "The portal origin, e.g. https://portal.example.com.")
+	_ = cmdInternalMCPSetup.MarkFlagRequired("portal-origin")
 
 	binder.BindString(cmdInternalBreakingChangeMigrateK8SToDB.Flags(), portalcmd.ArgDatabaseURL)
 	binder.BindString(cmdInternalBreakingChangeMigrateK8SToDB.Flags(), portalcmd.ArgDatabaseSchema)

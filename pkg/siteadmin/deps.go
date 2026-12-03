@@ -36,8 +36,11 @@ func provideSiteAdminSessionInfoMiddleware(
 	cfg.WebSDKSessionType = "refresh_token"
 	return &session.SessionInfoMiddleware{
 		AuthgearConfig: &cfg,
-		HTTPClient:     httpClient,
-		Clock:          clk,
+		JWKS: &session.JWKSProvider{
+			AuthgearConfig: &cfg,
+			HTTPClient:     httpClient,
+		},
+		Clock: clk,
 	}
 }
 

@@ -348,6 +348,8 @@ var _ = TestCaseSchema.Add("Step", `
 		"generate_app_session_token_refresh_token": { "type": "string" },
 		"generate_refresh_token_user_id": { "type": "string" },
 		"generate_refresh_token_client_id": { "type": "string" },
+		"generate_refresh_token_resource": { "type": "string" },
+		"generate_refresh_token_scope": { "type": "array", "items": { "type": "string" } },
 		"run_cli_binary": { "type": "string", "enum": ["authgear", "authgear-portal"] },
 		"run_cli_args": {
 			"type": "array",
@@ -735,6 +737,10 @@ type Step struct {
 	// `action` == "generate_refresh_token"
 	GenerateRefreshTokenUserID   string `json:"generate_refresh_token_user_id"`
 	GenerateRefreshTokenClientID string `json:"generate_refresh_token_client_id"`
+	// GenerateRefreshTokenResource binds the grant to a Resource; empty binds none.
+	GenerateRefreshTokenResource string `json:"generate_refresh_token_resource"`
+	// GenerateRefreshTokenScope overrides the default scopes of the grant.
+	GenerateRefreshTokenScope []string `json:"generate_refresh_token_scope"`
 
 	// `action` == "run_cli"
 	RunCLIBinary string     `json:"run_cli_binary"`

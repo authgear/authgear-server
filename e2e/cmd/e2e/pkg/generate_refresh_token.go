@@ -15,6 +15,7 @@ import (
 	"github.com/authgear/authgear-server/pkg/lib/oauth"
 	oauthpq "github.com/authgear/authgear-server/pkg/lib/oauth/pq"
 	oauthredis "github.com/authgear/authgear-server/pkg/lib/oauth/redis"
+	"github.com/authgear/authgear-server/pkg/lib/resourcescope"
 	"github.com/authgear/authgear-server/pkg/lib/session"
 	"github.com/authgear/authgear-server/pkg/lib/session/access"
 	"github.com/authgear/authgear-server/pkg/util/clock"
@@ -33,7 +34,11 @@ func isUniqueViolation(err error) bool {
 
 const refreshTokenLifetime = 30 * 24 * time.Hour
 
-func (c *End2End) GenerateRefreshToken(ctx context.Context, appID, userID, clientID string) (string, error) {
+// GenerateRefreshToken creates an offline grant for userID and clientID.
+// scopes defaults to openid, offline_access and full-access. When resourceURI
+// is given, the grant is bound to that Resource, as if it was authorized with
+// the resource parameter.
+func (c *End2End) GenerateRefreshToken(ctx context.Context, appID, userID, clientID, resourceURI string, scopes []string) (string, error) {
 	cfg, err := LoadConfigFromEnv()
 	if err != nil {
 		return "", err
@@ -79,17 +84,38 @@ func (c *End2End) GenerateRefreshToken(ctx context.Context, appID, userID, clien
 			SQLExecutor: sqlExecutor,
 		}
 
-		scopes := []string{oauth.ScopeOpenID, oauth.OfflineAccess, oauth.FullAccessScope}
+		if len(scopes) == 0 {
+			scopes = []string{oauth.ScopeOpenID, oauth.OfflineAccess, oauth.FullAccessScope}
+		}
+		resourceStore := &resourcescope.Store{
+			SQLBuilder:  sqlBuilderApp,
+			SQLExecutor: sqlExecutor,
+			Clock:       clk,
+		}
 
 		var authz *oauth.Authorization
 		getOrCreate := func() error {
 			return appProvider.AppDatabase.WithTx(ctx, func(ctx context.Context) error {
+				var resourceID string
+				if resourceURI != "" {
+					resource, err := resourceStore.GetResourceByURI(ctx, resourceURI)
+					if err != nil {
+						return err
+					}
+					resourceID = resource.ID
+				}
+
 				existing, err := authzStore.Get(ctx, userID, clientID)
 				if err != nil && !errors.Is(err, oauth.ErrAuthorizationNotFound) {
 					return err
 				}
 				if existing != nil {
 					authz = existing
+					if !authz.IsAuthorized(resourceID, scopes) {
+						authz = authz.WithScopesAdded(resourceID, scopes)
+						authz.UpdatedAt = now
+						return authzStore.UpdateScopes(ctx, authz)
+					}
 					return nil
 				}
 				authz = (&oauth.Authorization{
@@ -99,7 +125,7 @@ func (c *End2End) GenerateRefreshToken(ctx context.Context, appID, userID, clien
 					UserID:    userID,
 					CreatedAt: now,
 					UpdatedAt: now,
-				}).WithScopesAdded("", scopes)
+				}).WithScopesAdded(resourceID, scopes)
 				return authzStore.Create(ctx, authz)
 			})
 		}
@@ -127,6 +153,7 @@ func (c *End2End) GenerateRefreshToken(ctx context.Context, appID, userID, clien
 			Scopes:           scopes,
 			AuthorizationID:  authz.ID,
 			AccessInfo:       &access.Info{},
+			ResourceURI:      resourceURI,
 		}
 
 		accessEvent := access.NewEvent(now, httputil.RemoteIP(""), httputil.UserAgentString(""))
@@ -147,12 +174,15 @@ func (c *End2End) GenerateRefreshToken(ctx context.Context, appID, userID, clien
 			},
 			RefreshTokens: []oauth.OfflineGrantRefreshToken{refreshToken},
 
-			// Deprecated fields kept for backward compatibility with MatchCurrentHash.
-			Deprecated_AuthorizationID: authz.ID,
-			Deprecated_Scopes:          scopes,
-			Deprecated_TokenHash:       tokenHash,
-
 			ExpireAtForResolvedSession: now.Add(refreshTokenLifetime),
+		}
+		// Deprecated fields kept for backward compatibility with MatchCurrentHash.
+		// They describe a grant without a resource, and ToSession matches them
+		// before RefreshTokens, so a resource-bound grant must leave them unset.
+		if resourceURI == "" {
+			offlineGrant.Deprecated_AuthorizationID = authz.ID
+			offlineGrant.Deprecated_Scopes = scopes
+			offlineGrant.Deprecated_TokenHash = tokenHash
 		}
 
 		redisStore := &oauthredis.Store{

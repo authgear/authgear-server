@@ -223,7 +223,7 @@ func TestSessionListingService(t *testing.T) {
 			})
 
 			Convey("should show session IsCurrent for offline grant in same sso group", func() {
-				offlineGrantSession, _ := offlineGrant2.ToSession("")
+				offlineGrantSession := oauth.NewAppSessionTokenSession(&oauth.ResolvedRefreshToken{OfflineGrant: offlineGrant2})
 				ctx := context.Background()
 				session, err := svc.FilterForDisplay(ctx, []session.ListableSession{
 					offlineGrant2,
@@ -244,7 +244,7 @@ func TestSessionListingService(t *testing.T) {
 			})
 
 			Convey("should show session IsCurrent for sso disabled offline grant", func() {
-				offlineGrantSession, _ := offlineGrant.ToSession("")
+				offlineGrantSession := oauth.NewAppSessionTokenSession(&oauth.ResolvedRefreshToken{OfflineGrant: offlineGrant})
 				ctx := context.Background()
 				session, err := svc.FilterForDisplay(ctx, []session.ListableSession{
 					offlineGrant2,

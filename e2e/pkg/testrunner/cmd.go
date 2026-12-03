@@ -217,13 +217,15 @@ func (e *End2EndCmd) GenerateAppSessionToken(refreshToken string) (string, error
 	)
 }
 
-func (e *End2EndCmd) GenerateRefreshToken(userID, clientID string) (string, error) {
+func (e *End2EndCmd) GenerateRefreshToken(userID, clientID, resourceURI string, scopes []string) (string, error) {
 	return e.execCmdArgs(
 		"./dist/e2e",
 		"generate-refresh-token",
 		"--app-id", e.AppID,
 		"--user-id", userID,
 		"--client-id", clientID,
+		"--resource", resourceURI,
+		"--scope", strings.Join(scopes, " "),
 	)
 }
 

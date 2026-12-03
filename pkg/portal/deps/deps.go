@@ -104,6 +104,7 @@ var DependencySet = wire.NewSet(
 	ProvideUserAgentString,
 	ProvideHTTPHost,
 	ProvideHTTPProto,
+	httputil.MakeHTTPOrigin,
 	ProvideRequestURL,
 	ProvideConfigSource,
 	ProvideAppBaseResources,

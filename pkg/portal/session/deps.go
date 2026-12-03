@@ -21,5 +21,6 @@ func NewHTTPClient() HTTPClient {
 
 var DependencySet = wire.NewSet(
 	NewHTTPClient,
+	wire.Struct(new(JWKSProvider), "*"),
 	wire.Struct(new(SessionInfoMiddleware), "*"),
 )

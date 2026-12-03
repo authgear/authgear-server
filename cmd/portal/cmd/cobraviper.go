@@ -25,6 +25,30 @@ var ArgDatabaseSchema = &cobraviper.StringArgument{
 	Usage:        "Database schema",
 }
 
+var ArgPortalAuthgearAppID = &cobraviper.StringArgument{
+	ArgumentName: "app-id",
+	EnvName:      "AUTHGEAR_APP_ID",
+	Usage:        "The ID of the portal's Authgear project",
+}
+
+var ArgConfigSourceType = &cobraviper.StringArgument{
+	ArgumentName: "config-source-type",
+	EnvName:      "CONFIG_SOURCE_TYPE",
+	Usage:        "Config source type: local_fs or database",
+}
+
+var ArgConfigSourceDirectory = &cobraviper.StringArgument{
+	ArgumentName: "config-source-directory",
+	EnvName:      "CONFIG_SOURCE_DIRECTORY",
+	Usage:        "Directory of the app config, for the local_fs config source",
+}
+
+var ArgAppCustomResourceDirectory = &cobraviper.StringArgument{
+	ArgumentName: "app-custom-resource-directory",
+	EnvName:      "APP_CUSTOM_RESOURCE_DIRECTORY",
+	Usage:        "Directory of base resources shared by every app, such as base secrets",
+}
+
 var ArgAuditDatabaseURL = &cobraviper.StringArgument{
 	ArgumentName: "audit-database-url",
 	EnvName:      "AUDIT_DATABASE_URL",

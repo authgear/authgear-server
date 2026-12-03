@@ -380,4 +380,4 @@ Not covered above:
 
 - **M2M clients** (`client_credentials` grant) follow an entirely different flow: no `/oauth2/authorize`, no consent screen, `resource` is *required* rather than optional, and token type is controlled purely by `issue_jwt_access_token` with no third-party override. An M2M client is in no `access_policy` category at all — `allowStaticFirstPartyClientAccess` does not cover it, and `client_credentials` always requires an explicit Client-Resource Association. See [m2m.md](./m2m.md).
 - **CIMD clients** are always dynamic third-party clients and follow the dynamic third-party rows above. See [cimd.md](./cimd.md).
-- `/oauth2/userinfo` usability assumes the granted `scope` includes the relevant OIDC scope (e.g. `openid`) for the claim being requested; it is evaluated against `scope`, not `aud`, so it is unaffected by resource binding either way.
+- `/oauth2/userinfo` usability is evaluated against the token's `scope`, not `aud`, so it is unaffected by resource binding either way. See [OIDC — UserInfo Endpoint](./oidc.md#userinfo-endpoint).

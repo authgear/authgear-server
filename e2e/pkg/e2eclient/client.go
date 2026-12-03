@@ -423,23 +423,29 @@ func (c *Client) OAuthExchangeCode(opts OAuthExchangeCodeOptions) (result *OAuth
 		return
 	}
 
-	idTokenValue, ok := tokenRespBody["id_token"]
-	if !ok {
-		return nil, fmt.Errorf("token response missing id_token for redirect_uri=%s code=%q: %v", opts.RedirectURI, code, tokenRespBody)
-	}
-	idTokenStr, ok := idTokenValue.(string)
-	if !ok {
-		return nil, fmt.Errorf("token response id_token is not a string: %T", idTokenValue)
+	if _, ok := tokenRespBody["error"]; ok {
+		return nil, fmt.Errorf("token request failed for redirect_uri=%s code=%q: %v", opts.RedirectURI, code, tokenRespBody)
 	}
 
-	idToken, err := jwt.ParseInsecure([]byte(idTokenStr))
-	if err != nil {
-		return
-	}
+	// Without the openid scope, no id_token is issued; IDToken is then nil.
+	var idTokenMap map[string]any
+	var idTokenStr string
+	if idTokenValue, ok := tokenRespBody["id_token"]; ok {
+		idTokenStr, ok = idTokenValue.(string)
+		if !ok {
+			return nil, fmt.Errorf("token response id_token is not a string: %T", idTokenValue)
+		}
 
-	idTokenMap, err := idToken.AsMap(c.Context)
-	if err != nil {
-		return
+		var idToken jwt.Token
+		idToken, err = jwt.ParseInsecure([]byte(idTokenStr))
+		if err != nil {
+			return
+		}
+
+		idTokenMap, err = idToken.AsMap(c.Context)
+		if err != nil {
+			return
+		}
 	}
 
 	accessToken, _ := tokenRespBody["access_token"].(string)

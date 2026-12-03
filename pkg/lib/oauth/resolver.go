@@ -133,7 +133,7 @@ func (re *Resolver) resolveAccessToken(ctx context.Context, token string) (sessi
 			return nil, err
 		}
 
-		as, ok := g.ToSession(grant.InitialRefreshTokenHash)
+		rt, ok := g.ResolveRefreshToken(grant.InitialRefreshTokenHash)
 		if !ok {
 			return nil, session.ErrInvalidSession
 		}
@@ -142,12 +142,11 @@ func (re *Resolver) resolveAccessToken(ctx context.Context, token string) (sessi
 		// Record this on the session itself so /resolve's opaque-token gate
 		// (pkg/resolver/handler/resolve.go) can read it back without a
 		// separate context channel.
+		tokenType := session.TokenTypeOpaque
 		if isHash {
-			as.TokenType = session.TokenTypeJWT
-		} else {
-			as.TokenType = session.TokenTypeOpaque
+			tokenType = session.TokenTypeJWT
 		}
-		authSession = as
+		authSession = NewAccessTokenSession(rt, grant, tokenType)
 	default:
 		panic("oauth: resolving unknown grant session kind")
 	}
@@ -208,12 +207,12 @@ func (re *Resolver) resolveAppSessionCookie(ctx context.Context, r *http.Request
 		return nil, err
 	}
 
-	offlineGrantSession, ok := offlineGrant.ToSession(aSession.InitialRefreshTokenHash)
+	rt, ok := offlineGrant.ResolveRefreshToken(aSession.InitialRefreshTokenHash)
 	if !ok {
 		return nil, session.ErrInvalidSession
 	}
 
-	authz, err := re.Authorizations.GetByID(ctx, offlineGrantSession.AuthorizationID)
+	authz, err := re.Authorizations.GetByID(ctx, rt.AuthorizationID)
 	if errors.Is(err, ErrAuthorizationNotFound) {
 		// Authorization does not exists (e.g. revoked)
 		return nil, session.ErrInvalidSession
@@ -229,7 +228,7 @@ func (re *Resolver) resolveAppSessionCookie(ctx context.Context, r *http.Request
 	if err != nil {
 		return nil, err
 	}
-	offlineGrantSession, ok = offlineGrant.ToSession(aSession.InitialRefreshTokenHash)
+	rt, ok = offlineGrant.ResolveRefreshToken(aSession.InitialRefreshTokenHash)
 	if !ok {
 		// This should never fail as it was a success above, so it is a panic
 		panic("unexpected: invalid refresh token hash")
@@ -237,9 +236,7 @@ func (re *Resolver) resolveAppSessionCookie(ctx context.Context, r *http.Request
 	// Resolved via the app session token cookie, not a bearer access token
 	// -- always full-access (checked above), so /resolve's opaque-token
 	// gate must always accept it, same as an IDP session cookie.
-	offlineGrantSession.TokenType = session.TokenTypeAppSession
-
-	return offlineGrantSession, nil
+	return NewAppSessionTokenSession(rt), nil
 }
 
 func (re *Resolver) accessOfflineGrant(ctx context.Context, offlineGrant *OfflineGrant, initialRefreshTokenHash string, accessEvent access.Event) (*OfflineGrant, error) {

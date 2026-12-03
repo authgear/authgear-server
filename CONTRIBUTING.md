@@ -296,6 +296,12 @@ When it finishes, jump straight to [Run](#run). The sections below ([Set up envi
    go run ./cmd/portal internal configsource create ./var
    ```
 
+4. Register the portal MCP server's resource and enable CIMD. Safe to re-run.
+
+   ```sh
+   go run ./cmd/portal internal mcp setup --portal-origin http://localhost:8000
+   ```
+
 
 ## Set up MinIO
 

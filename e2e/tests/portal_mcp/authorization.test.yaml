@@ -1,0 +1,186 @@
+name: Portal MCP endpoint authenticates with MCP access tokens and enforces tool scopes
+app_id: e2e-portal
+authgear.yaml:
+  override: |
+    http:
+      public_origin: "http://localhost:4000"
+before:
+  - type: custom_sql
+    custom_sql:
+      path: fixture.sql
+steps:
+  - name: protected_resource_metadata
+    action: http_request
+    http_request_method: GET
+    http_request_url: http://localhost:4004/.well-known/oauth-protected-resource/api/mcp
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "resource": "http://localhost:4004/api/mcp",
+          "authorization_servers": ["http://localhost:4000"],
+          "scopes_supported": ["projects:read", "projects:write"],
+          "bearer_methods_supported": ["header"]
+        }
+
+  - name: no_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/list"
+      }
+    http_output:
+      http_status: 401
+      headers:
+        WWW-Authenticate: 'Bearer resource_metadata="http://localhost:4004/.well-known/oauth-protected-resource/api/mcp"'
+
+  # A first-party token for the portal itself (aud = the Authgear endpoint)
+  # is not an MCP access token.
+  - name: generate_portal_token
+    action: generate_refresh_token
+    generate_refresh_token_user_id: "00000000-0000-0000-0000-00000000c001"
+    generate_refresh_token_client_id: e2e
+
+  - name: get_portal_access_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4000/oauth2/token
+    http_request_form_urlencoded_body:
+      grant_type: refresh_token
+      refresh_token: "{{ .steps.generate_portal_token.result.refresh_token }}"
+      client_id: e2e
+    http_output:
+      http_status: 200
+      access_token_claims: |
+        {
+          "aud": ["http://localhost:4000"]
+        }
+
+  - name: portal_token_is_rejected
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_portal_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/list"
+      }
+    http_output:
+      http_status: 401
+
+  # An MCP access token with projects:read only.
+  - name: generate_read_token
+    action: generate_refresh_token
+    generate_refresh_token_user_id: "00000000-0000-0000-0000-00000000c001"
+    generate_refresh_token_client_id: e2e
+    generate_refresh_token_resource: http://localhost:4004/api/mcp
+    generate_refresh_token_scope:
+      - openid
+      - offline_access
+      - projects:read
+
+  - name: get_read_access_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4000/oauth2/token
+    http_request_form_urlencoded_body:
+      grant_type: refresh_token
+      refresh_token: "{{ .steps.generate_read_token.result.refresh_token }}"
+      client_id: e2e
+    http_output:
+      http_status: 200
+      access_token_claims: |
+        {
+          "aud": ["http://localhost:4004/api/mcp"],
+          "scope": "openid offline_access projects:read"
+        }
+
+  - name: tools_list_lists_every_tool
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_read_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 3,
+        "method": "tools/list"
+      }
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "result": {
+            "tools": [
+              { "name": "get_project_config" },
+              { "name": "list_projects" },
+              { "name": "update_project_config" }
+            ]
+          }
+        }
+
+  - name: initialize_returns_instructions
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_read_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2025-11-25",
+          "capabilities": {},
+          "clientInfo": { "name": "e2e", "version": "0" }
+        }
+      }
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "result": {
+            "instructions": "[[string]]"
+          }
+        }
+
+  - name: update_without_projects_write
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_read_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 4,
+        "method": "tools/call",
+        "params": {
+          "name": "update_project_config",
+          "arguments": { "project_id": "e2e-portal", "config": "id: e2e-portal\n", "checksum": "x" }
+        }
+      }
+    http_output:
+      http_status: 403
+      headers:
+        WWW-Authenticate: 'Bearer error="insufficient_scope", scope="projects:write", resource_metadata="http://localhost:4004/.well-known/oauth-protected-resource/api/mcp"'

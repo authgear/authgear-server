@@ -7,8 +7,8 @@ import (
 	. "github.com/smartystreets/goconvey/convey"
 )
 
-func TestOfflineGrantToSession(t *testing.T) {
-	Convey("OfflineGrant.ToSession", t, func() {
+func TestOfflineGrantResolveRefreshToken(t *testing.T) {
+	Convey("OfflineGrant.ResolveRefreshToken", t, func() {
 		now := time.Now().UTC()
 		newHash := "rotated-hash"
 		token := OfflineGrantRefreshToken{
@@ -28,13 +28,13 @@ func TestOfflineGrantToSession(t *testing.T) {
 		}
 
 		Convey("looking up by the rotated (current) hash preserves ResourceURI", func() {
-			session, ok := grant.ToSession(newHash)
+			session, ok := grant.ResolveRefreshToken(newHash)
 			So(ok, ShouldBeTrue)
 			So(session.ResourceURI, ShouldEqual, "https://api.example.com/orders")
 		})
 
 		Convey("looking up by the initial hash (pre-rotation) also preserves ResourceURI", func() {
-			session, ok := grant.ToSession("initial-hash")
+			session, ok := grant.ResolveRefreshToken("initial-hash")
 			So(ok, ShouldBeTrue)
 			So(session.ResourceURI, ShouldEqual, "https://api.example.com/orders")
 		})
@@ -49,9 +49,55 @@ func TestOfflineGrantToSession(t *testing.T) {
 					CreatedAt:        now,
 				}},
 			}
-			session, ok := plainGrant.ToSession("plain-hash")
+			session, ok := plainGrant.ResolveRefreshToken("plain-hash")
 			So(ok, ShouldBeTrue)
 			So(session.ResourceURI, ShouldEqual, "")
+		})
+
+		Convey("takes every field from the matched refresh token", func() {
+			session, ok := grant.ResolveRefreshToken(newHash)
+			So(ok, ShouldBeTrue)
+			So(session.OfflineGrant, ShouldEqual, grant)
+			So(session.InitialTokenHash, ShouldEqual, "initial-hash")
+			So(session.ClientID, ShouldEqual, "client")
+			So(session.CreatedAt, ShouldEqual, now)
+			So(session.Scopes, ShouldResemble, []string{"openid", "read:orders"})
+			So(session.AuthorizationID, ShouldEqual, "authz-id")
+		})
+
+		Convey("an unknown hash does not resolve", func() {
+			_, ok := grant.ResolveRefreshToken("unknown-hash")
+			So(ok, ShouldBeFalse)
+		})
+
+		Convey("a legacy grant resolves from its own fields, by an empty or its own hash", func() {
+			legacy := &OfflineGrant{
+				ID:                         "legacy-grant-id",
+				InitialClientID:            "legacy-client",
+				CreatedAt:                  now,
+				Deprecated_TokenHash:       "legacy-hash",
+				Deprecated_Scopes:          []string{"openid", "offline_access"},
+				Deprecated_AuthorizationID: "legacy-authz-id",
+			}
+			for _, hash := range []string{"", "legacy-hash"} {
+				session, ok := legacy.ResolveRefreshToken(hash)
+				So(ok, ShouldBeTrue)
+				So(session.InitialTokenHash, ShouldEqual, "legacy-hash")
+				So(session.ClientID, ShouldEqual, "legacy-client")
+				So(session.CreatedAt, ShouldEqual, now)
+				So(session.Scopes, ShouldResemble, []string{"openid", "offline_access"})
+				So(session.AuthorizationID, ShouldEqual, "legacy-authz-id")
+				So(session.ResourceURI, ShouldEqual, "")
+			}
+		})
+
+		Convey("an empty hash resolves a grant without legacy fields to empty fields", func() {
+			// An access token issued without offline_access has no refresh token
+			// hash, so it resolves this way. Pinned as current behaviour.
+			session, ok := grant.ResolveRefreshToken("")
+			So(ok, ShouldBeTrue)
+			So(session.Scopes, ShouldBeEmpty)
+			So(session.AuthorizationID, ShouldEqual, "")
 		})
 	})
 }

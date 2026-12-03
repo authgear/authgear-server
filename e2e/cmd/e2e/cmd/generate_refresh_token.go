@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -15,6 +16,8 @@ func init() {
 	binder.BindString(cmdInternalE2EGenerateRefreshToken.PersistentFlags(), ArgAppID)
 	binder.BindString(cmdInternalE2EGenerateRefreshToken.PersistentFlags(), ArgUserID)
 	binder.BindString(cmdInternalE2EGenerateRefreshToken.PersistentFlags(), ArgClientID)
+	binder.BindString(cmdInternalE2EGenerateRefreshToken.PersistentFlags(), ArgResource)
+	binder.BindString(cmdInternalE2EGenerateRefreshToken.PersistentFlags(), ArgScope)
 }
 
 var cmdInternalE2EGenerateRefreshToken = &cobra.Command{
@@ -26,10 +29,12 @@ var cmdInternalE2EGenerateRefreshToken = &cobra.Command{
 		appID := binder.GetString(cmd, ArgAppID)
 		userID := binder.GetString(cmd, ArgUserID)
 		clientID := binder.GetString(cmd, ArgClientID)
+		resourceURI := binder.GetString(cmd, ArgResource)
+		scopes := strings.Fields(binder.GetString(cmd, ArgScope))
 
 		instance := e2e.End2End{}
 
-		token, err := instance.GenerateRefreshToken(cmd.Context(), appID, userID, clientID)
+		token, err := instance.GenerateRefreshToken(cmd.Context(), appID, userID, clientID, resourceURI, scopes)
 		if err != nil {
 			return err
 		}

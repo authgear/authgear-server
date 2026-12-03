@@ -319,7 +319,7 @@ func (s *TokenService) ParseRefreshToken(ctx context.Context, token string) (
 		return nil, nil, "", ErrInvalidRefreshToken
 	}
 
-	offlineGrantSession, ok := offlineGrant.ToSession(tokenHash)
+	rt, ok := offlineGrant.ResolveRefreshToken(tokenHash)
 	if !ok {
 		// NOTE(DEV-2982): This is for debugging the session lost problem
 		logger.WithSkipStackTrace().Warn(ctx,
@@ -331,9 +331,9 @@ func (s *TokenService) ParseRefreshToken(ctx context.Context, token string) (
 		return nil, nil, "", ErrInvalidRefreshToken
 	}
 
-	_, client := resolveClient(ctx, s.ClientResolver, offlineGrantSession.ClientID)
+	_, client := resolveClient(ctx, s.ClientResolver, rt.ClientID)
 
-	if dpopErr := offlineGrantSession.MatchDPoPJKT(ctx, client, func(dpopErr error) {
+	if dpopErr := rt.MatchDPoPJKT(ctx, client, func(dpopErr error) {
 		logger.WithError(dpopErr).Warn(ctx,
 			"failed to match dpop jkt on parse refresh token",
 			slog.String("user_id", offlineGrant.GetUserID()),
@@ -351,7 +351,7 @@ func (s *TokenService) ParseRefreshToken(ctx context.Context, token string) (
 		return nil, nil, "", dpopErr
 	}
 
-	authz, err = s.Authorizations.GetByID(ctx, offlineGrantSession.AuthorizationID)
+	authz, err = s.Authorizations.GetByID(ctx, rt.AuthorizationID)
 	if errors.Is(err, oauth.ErrAuthorizationNotFound) {
 		// NOTE(DEV-2982): This is for debugging the session lost problem
 		logger.WithSkipStackTrace().WithError(err).Warn(ctx,

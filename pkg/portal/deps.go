@@ -24,6 +24,7 @@ import (
 	portallibplan "github.com/authgear/authgear-server/pkg/portal/lib/plan"
 	"github.com/authgear/authgear-server/pkg/portal/libstripe"
 	"github.com/authgear/authgear-server/pkg/portal/loader"
+	portalmcp "github.com/authgear/authgear-server/pkg/portal/mcp"
 	"github.com/authgear/authgear-server/pkg/portal/service"
 	"github.com/authgear/authgear-server/pkg/portal/sms"
 	"github.com/authgear/authgear-server/pkg/portal/smtp"
@@ -135,6 +136,12 @@ var DependencySet = wire.NewSet(
 	transport.DependencySet,
 	wire.Bind(new(transport.AdminAPIService), new(*service.AdminAPIService)),
 	wire.Bind(new(transport.AdminAPIAuthzService), new(*service.AuthzService)),
+	wire.Bind(new(transport.MCPTokenVerifier), new(*portalmcp.TokenVerifier)),
+
+	portalmcp.DependencySet,
+	wire.Bind(new(portalmcp.AppService), new(*service.AppService)),
+	wire.Bind(new(portalmcp.AuthzService), new(*service.AuthzService)),
+	wire.Bind(new(portalmcp.AuditService), new(*service.AuditService)),
 	wire.Bind(new(transport.ResourceManager), new(*resource.Manager)),
 	wire.Bind(new(transport.SystemConfigProvider), new(*service.SystemConfigProvider)),
 	wire.Bind(new(transport.StripeService), new(*libstripe.Service)),
