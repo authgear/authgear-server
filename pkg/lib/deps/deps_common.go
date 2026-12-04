@@ -81,6 +81,7 @@ import (
 	"github.com/authgear/authgear-server/pkg/lib/oauth/oauthsession"
 	"github.com/authgear/authgear-server/pkg/lib/oauth/oidc"
 	oidchandler "github.com/authgear/authgear-server/pkg/lib/oauth/oidc/handler"
+	"github.com/authgear/authgear-server/pkg/lib/oauth/par"
 	oauthpq "github.com/authgear/authgear-server/pkg/lib/oauth/pq"
 	oauthredis "github.com/authgear/authgear-server/pkg/lib/oauth/redis"
 	"github.com/authgear/authgear-server/pkg/lib/oauthclient"
@@ -132,6 +133,7 @@ var CommonDependencySet = wire.NewSet(
 
 	wire.NewSet(
 		oauthsession.DependencySet,
+		par.DependencySet,
 		wire.Bind(new(oauthhandler.OAuthSessionService), new(*oauthsession.StoreRedis)),
 		wire.Bind(new(interaction.OAuthSessions), new(*oauthsession.StoreRedis)),
 		wire.Bind(new(authenticationflow.OAuthSessionStore), new(*oauthsession.StoreRedis)),
