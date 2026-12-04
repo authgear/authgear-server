@@ -12,9 +12,11 @@ import { Application } from "@hotwired/stimulus";
 import axios from "axios";
 import {
   AuthflowPasskeyRequestController,
+  AuthflowPasskeyCreationController,
   PasskeyAutofillController,
   PasskeyWebViewCheckController,
 } from "./passkey";
+import { getAuthflowV2PasskeyErrorMessageID } from "./passkeyError";
 
 jest.mock("axios");
 
@@ -55,6 +57,10 @@ beforeAll(() => {
     AuthflowPasskeyRequestController
   );
   application.register("passkey-webview-check", PasskeyWebViewCheckController);
+  application.register(
+    "authflow-passkey-creation",
+    AuthflowPasskeyCreationController
+  );
 });
 
 afterAll(() => {
@@ -207,6 +213,25 @@ function installBridge(platform: "ios" | "android", handler: BridgeHandler) {
   };
   (window as any).authgearBridge = android;
 }
+
+// Records the message ID of each passkey:error, as AuthflowV2PasskeyErrorController shows it.
+function recordPasskeyErrors(): (string | null)[] {
+  const messageIDs: (string | null)[] = [];
+  const listener = (e: Event) =>
+    messageIDs.push(
+      getAuthflowV2PasskeyErrorMessageID((e as CustomEvent).detail)
+    );
+  document.addEventListener("passkey:error", listener);
+  afterEachCleanups.push(() =>
+    document.removeEventListener("passkey:error", listener)
+  );
+  return messageIDs;
+}
+
+const afterEachCleanups: (() => void)[] = [];
+afterEach(() => {
+  afterEachCleanups.splice(0).forEach((f) => f());
+});
 
 function notAllowed(): DOMException {
   return new DOMException("The operation is not allowed.", "NotAllowedError");
@@ -493,6 +518,45 @@ describe("AuthflowPasskeyRequestController", () => {
     await flush();
     expect(button.disabled).toEqual(true);
     expect(requests.filter((r) => r.options.mediation == null)).toHaveLength(2);
+  });
+});
+
+describe("passkey buttons when passkey is not supported", () => {
+  beforeEach(() => {
+    delete (window as any).PublicKeyCredential;
+  });
+
+  it("shows that passkey is not supported when the request button is tapped", async () => {
+    const errors = recordPasskeyErrors();
+    await render();
+    const button = document.getElementById("use-passkey") as HTMLButtonElement;
+    expect(button.disabled).toEqual(false);
+
+    button.click();
+    await flush();
+    expect(errors).toEqual(["data-passkey-not-supported"]);
+    expect(requests).toHaveLength(0);
+    expect(button.disabled).toEqual(false);
+  });
+
+  it("shows that passkey is not supported when the creation button is tapped", async () => {
+    const errors = recordPasskeyErrors();
+    document.body.innerHTML = `
+      <div data-controller="authflow-passkey-creation" data-authflow-passkey-creation-options-value="{}">
+        <button type="button" id="create-passkey" data-action="click->authflow-passkey-creation#create" data-authflow-passkey-creation-target="button" disabled></button>
+        <input type="hidden" data-authflow-passkey-creation-target="input">
+        <button type="button" data-authflow-passkey-creation-target="submit"></button>
+      </div>
+    `;
+    await flush();
+    const button = document.getElementById(
+      "create-passkey"
+    ) as HTMLButtonElement;
+    expect(button.disabled).toEqual(false);
+
+    button.click();
+    await flush();
+    expect(errors).toEqual(["data-passkey-not-supported"]);
   });
 });
 
