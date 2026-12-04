@@ -10,6 +10,16 @@ import (
 	"github.com/authgear/authgear-server/pkg/lib/ratelimit"
 )
 
+// NewBucketSpecOAuthAuthorizePerIP is shared by the authorization endpoint
+// and the Pushed Authorization Request endpoint.
+func NewBucketSpecOAuthAuthorizePerIP(ip string) ratelimit.BucketSpec {
+	return ratelimit.NewBucketSpec(ratelimit.RateLimitOAuthAuthorizePerIP, ratelimit.RateLimitGroupOAuthAuthorize, &config.RateLimitConfig{
+		Enabled: func() *bool { var t = true; return &t }(),
+		Period:  "1m",
+		Burst:   120,
+	}, ratelimit.OAuthAuthorizePerIP, ip)
+}
+
 func NewBucketSpecOAuthTokenPerIP(ip string) ratelimit.BucketSpec {
 	return ratelimit.NewBucketSpec(ratelimit.RateLimitOAuthTokenGeneralPerIP, ratelimit.RateLimitGroupOAuthTokenGeneral, &config.RateLimitConfig{
 		Enabled: func() *bool { var t = true; return &t }(),

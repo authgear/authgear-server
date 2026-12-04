@@ -1343,6 +1343,8 @@ func newOAuthAuthorizeHandler(p *deps.RequestProvider) http.Handler {
 		AuthorizationHandlerAccessTokenEncoding: oauthAccessTokenEncoding,
 		ResourceScopeService:                    accessPolicyService,
 		CIMDService:                             cimdService,
+		RateLimiter:                             limiter,
+		RemoteIP:                                remoteIP,
 	}
 	authorizeHandler := &oauth3.AuthorizeHandler{
 		AuthzHandler: authorizationHandler,
@@ -2414,6 +2416,8 @@ func newOAuthConsentHandler(p *deps.RequestProvider) http.Handler {
 		AuthorizationHandlerAccessTokenEncoding: oauthAccessTokenEncoding,
 		ResourceScopeService:                    accessPolicyService,
 		CIMDService:                             cimdService,
+		RateLimiter:                             limiter,
+		RemoteIP:                                remoteIP,
 	}
 	uiFeatureConfig := featureConfig.UI
 	forgotPasswordConfig := appConfig.ForgotPassword

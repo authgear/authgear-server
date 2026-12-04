@@ -148,6 +148,10 @@ type AuthorizationHandlerCIMDService interface {
 
 var AuthorizationHandlerLogger = slogutil.NewLogger("oauth-authz")
 
+type AuthorizationHandlerRateLimiter interface {
+	Allow(ctx context.Context, spec ratelimit.BucketSpec) (*ratelimit.FailedReservation, error)
+}
+
 type AuthorizationHandler struct {
 	AppID                 config.AppID
 	Config                *config.OAuthConfig
@@ -177,6 +181,9 @@ type AuthorizationHandler struct {
 	AuthorizationHandlerAccessTokenEncoding AuthorizationHandlerAccessTokenEncoding
 	ResourceScopeService                    ResourceAccessPolicyService
 	CIMDService                             AuthorizationHandlerCIMDService
+	RateLimiter                             AuthorizationHandlerRateLimiter
+
+	RemoteIP httputil.RemoteIP
 }
 
 // validateResource returns the resource-specific scopes the client is
@@ -1046,6 +1053,11 @@ func (h *AuthorizationHandler) ValidateRequestWithoutTx(
 	ctx context.Context,
 	r protocol.AuthorizationRequest,
 ) (context.Context, *AuthorizationParams, *AuthorizationResultError) {
+	// Rate limit first, so a limited request does no CIMD fetch.
+	if err := h.checkAuthorizeRateLimit(ctx, r); err != nil {
+		return ctx, nil, err
+	}
+
 	// CIMD resolution runs BEFORE resolveClient and outside any
 	// transaction. It is a no-op unless client_id is a CIMD candidate, in
 	// which case it may perform one outbound HTTP request and persist the
@@ -1099,6 +1111,29 @@ func (h *AuthorizationHandler) ValidateRequestWithoutTx(
 		Client:      client,
 		RedirectURI: redirectURI,
 	}, nil
+}
+
+func (h *AuthorizationHandler) checkAuthorizeRateLimit(ctx context.Context, r protocol.AuthorizationRequest) *AuthorizationResultError {
+	failedReservation, err := h.RateLimiter.Allow(ctx, NewBucketSpecOAuthAuthorizePerIP(string(h.RemoteIP)))
+	if err == nil {
+		err = failedReservation.Error()
+	}
+	if err == nil {
+		return nil
+	}
+	if apierrors.IsKind(err, ratelimit.RateLimited) {
+		return &AuthorizationResultError{
+			ResponseMode: r.ResponseMode(),
+			Response:     protocol.NewErrorResponse("x_rate_limited", "rate limit exceeded, please try again later."),
+		}
+	}
+	logger := AuthorizationHandlerLogger.GetLogger(ctx)
+	logger.WithError(err).Error(ctx, "failed to check authorize rate limit")
+	return &AuthorizationResultError{
+		ResponseMode:  r.ResponseMode(),
+		Response:      protocol.NewErrorResponse("server_error", "internal server error"),
+		InternalError: true,
+	}
 }
 
 // cimdResolutionError maps a cimd.Service failure onto an authorization
