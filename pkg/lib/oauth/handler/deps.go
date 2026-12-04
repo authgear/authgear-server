@@ -9,6 +9,7 @@ var DependencySet = wire.NewSet(
 	wire.Struct(new(TokenHandler), "*"),
 	wire.Struct(new(RevokeHandler), "*"),
 	wire.Struct(new(RegistrationHandler), "*"),
+	wire.Struct(new(PushedAuthorizationRequestHandler), "*"),
 	wire.Struct(new(AnonymousUserHandler), "*"),
 	wire.Struct(new(TokenService), "*"),
 	wire.Struct(new(CodeGrantService), "*"),

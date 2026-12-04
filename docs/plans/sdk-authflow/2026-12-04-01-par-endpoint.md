@@ -125,7 +125,7 @@ result the token endpoint uses, as RFC 9126 §2.3 requires):
    `400 invalid_request`. When `ok`, it sets `r["client_id"]` and `r["client_secret"]`.
    The body takes precedence, as at the token endpoint.
 3. `ctx, client := resolveClient(ctx, h.ClientResolver, r.ClientID())`.
-   `nil` → `401 invalid_client "invalid client ID"`.
+   `nil` → `invalid_client "invalid client ID"`.
    `CIMDService.EnsureClientResolved` is **not** called. A CIMD client is
    third-party, so step 4 rejects it anyway. Without the fetch, the endpoint
    makes no outbound request.
@@ -150,9 +150,9 @@ result the token endpoint uses, as RFC 9126 §2.3 requires):
      `400 unauthorized_client`, with the message `validateGrantTypeForResponseType` uses.
      This rejects M2M clients, the same way the authorization endpoint does.
 5. Client authentication: when `client.IsConfidential()`:
-   - `r["client_secret"] == ""` → `401 invalid_client "client secret is required"`.
+   - `r["client_secret"] == ""` → `invalid_client "client secret is required"`.
    - `validateClientSecret(h.OAuthClientCredentials, client, r["client_secret"])`
-     fails → `401 invalid_client`.
+     fails → `invalid_client`.
 6. `delete(r, "client_secret")`. The secret must never reach Redis.
 7. `validatePushedAuthorizationRequest(client, r)` (§3.4). The returned
    `*protocol.OAuthProtocolError` is returned as is (`400`).
@@ -356,9 +356,9 @@ the mocks or stubs the token and authz tests already use. Cases:
   `request_uri` starting with `urn:ietf:params:oauth:request_uri:` and
   `expires_in: 60`, and `Save` called once with the request.
 - A confidential client: the secret in the body → `201`. The secret in HTTP
-  Basic → `201`. A wrong secret → `401 invalid_client`. No secret →
-  `401 invalid_client`. The saved request has no `client_secret`.
-- An unknown `client_id` → `401 invalid_client`.
+  Basic → `201`. A wrong secret → `400 invalid_client`. No secret →
+  `400 invalid_client`. A wrong secret in HTTP Basic → `401 invalid_client` with `WWW-Authenticate`. The saved request has no `client_secret`.
+- An unknown `client_id` → `400 invalid_client`.
 - A `third_party_app` client → `400 unauthorized_client`.
 - An `m2m` client → `400 unauthorized_client`.
 - One case for each row of §3.4, each expecting its error.
@@ -383,7 +383,7 @@ against `/oauth2/par` with the clients in `e2e/var/authgear.yaml`:
   - `e2e` (SPA, public), a valid request → `201`, with `request_uri`
     `[[string]]` and `expires_in` `60`.
   - `e2econfidential`: with the secret from `e2e/var/authgear.secrets.yaml`
-    → `201`. Without it → `401 invalid_client`.
+    → `201`. Without it → `400 invalid_client`.
   - `e2ethirdparty` → `400 unauthorized_client`.
   - `e2em2mclient` → `400 unauthorized_client`.
   - `redirect_uri` present → `400 invalid_request`.
@@ -406,7 +406,7 @@ Verification).
 - A repeated parameter takes its first value, as at the authorization endpoint.
 - CIMD clients are not resolved at PAR.
 - The stored request has the granted scopes and no `client_secret`.
-- Errors are JSON, as at the token endpoint. `invalid_client` is `401`.
+- Errors are JSON, as at the token endpoint. `invalid_client` is `400`, or `401` with `WWW-Authenticate: Basic` when the client authenticated with the Authorization header (RFC 6749 §5.2).
   Rate limiting is `429`. Every other error is `400`.
 
 ## 9. Implementation Order

@@ -606,6 +606,7 @@ var CommonDependencySet = wire.NewSet(
 		wire.Bind(new(oauthhandler.TokenHandlerRateLimiter), new(*ratelimit.Limiter)),
 		wire.Bind(new(oauthhandler.RegistrationHandlerRateLimiter), new(*ratelimit.Limiter)),
 		wire.Bind(new(oauthhandler.AuthorizationHandlerRateLimiter), new(*ratelimit.Limiter)),
+		wire.Bind(new(oauthhandler.PushedAuthorizationRequestHandlerRateLimiter), new(*ratelimit.Limiter)),
 	),
 
 	wire.NewSet(
