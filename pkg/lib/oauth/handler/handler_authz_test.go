@@ -22,6 +22,7 @@ import (
 	"github.com/authgear/authgear-server/pkg/lib/infra/db"
 	"github.com/authgear/authgear-server/pkg/lib/oauth"
 	"github.com/authgear/authgear-server/pkg/lib/oauth/handler"
+	"github.com/authgear/authgear-server/pkg/lib/oauth/oauthsession"
 	"github.com/authgear/authgear-server/pkg/lib/oauth/oidc"
 	"github.com/authgear/authgear-server/pkg/lib/oauth/protocol"
 	"github.com/authgear/authgear-server/pkg/lib/ratelimit"
@@ -260,6 +261,27 @@ func TestAuthorizationHandler(t *testing.T) {
 					"https://example.com/?error=unsupported_response_type&error_description=response_type%3A+token+is+not+supported",
 				))
 			})
+		})
+
+		Convey("consent of a pushed authorization request", func() {
+			authInfoResolver := NewMockAuthenticationInfoResolver(ctrl)
+			authInfoResolver.EXPECT().GetAuthenticationInfoID(gomock.Any()).AnyTimes().Return("auth-info-id", true)
+			h.AuthenticationInfoResolver = authInfoResolver
+			authenticationInfoService.Entry = &authenticationinfo.Entry{OAuthSessionID: "oauth-session-id"}
+			oauthSessionService.Entry = &oauthsession.Entry{
+				ID: "oauth-session-id",
+				T: oauthsession.T{
+					AuthorizationRequest:           protocol.AuthorizationRequest{"client_id": "client-id"},
+					FromPushedAuthorizationRequest: true,
+				},
+			}
+
+			req, _ := http.NewRequest("GET", "/oauth2/consent", nil)
+			result, _ := h.HandleConsentWithoutUserConsent(context.Background(), req)
+			resp := httptest.NewRecorder()
+			result.WriteResponse(resp, req)
+			So(resp.Body.String(), ShouldContainSubstring, "error: invalid_request")
+			So(resp.Body.String(), ShouldContainSubstring, "finished by its authentication flow")
 		})
 
 		Convey("rate limit", func() {

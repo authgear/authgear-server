@@ -43,6 +43,11 @@ var ErrStepNotFound = apierrors.NotFound.WithReason("AuthenticationFlowStepNotFo
 var ErrUnknownFlow = apierrors.BadRequest.WithReason("AuthenticationFlowUnknownFlow").New("unknown flow")
 
 var ErrDifferentUserID = apierrors.BadRequest.WithReason("AuthenticationFlowDifferentUserID").New("different user ID")
+
+// ErrOAuthRequestURIInvalid does not say whether the request_uri was
+// malformed, unknown, expired or used: the client restarts with /oauth2/par in every case.
+var ErrOAuthRequestURIInvalid = apierrors.BadRequest.WithReason("AuthenticationFlowInvalidOAuthRequestURI").New("invalid oauth request_uri")
+
 var ErrNoUserID = apierrors.BadRequest.WithReason("AuthenticationFlowNoUserID").New("no user ID")
 
 // ErrorSwitchFlow is a special error for switching flow.

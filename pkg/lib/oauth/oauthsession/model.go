@@ -8,8 +8,12 @@ import (
 
 type T struct {
 	AuthorizationRequest protocol.AuthorizationRequest `json:"authorization_request,omitempty"`
-	SettingsActionID     string                        `json:"settings_action_id,omitempty"`
-	SettingsActionResult *SettingsActionResult         `json:"settings_action_result,omitempty"`
+	// FromPushedAuthorizationRequest is true when the request came from
+	// /oauth2/par. Such a session is finished by its Authentication Flow, never
+	// by /oauth2/consent.
+	FromPushedAuthorizationRequest bool                  `json:"from_pushed_authorization_request,omitempty"`
+	SettingsActionID               string                `json:"settings_action_id,omitempty"`
+	SettingsActionResult           *SettingsActionResult `json:"settings_action_result,omitempty"`
 }
 
 type Entry struct {

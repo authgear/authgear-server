@@ -473,6 +473,12 @@ func (h *AuthorizationHandler) prepareConsentRequest(ctx context.Context, req *h
 		return ctx, nil, err
 	}
 
+	// A code for a pushed request can only come from its Authentication Flow,
+	// which enforces PKCE and has no redirect_uri.
+	if entry.T.FromPushedAuthorizationRequest {
+		return ctx, nil, protocol.NewError("invalid_request", "this authorization request is finished by its authentication flow")
+	}
+
 	r := entry.T.AuthorizationRequest
 
 	ctx, client := resolveClient(ctx, h.ClientResolver, r.ClientID())
