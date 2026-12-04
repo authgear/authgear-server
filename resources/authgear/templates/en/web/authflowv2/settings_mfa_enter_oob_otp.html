@@ -120,24 +120,3 @@
     {{- end }}
   </div>
 {{ end }}
-
-{{ define "authflowv2/__settings_mfa_sms_fallback.html" }}
-  {{ if eq $.Channel "whatsapp" }}
-    {{ range $.Channels }}
-      {{ if eq . "sms" }}
-        <form
-          class="otp-sms-fallback-slot"
-          action="/settings/mfa/create_oob_otp_sms"
-          method="post"
-          novalidate
-          data-controller="turbo-form"
-          data-action="submit->turbo-form#submitForm"
-        >
-          <input type="hidden" name="x_channel" value="sms">
-          <input type="hidden" name="x_target" value="{{ $.Target }}">
-          {{ template "authflowv2/__otp_sms_fallback_notice.html" $ }}
-        </form>
-      {{ end }}
-    {{ end }}
-  {{ end }}
-{{ end }}
