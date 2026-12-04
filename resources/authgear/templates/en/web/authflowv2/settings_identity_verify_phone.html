@@ -20,12 +20,8 @@
 
 <div class="settings-content settings-content-form flex-1-0-auto">
     <div class="screen-title-description">
-      <h2 class="screen-description">
-        {{ if eq $.Channel "whatsapp" }}
-          {{ include "v2.page.settings-mfa-enter-oob-otp.auth-whatsapp.subtitle" . }}
-        {{ else }}
-          {{ include "v2.page.settings-mfa-enter-oob-otp.auth-email-or-sms.subtitle" . }}
-        {{ end }}
+      <h2 class="screen-description otp-description">
+        {{ template "authflowv2/__otp_destination.html" . }}
       </h2>
     </div>
     <div>
@@ -59,17 +55,25 @@
           "SubmitEvent" "authgear.button.submit_verification_code"
           "ResendEvent" "authgear.button.resend_verification_code"
           "ErrorMessage" $otp_error_message
+          "BeforeSubmit" "settings-phone"
+          "BeforeSubmitData" .
         )
       }}
     </div>
 
-    {{- if gt (len $.Channels) 1 }}
-    {{ template "authflowv2/__divider.html" . }}
-    {{- end }}
+    {{- $otherChannels := 0 -}}
+    {{- range $.Channels -}}
+      {{- if and (not (eq . $.Channel)) (not (or (and (eq $.Channel "whatsapp") (eq . "sms")) (and (eq $.Channel "sms") (eq . "whatsapp")))) -}}
+        {{- $otherChannels = add $otherChannels 1 -}}
+      {{- end -}}
+    {{- end -}}
 
-    <div class="settings-content-form-fields">
+    {{- if gt $otherChannels 0 }}
+    {{ template "authflowv2/__divider.html" . }}
+
+    <div class="otp-alt-list">
       {{ range $.Channels }}
-        {{ if not (eq . $.Channel) }}
+        {{ if and (not (eq . $.Channel)) (not (or (and (eq $.Channel "whatsapp") (eq . "sms")) (and (eq $.Channel "sms") (eq . "whatsapp")))) }}
           {{ $actionUrl := "/settings/identity/add_phone?q_login_id_key=phone" }}
           {{ if $.IdentityID }}
             {{ $actionUrl = "/settings/identity/change_phone?q_login_id_key=phone" }}
@@ -89,12 +93,12 @@
             <input type="hidden" name="x_channel" value="{{ . }}">
 
             <button
-              class="secondary-btn w-full"
+              class="otp-alt-btn"
               type="submit"
               name="x_action"
               value=""
             >
-              <div class="secondary-btn__alternative-option-content--no-badge">
+              <div class="otp-alt-btn__content">
                 {{- if eq . "sms" }}
                   <span class="material-icons secondary-btn__icon--material">phone_iphone</span>
                   {{ include "v2.page.settings-identity-verify-phone.default.setup-phone-otp-sms-instead" nil }}
@@ -109,6 +113,7 @@
         {{ end }}
       {{ end }}
     </div>
+    {{- end }}
 </div>
 
 {{ end }}

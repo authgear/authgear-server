@@ -1,0 +1,203 @@
+@layer components {
+  .otp-description {
+    font-weight: 400;
+  }
+
+  .otp-lead {
+    display: block;
+  }
+
+  .otp-channel {
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .otp-channel__icon {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    /* Matches the prototype gap between the mark and the name. */
+    margin: 0 6px 0 4px;
+    vertical-align: -2px;
+  }
+
+  .otp-target {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: 500;
+  }
+
+  .otp-target__icon {
+    margin-right: 8px;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    line-height: 16px;
+  }
+
+  .otp-target--inline {
+    display: inline;
+    font-weight: 500;
+  }
+
+  .otp-sms-fallback {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 720ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .otp-sms-fallback.is-visible {
+    max-height: var(--otp-sms-fallback-open, 116px);
+  }
+
+  /* Cancel the column gap above, so the notice padding is the only space under Resend. */
+  .otp-sms-fallback-slot {
+    margin-top: -1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .otp-sms-fallback__body {
+    padding-top: 0;
+    transition: padding-top 720ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .otp-sms-fallback.is-visible .otp-sms-fallback__body {
+    padding-top: 24px;
+  }
+
+  .otp-sms-fallback__notice {
+    display: flex;
+    align-items: flex-start;
+    padding: 20px 16px;
+    border-radius: 12px;
+    background: #eef4fe;
+    color: var(--color-neutral-700);
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      opacity 560ms ease 140ms,
+      transform 720ms cubic-bezier(0.16, 1, 0.3, 1) 60ms;
+  }
+
+  :root.dark .otp-sms-fallback__notice {
+    background: #1e2a40;
+    color: var(--color-neutral-100);
+  }
+
+  .otp-sms-fallback.is-visible .otp-sms-fallback__notice {
+    opacity: 1;
+    transform: none;
+  }
+
+  .otp-sms-fallback__icon {
+    flex: 0 0 auto;
+    margin-top: 2px;
+    color: var(--color-link);
+  }
+
+  .otp-sms-fallback__copy {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-left: 12px;
+  }
+
+  .otp-sms-fallback__title {
+    margin: 0;
+    font-size: 15px;
+    line-height: 22px;
+    font-weight: 400;
+  }
+
+  .otp-sms-fallback__action {
+    align-self: stretch;
+    min-height: 44px;
+    /* Keeps a 44px hit area while leaving 8px between the title and the label. */
+    margin: -3px 0 -11px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-link);
+    font-size: 15px;
+    line-height: 22px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .otp-sms-fallback__action:hover {
+    color: var(--color-link--hover);
+  }
+
+  .otp-alt-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .otp-alt-list > * + * {
+    margin-top: 20px;
+  }
+
+  .otp-alt-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-link);
+    font-size: 16px;
+    line-height: 20px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .otp-alt-btn:hover {
+    color: var(--color-link--hover);
+  }
+
+  .otp-alt-btn__content {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .otp-sms-fallback,
+    .otp-sms-fallback__body,
+    .otp-sms-fallback__notice {
+      transition: none;
+    }
+  }
+}
+
+.otp-alt-btn .material-icons,
+.otp-alt-btn .sso-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  line-height: 20px;
+  /* The label is a text node, so sibling margin never applies.
+     Override the negative margin from .secondary-btn__icon--material. */
+  margin: 0 8px 0 0;
+}
+
+/* Alternative actions follow the link color. The green mark stays on the OTP description. */
+.otp-alt-btn .sso-icon.whatsapp-icon,
+.dark .otp-alt-btn .sso-icon.whatsapp-icon {
+  background-color: currentcolor;
+  background-image: none;
+  mask-image: url("../icons/raw/icon-whatsapp.svg");
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+}
+
+/* The shared dark WhatsApp mark is gray. The OTP description keeps the green mark. */
+.dark .otp-channel .sso-icon.whatsapp-icon {
+  background-image: url("../icons/raw/icon-whatsapp.svg");
+}

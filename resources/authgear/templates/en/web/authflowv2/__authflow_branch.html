@@ -1,10 +1,28 @@
 {{- define "authflowv2/__authflow_branch.html" }}
 
-{{- if (len $.Branches) }}
-  {{ template "authflowv2/__divider.html" . }}
-{{- end }}
+{{- $textButtons := eq $.BranchButtonVariant "text" -}}
+{{- $showWhatsappFallback := eq $.ShowOTPWhatsAppSMSFallback true -}}
+{{- $btnClass := "secondary-btn w-full flex gap-x-2" -}}
+{{- $contentClass := "secondary-btn__alternative-option-content--no-badge" -}}
+{{- $listClass := "flex flex-col gap-y-3" -}}
+{{- if $textButtons -}}
+  {{- $btnClass = "otp-alt-btn" -}}
+  {{- $contentClass = "otp-alt-btn__content" -}}
+  {{- $listClass = "otp-alt-list" -}}
+{{- end -}}
 
-<div class="flex flex-col gap-y-3">
+{{- $visibleCount := 0 -}}
+{{- range $.Branches -}}
+  {{- $hidePhoneChannelFallback := and $showWhatsappFallback (or (and (eq $.Channel "whatsapp") (eq .Channel "sms")) (and (eq $.Channel "sms") (eq .Channel "whatsapp"))) -}}
+  {{- if not $hidePhoneChannelFallback -}}
+    {{- $visibleCount = add $visibleCount 1 -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if gt $visibleCount 0 }}
+  {{ template "authflowv2/__divider.html" . }}
+
+<div class="{{ $listClass }}">
 
 {{- range $.Branches }}
   {{- if eq $.ActionType "authenticate" }}
@@ -19,8 +37,8 @@
         <input type="hidden" name="x_index" value="{{ .Index }}">
         <input type="hidden" name="x_channel" value="{{ .Channel }}">
         <input type="hidden" name="x_action" value="take_branch">
-        <button class="secondary-btn w-full flex gap-x-2" type="submit">
-          <div class="secondary-btn__alternative-option-content--no-badge">
+        <button class="{{ $btnClass }}" type="submit">
+          <div class="{{ $contentClass }}">
             <span class="material-icons secondary-btn__icon--material">key_vertical</span>
             {{ include "v2.component.authflow-branch.default.enter-recovery-code-instead" nil }}
           </div>
@@ -31,7 +49,8 @@
 {{- end }}
 
 {{- range $.Branches }}
-  {{- if eq .Authentication "recovery_code" -}}
+  {{- $hidePhoneChannelFallback := and $showWhatsappFallback (or (and (eq $.Channel "whatsapp") (eq .Channel "sms")) (and (eq $.Channel "sms") (eq .Channel "whatsapp"))) -}}
+  {{- if or (eq .Authentication "recovery_code") $hidePhoneChannelFallback -}}
   {{ else }}
   <form 
     method="post"
@@ -45,8 +64,8 @@
     {{ if .BotProtectionRequired  }}
       {{ template "web/authflowv2/__bot_protection_form_input.html" $ }}
     {{ end }}
-    <button class="secondary-btn w-full flex gap-x-2" type="submit">
-      <div class="secondary-btn__alternative-option-content--no-badge">
+    <button class="{{ $btnClass }}" type="submit">
+      <div class="{{ $contentClass }}">
         {{- if eq $.ActionType "create_authenticator" }}
           {{- if eq .Authentication "primary_password" }}
             <span class="material-icons secondary-btn__icon--material">key_vertical</span>
@@ -174,5 +193,6 @@
 {{- end }}
 
 </div>
+{{- end }}
 
 {{- end }}

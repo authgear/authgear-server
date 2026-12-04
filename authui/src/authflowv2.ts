@@ -54,6 +54,7 @@ import { ImagePickerController } from "./imagepicker";
 import { SelectInputController } from "./authflowv2/selectInput";
 import { AccountDeletionController } from "./accountdeletion";
 import { FormStateController } from "./authflowv2/formState";
+import { OtpSmsFallbackController } from "./authflowv2/otpSmsFallback";
 import {
   FormatDateController,
   FormatInputDateController,
@@ -166,5 +167,6 @@ Stimulus.register("select-input", SelectInputController);
 
 Stimulus.register("account-deletion", AccountDeletionController);
 Stimulus.register("form-state", FormStateController);
+Stimulus.register("otp-sms-fallback", OtpSmsFallbackController);
 
 injectCSSAttrs(document.documentElement);

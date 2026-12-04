@@ -85,6 +85,14 @@
     </form>
   {{ end }}
 
+  {{ if eq $.BeforeSubmit "enter-oob" }}
+    {{ template "authflowv2/__enter_oob_otp_sms_fallback.html" $.BeforeSubmitData }}
+  {{ else if eq $.BeforeSubmit "settings-mfa" }}
+    {{ template "authflowv2/__settings_mfa_sms_fallback.html" $.BeforeSubmitData }}
+  {{ else if eq $.BeforeSubmit "settings-phone" }}
+    {{ template "authflowv2/__settings_identity_verify_phone_sms_fallback.html" $.BeforeSubmitData }}
+  {{ end }}
+
   <button
     form="{{ $.FormName }}"
     class="primary-btn w-full"
@@ -96,4 +104,76 @@
   > {{ include "v2.component.button.default.label-continue" nil }} </button>
 
 </div>
+{{ end }}
+
+{{ define "authflowv2/__enter_oob_otp_sms_fallback.html" }}
+  {{ if eq $.Channel "whatsapp" }}
+    {{ range $.Branches }}
+      {{ if eq .Channel "sms" }}
+        <form
+          class="otp-sms-fallback-slot"
+          method="post"
+          novalidate
+          data-controller="turbo-form"
+          data-action="{{ if .BotProtectionRequired }}submit->bot-protection#verifyFormSubmit {{ end }}submit->turbo-form#submitForm"
+        >
+          <input type="hidden" name="x_index" value="{{ .Index }}">
+          <input type="hidden" name="x_channel" value="{{ .Channel }}">
+          <input type="hidden" name="x_action" value="take_branch">
+          {{ if .BotProtectionRequired }}
+            {{ template "web/authflowv2/__bot_protection_form_input.html" $ }}
+          {{ end }}
+          {{ template "authflowv2/__otp_sms_fallback_notice.html" . }}
+        </form>
+      {{ end }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+
+{{ define "authflowv2/__settings_mfa_sms_fallback.html" }}
+  {{ if eq $.Channel "whatsapp" }}
+    {{ range $.Channels }}
+      {{ if eq . "sms" }}
+        <form
+          class="otp-sms-fallback-slot"
+          action="/settings/mfa/create_oob_otp_sms"
+          method="post"
+          novalidate
+          data-controller="turbo-form"
+          data-action="submit->turbo-form#submitForm"
+        >
+          <input type="hidden" name="x_channel" value="sms">
+          <input type="hidden" name="x_target" value="{{ $.Target }}">
+          {{ template "authflowv2/__otp_sms_fallback_notice.html" $ }}
+        </form>
+      {{ end }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+
+{{ define "authflowv2/__settings_identity_verify_phone_sms_fallback.html" }}
+  {{ if eq $.Channel "whatsapp" }}
+    {{ range $.Channels }}
+      {{ if eq . "sms" }}
+        {{ $actionUrl := "/settings/identity/add_phone?q_login_id_key=phone" }}
+        {{ if $.IdentityID }}
+          {{ $actionUrl = "/settings/identity/change_phone?q_login_id_key=phone" }}
+        {{ end }}
+        <form
+          class="otp-sms-fallback-slot"
+          action="{{ $actionUrl }}"
+          method="post"
+          novalidate
+          data-restore-form="false"
+          data-controller="turbo-form"
+          data-action="submit->turbo-form#submitForm"
+        >
+          <input type="hidden" name="x_login_id" value="{{ $.LoginID }}">
+          <input type="hidden" name="x_identity_id" value="{{ $.IdentityID }}">
+          <input type="hidden" name="x_channel" value="sms">
+          {{ template "authflowv2/__otp_sms_fallback_notice.html" $ }}
+        </form>
+      {{ end }}
+    {{ end }}
+  {{ end }}
 {{ end }}
