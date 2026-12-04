@@ -132,20 +132,7 @@ func (s *Service) createNewFlowWithSession(ctx context.Context, publicFlow Publi
 
 	var cookies []*http.Cookie
 	if isEOF {
-		err = s.Database.WithTx(ctx, func(ctx context.Context) error {
-			cookies, err = s.finishFlow(ctx, flow)
-			return err
-		})
-		if err != nil {
-			return
-		}
-
-		err = s.Store.DeleteSession(ctx, session)
-		if err != nil {
-			return
-		}
-
-		err = s.Store.DeleteFlow(ctx, flow)
+		cookies, err = s.finish(ctx, session, flow)
 		if err != nil {
 			return
 		}
@@ -367,20 +354,7 @@ func (s *Service) FeedInput(ctx context.Context, stateToken string, rawMessage j
 
 	var cookies []*http.Cookie
 	if isEOF {
-		err = s.Database.WithTx(ctx, func(ctx context.Context) error {
-			cookies, err = s.finishFlow(ctx, flow)
-			return err
-		})
-		if err != nil {
-			return
-		}
-
-		err = s.Store.DeleteSession(ctx, session)
-		if err != nil {
-			return
-		}
-
-		err = s.Store.DeleteFlow(ctx, flow)
+		cookies, err = s.finish(ctx, session, flow)
 		if err != nil {
 			return
 		}
@@ -425,20 +399,7 @@ func (s *Service) FeedSyntheticInput(ctx context.Context, stateToken string, syn
 
 	var cookies []*http.Cookie
 	if isEOF {
-		err = s.Database.WithTx(ctx, func(ctx context.Context) error {
-			cookies, err = s.finishFlow(ctx, flow)
-			return err
-		})
-		if err != nil {
-			return
-		}
-
-		err = s.Store.DeleteSession(ctx, session)
-		if err != nil {
-			return
-		}
-
-		err = s.Store.DeleteFlow(ctx, flow)
+		cookies, err = s.finish(ctx, session, flow)
 		if err != nil {
 			return
 		}
@@ -617,6 +578,29 @@ func (s *Service) feedSyntheticInput(ctx context.Context, session *Session, stat
 	if isEOF {
 		err = ErrEOF
 	}
+	return
+}
+
+// finish finishes flow, and deletes it and its session.
+func (s *Service) finish(ctx context.Context, session *Session, flow *Flow) (cookies []*http.Cookie, err error) {
+	err = s.Database.WithTx(ctx, func(ctx context.Context) error {
+		cookies, err = s.finishFlow(ctx, flow)
+		return err
+	})
+	if err != nil {
+		return
+	}
+
+	err = s.Store.DeleteSession(ctx, session)
+	if err != nil {
+		return
+	}
+
+	err = s.Store.DeleteFlow(ctx, flow)
+	if err != nil {
+		return
+	}
+
 	return
 }
 
