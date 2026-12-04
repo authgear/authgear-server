@@ -5,6 +5,8 @@ import (
 
 	"github.com/iawaknahc/jsonschema/pkg/jsonpointer"
 
+	"github.com/authgear/authgear-server/pkg/api"
+	"github.com/authgear/authgear-server/pkg/api/apierrors"
 	authflow "github.com/authgear/authgear-server/pkg/lib/authenticationflow"
 	"github.com/authgear/authgear-server/pkg/lib/authn/identity"
 )
@@ -92,6 +94,22 @@ func (n *NodeOAuth) reactTo(ctx context.Context, deps *authflow.Dependencies, fl
 	// Else login
 
 	exactMatch, err := findExactOneIdentityInfo(ctx, deps, spec)
+	// Only a login flow at the root that is not linking yet links: never a login nested in signup account linking,
+	// and never again in a login that cannot log in with the selected identity, which would otherwise loop.
+	loginFlow, isLoginFlow := flows.Root.Intent.(*IntentLoginFlow)
+	if apierrors.IsKind(err, api.UserNotFound) && isLoginFlow && loginFlow.AccountLinkingIdentitySpec == nil {
+		conflicts, linkErr := linkByIncomingOAuthSpec(ctx, deps, flows, "", NewCreateOAuthIdentityRequest(spec).OAuth, n.JSONPointer, n)
+		if linkErr != nil {
+			return nil, linkErr
+		}
+		if isLoginAndLinkConflicts(conflicts) {
+			return authflow.NewSubFlow(&IntentAccountLinking{
+				JSONPointer:          n.JSONPointer,
+				Conflicts:            conflicts,
+				IncomingIdentitySpec: spec,
+			}), nil
+		}
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -48,6 +48,8 @@ Login with a phone number instead.
 Forgot password?
 ```
 
+The IdP buttons start a `signup_login` flow, so an unknown IdP user signs up. When public signup is disabled, every option on the login page uses the `login` flow instead, including the IdP buttons and LDAP. An unknown IdP user is then linked to an existing user, as described in [Account Linking in Login Flow](./account-linking.md#account-linking-in-login-flow), or told that the account cannot be found. When public signup is disabled, a message that an account cannot be found does not offer to sign up.
+
 After the user is identified, the UI takes the first option of the `authenticate` step by default. If the user has a passkey, the UI takes the `primary_passkey` option instead and prompts for the passkey. The same applies to the `authenticate` step of reauthentication. The other options are still shown as alternatives. This is a UI choice only: the Authentication Flow API returns the options in the same order as before.
 
 ## The enter password page

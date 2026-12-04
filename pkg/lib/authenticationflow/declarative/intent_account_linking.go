@@ -101,6 +101,11 @@ func (i *IntentAccountLinking) ReactTo(ctx context.Context, deps *authflow.Depen
 		panic(fmt.Errorf("expected milestone MilestoneUseAccountLinkingIdentification not found"))
 	}
 
+	// A login flow has no user until the login completes, so it is rebuilt into a login of the selected user instead.
+	if loginFlow, ok := flows.Root.Intent.(*IntentLoginFlow); ok {
+		return i.rewriteLoginFlowIntoConflictedUser(flows, loginFlow, milestone)
+	}
+
 	flowUserID, err := getUserID(flows)
 	selectedConflict := milestone.MilestoneUseAccountLinkingIdentification()
 	conflictedIdentity := selectedConflict.Identity
@@ -196,6 +201,34 @@ func (i *IntentAccountLinking) rewriteFlowIntoUserIDOfConflictedIdentity(
 		Intent:         flows.Root.Intent,
 		Nodes:          flows.Root.Nodes,
 		SyntheticInput: i.createSyntheticInputOAuthConflict(milestone, i.IncomingIdentitySpec, conflictedIdentity),
+	}
+}
+
+// rewriteLoginFlowIntoConflictedUser restarts the login flow as a login of the user of the selected identity.
+// The incoming identity is added to that user when the login completes.
+func (i *IntentAccountLinking) rewriteLoginFlowIntoConflictedUser(
+	flows authflow.Flows,
+	loginFlow *IntentLoginFlow,
+	milestone MilestoneUseAccountLinkingIdentification) (authflow.ReactToResult, error) {
+	selectedConflict := milestone.MilestoneUseAccountLinkingIdentification()
+
+	flowReference := loginFlow.FlowReference
+	if selectedConflict.LoginFlow != "" {
+		flowReference = authflow.FlowReference{
+			Type: authflow.FlowTypeLogin,
+			Name: selectedConflict.LoginFlow,
+		}
+	}
+
+	return nil, &authflow.ErrorRewriteFlow{
+		Intent: &IntentLoginFlow{
+			FlowReference:              flowReference,
+			TargetUserID:               selectedConflict.Identity.UserID,
+			AccountLinkingIdentitySpec: i.IncomingIdentitySpec,
+		},
+		// Keep NodePreInitialize so that authentication.pre_initialize is not dispatched again.
+		Nodes:          flows.Root.Nodes[:1],
+		SyntheticInput: i.createSyntheticInputOAuthConflict(milestone, i.IncomingIdentitySpec, selectedConflict.Identity),
 	}
 }
 

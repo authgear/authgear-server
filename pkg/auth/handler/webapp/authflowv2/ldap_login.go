@@ -8,7 +8,7 @@ import (
 	handlerwebapp "github.com/authgear/authgear-server/pkg/auth/handler/webapp"
 	"github.com/authgear/authgear-server/pkg/auth/handler/webapp/viewmodels"
 	"github.com/authgear/authgear-server/pkg/auth/webapp"
-	authflow "github.com/authgear/authgear-server/pkg/lib/authenticationflow"
+	"github.com/authgear/authgear-server/pkg/lib/config"
 
 	"github.com/authgear/authgear-server/pkg/util/httproute"
 	"github.com/authgear/authgear-server/pkg/util/template"
@@ -42,9 +42,10 @@ type AuthflowLDAPLoginViewModel struct {
 }
 
 type AuthflowV2LDAPLoginHandler struct {
-	Controller    *handlerwebapp.AuthflowController
-	BaseViewModel *viewmodels.BaseViewModeler
-	Renderer      handlerwebapp.Renderer
+	Controller           *handlerwebapp.AuthflowController
+	BaseViewModel        *viewmodels.BaseViewModeler
+	Renderer             handlerwebapp.Renderer
+	AuthenticationConfig *config.AuthenticationConfig
 }
 
 // nolint: gocognit
@@ -96,7 +97,7 @@ func (h *AuthflowV2LDAPLoginHandler) ServeHTTP(w http.ResponseWriter, r *http.Re
 			"password":       plainPassword,
 		}
 
-		result, err := h.Controller.ReplaceScreen(ctx, r, s, authflow.FlowTypeSignupLogin, input)
+		result, err := h.Controller.ReplaceScreen(ctx, r, s, idpLoginFlowType(h.AuthenticationConfig), input)
 
 		if err != nil {
 			return err

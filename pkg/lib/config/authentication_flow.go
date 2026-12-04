@@ -427,8 +427,21 @@ var _ = Schema.Add("AuthenticationFlowLoginFlowIdentify", `
 		"steps": {
 			"type": "array",
 			"items": { "$ref": "#/$defs/AuthenticationFlowLoginFlowStep" }
+		},
+		"account_linking": { "$ref": "#/$defs/AuthenticationFlowLoginFlowAccountLinking" }
+	},
+	"allOf": [
+		{
+			"if": {
+				"properties": {
+					"identification": { "not": { "const": "oauth" } }
+				}
+			},
+			"then": {
+				"not": { "required": ["account_linking"] }
+			}
 		}
-	}
+	]
 }
 `)
 
@@ -784,6 +797,20 @@ var _ = Schema.Add("AuthenticationFlowAccountLinking", `
 		"login_id": {
 			"type": "array",
 			"items": { "$ref": "#/$defs/AuthenticationFlowAccountLinkingLoginIDItem" }
+		}
+	}
+}
+`)
+
+// Only OAuth identities are linked in a login flow.
+var _ = Schema.Add("AuthenticationFlowLoginFlowAccountLinking", `
+{
+	"type": "object",
+	"additionalProperties": false,
+	"properties": {
+		"oauth": {
+			"type": "array",
+			"items": { "$ref": "#/$defs/AuthenticationFlowAccountLinkingOAuthItem" }
 		}
 	}
 }
@@ -1175,12 +1202,17 @@ type AuthenticationFlowLoginFlowOneOf struct {
 
 	// Steps are common.
 	Steps []*AuthenticationFlowLoginFlowStep `json:"steps,omitempty"`
+
+	// AccountLinking is specific to identify.
+	// It is nullable because the schema allows it only on an oauth branch.
+	AccountLinking *AuthenticationFlowAccountLinking `json:"account_linking,omitempty" nullable:"true"`
 }
 
 var (
-	_ AuthenticationFlowObjectFlowBranch                  = &AuthenticationFlowLoginFlowOneOf{}
-	_ AuthenticationFlowObjectBotProtectionConfigProvider = &AuthenticationFlowLoginFlowOneOf{}
-	_ AuthenticationFlowObjectSignupFlowOrLoginFlowOneOf  = &AuthenticationFlowLoginFlowOneOf{}
+	_ AuthenticationFlowObjectFlowBranch                   = &AuthenticationFlowLoginFlowOneOf{}
+	_ AuthenticationFlowObjectBotProtectionConfigProvider  = &AuthenticationFlowLoginFlowOneOf{}
+	_ AuthenticationFlowObjectSignupFlowOrLoginFlowOneOf   = &AuthenticationFlowLoginFlowOneOf{}
+	_ AuthenticationFlowObjectAccountLinkingConfigProvider = &AuthenticationFlowLoginFlowOneOf{}
 )
 
 func (f *AuthenticationFlowLoginFlowOneOf) IsFlowObject() {}
@@ -1202,6 +1234,10 @@ func (f *AuthenticationFlowLoginFlowOneOf) GetBranchInfo() AuthenticationFlowObj
 
 func (f *AuthenticationFlowLoginFlowOneOf) GetBotProtectionConfig() *AuthenticationFlowBotProtection {
 	return f.BotProtection
+}
+
+func (f *AuthenticationFlowLoginFlowOneOf) GetAccountLinkingConfig() *AuthenticationFlowAccountLinking {
+	return f.AccountLinking
 }
 
 func (f *AuthenticationFlowLoginFlowOneOf) GetAuthentication() model.AuthenticationFlowAuthentication {

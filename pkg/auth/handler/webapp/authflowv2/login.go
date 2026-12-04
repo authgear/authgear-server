@@ -251,7 +251,7 @@ func (h *AuthflowV2LoginHandler) makeOauthPostAction(w http.ResponseWriter, r *h
 				return nil, err
 			}
 
-			return h.Controller.ReplaceScreen(ctx, r, s, authflow.FlowTypeSignupLogin, input)
+			return h.Controller.ReplaceScreen(ctx, r, s, idpLoginFlowType(h.AuthenticationConfig), input)
 		})
 		if err != nil {
 			return err
@@ -260,4 +260,13 @@ func (h *AuthflowV2LoginHandler) makeOauthPostAction(w http.ResponseWriter, r *h
 		result.WriteResponse(w, r)
 		return nil
 	}
+}
+
+// idpLoginFlowType is the flow that an IdP or LDAP login starts.
+// When public signup is disabled, signup_login could only reject an unknown user, so the login flow is used instead.
+func idpLoginFlowType(cfg *config.AuthenticationConfig) authflow.FlowType {
+	if cfg.PublicSignupDisabled {
+		return authflow.FlowTypeLogin
+	}
+	return authflow.FlowTypeSignupLogin
 }
