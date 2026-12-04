@@ -313,3 +313,55 @@ func (mr *MockOAuthSessionStoreMockRecorder) Save(ctx, entry interface{}) *gomoc
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Save", reflect.TypeOf((*MockOAuthSessionStore)(nil).Save), ctx, entry)
 }
+
+// MockOAuthCodeIssuer is a mock of OAuthCodeIssuer interface.
+type MockOAuthCodeIssuer struct {
+	ctrl     *gomock.Controller
+	recorder *MockOAuthCodeIssuerMockRecorder
+}
+
+// MockOAuthCodeIssuerMockRecorder is the mock recorder for MockOAuthCodeIssuer.
+type MockOAuthCodeIssuerMockRecorder struct {
+	mock *MockOAuthCodeIssuer
+}
+
+// NewMockOAuthCodeIssuer creates a new mock instance.
+func NewMockOAuthCodeIssuer(ctrl *gomock.Controller) *MockOAuthCodeIssuer {
+	mock := &MockOAuthCodeIssuer{ctrl: ctrl}
+	mock.recorder = &MockOAuthCodeIssuerMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockOAuthCodeIssuer) EXPECT() *MockOAuthCodeIssuerMockRecorder {
+	return m.recorder
+}
+
+// DeleteConsumedState mocks base method.
+func (m *MockOAuthCodeIssuer) DeleteConsumedState(ctx context.Context, oauthSessionID string, authInfoEntry *authenticationinfo.Entry) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteConsumedState", ctx, oauthSessionID, authInfoEntry)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteConsumedState indicates an expected call of DeleteConsumedState.
+func (mr *MockOAuthCodeIssuerMockRecorder) DeleteConsumedState(ctx, oauthSessionID, authInfoEntry interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteConsumedState", reflect.TypeOf((*MockOAuthCodeIssuer)(nil).DeleteConsumedState), ctx, oauthSessionID, authInfoEntry)
+}
+
+// IssueCodeForAuthenticationFlow mocks base method.
+func (m *MockOAuthCodeIssuer) IssueCodeForAuthenticationFlow(ctx context.Context, oauthSessionID string, authInfoEntry *authenticationinfo.Entry) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "IssueCodeForAuthenticationFlow", ctx, oauthSessionID, authInfoEntry)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// IssueCodeForAuthenticationFlow indicates an expected call of IssueCodeForAuthenticationFlow.
+func (mr *MockOAuthCodeIssuerMockRecorder) IssueCodeForAuthenticationFlow(ctx, oauthSessionID, authInfoEntry interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "IssueCodeForAuthenticationFlow", reflect.TypeOf((*MockOAuthCodeIssuer)(nil).IssueCodeForAuthenticationFlow), ctx, oauthSessionID, authInfoEntry)
+}

@@ -13589,18 +13589,13 @@ func newWebAppAuthflowV2VerifyBotProtectionHandler(p *deps.RequestProvider) http
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -13628,6 +13623,47 @@ func newWebAppAuthflowV2VerifyBotProtectionHandler(p *deps.RequestProvider) http
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -14810,18 +14846,13 @@ func newWebAppAuthflowV2SelectAccountHandler(p *deps.RequestProvider) http.Handl
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -14849,6 +14880,47 @@ func newWebAppAuthflowV2SelectAccountHandler(p *deps.RequestProvider) http.Handl
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -16038,18 +16110,13 @@ func newWebAppAuthflowV2SSOCallbackHandler(p *deps.RequestProvider) http.Handler
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -16077,6 +16144,47 @@ func newWebAppAuthflowV2SSOCallbackHandler(p *deps.RequestProvider) http.Handler
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -47078,18 +47186,13 @@ func newWebAppAuthflowV2ErrorHandler(p *deps.RequestProvider) http.Handler {
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -47117,6 +47220,47 @@ func newWebAppAuthflowV2ErrorHandler(p *deps.RequestProvider) http.Handler {
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -48299,18 +48443,13 @@ func newWebAppCSRFErrorInstructionHandler(p *deps.RequestProvider) http.Handler 
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -48338,6 +48477,47 @@ func newWebAppCSRFErrorInstructionHandler(p *deps.RequestProvider) http.Handler 
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -59870,14 +60050,13 @@ func newAPIAuthenticationFlowV1CreateHandler(p *deps.RequestProvider) http.Handl
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
+	}
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -59905,6 +60084,43 @@ func newAPIAuthenticationFlowV1CreateHandler(p *deps.RequestProvider) http.Handl
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
 	}
 	parStoreRedis := &par.StoreRedis{
 		Redis: handle,
@@ -61018,6 +61234,68 @@ func newAPIAuthenticationFlowV1InputHandler(p *deps.RequestProvider) http.Handle
 		Redis: handle,
 		AppID: appID,
 	}
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
+	}
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
+	}
+	promptResolver := &oauth.PromptResolver{
+		Clock: clockClock,
+	}
+	oauthOfflineGrantService := &oauth.OfflineGrantService{
+		RemoteIP:        remoteIP,
+		UserAgentString: userAgentString,
+		OAuthConfig:     oAuthConfig,
+		Clock:           clockClock,
+		IDPSessions:     idpsessionProvider,
+		ClientResolver:  oauthclientResolver,
+		MeterService:    meterService,
+		OfflineGrants:   redisStore,
+	}
+	idTokenHintResolver := &oidc.IDTokenHintResolver{
+		Issuer:              idTokenIssuer,
+		Sessions:            idpsessionProvider,
+		OfflineGrantService: oauthOfflineGrantService,
+	}
+	uiInfoResolver := &oidc.UIInfoResolver{
+		Config:              oAuthConfig,
+		EndpointsProvider:   endpointsEndpoints,
+		PromptResolver:      promptResolver,
+		IDTokenHintResolver: idTokenHintResolver,
+		Clock:               clockClock,
+		Cookies:             cookieManager,
+		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
 	authenticationflowService := &authenticationflow.Service{
 		Deps:                dependencies,
 		Store:               authenticationflowStoreImpl,
@@ -61026,6 +61304,7 @@ func newAPIAuthenticationFlowV1InputHandler(p *deps.RequestProvider) http.Handle
 		UIInfoResolver:      uiService,
 		OAuthClientResolver: oauthclientResolver,
 		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
 	}
 	authenticationFlowV1InputHandler := &api.AuthenticationFlowV1InputHandler{
 		RedisHandle: handle,
@@ -62131,6 +62410,68 @@ func newAPIAuthenticationFlowV1GetHandler(p *deps.RequestProvider) http.Handler 
 		Redis: handle,
 		AppID: appID,
 	}
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
+	}
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
+	}
+	promptResolver := &oauth.PromptResolver{
+		Clock: clockClock,
+	}
+	oauthOfflineGrantService := &oauth.OfflineGrantService{
+		RemoteIP:        remoteIP,
+		UserAgentString: userAgentString,
+		OAuthConfig:     oAuthConfig,
+		Clock:           clockClock,
+		IDPSessions:     idpsessionProvider,
+		ClientResolver:  oauthclientResolver,
+		MeterService:    meterService,
+		OfflineGrants:   redisStore,
+	}
+	idTokenHintResolver := &oidc.IDTokenHintResolver{
+		Issuer:              idTokenIssuer,
+		Sessions:            idpsessionProvider,
+		OfflineGrantService: oauthOfflineGrantService,
+	}
+	uiInfoResolver := &oidc.UIInfoResolver{
+		Config:              oAuthConfig,
+		EndpointsProvider:   endpointsEndpoints,
+		PromptResolver:      promptResolver,
+		IDTokenHintResolver: idTokenHintResolver,
+		Clock:               clockClock,
+		Cookies:             cookieManager,
+		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
 	authenticationflowService := &authenticationflow.Service{
 		Deps:                dependencies,
 		Store:               authenticationflowStoreImpl,
@@ -62139,6 +62480,7 @@ func newAPIAuthenticationFlowV1GetHandler(p *deps.RequestProvider) http.Handler 
 		UIInfoResolver:      uiService,
 		OAuthClientResolver: oauthclientResolver,
 		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
 	}
 	authenticationFlowV1GetHandler := &api.AuthenticationFlowV1GetHandler{
 		RedisHandle: handle,
@@ -65171,18 +65513,13 @@ func newWebAppAuthflowV2LoginHandler(p *deps.RequestProvider) http.Handler {
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -65210,6 +65547,47 @@ func newWebAppAuthflowV2LoginHandler(p *deps.RequestProvider) http.Handler {
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -66416,18 +66794,13 @@ func newWebAppAuthflowV2SignupHandler(p *deps.RequestProvider) http.Handler {
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -66455,6 +66828,47 @@ func newWebAppAuthflowV2SignupHandler(p *deps.RequestProvider) http.Handler {
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -67654,18 +68068,13 @@ func newWebAppAuthflowV2PromoteHandler(p *deps.RequestProvider) http.Handler {
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -67693,6 +68102,47 @@ func newWebAppAuthflowV2PromoteHandler(p *deps.RequestProvider) http.Handler {
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -68882,18 +69332,13 @@ func newWebAppAuthflowV2EnterPasswordHandler(p *deps.RequestProvider) http.Handl
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -68921,6 +69366,47 @@ func newWebAppAuthflowV2EnterPasswordHandler(p *deps.RequestProvider) http.Handl
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -70107,18 +70593,13 @@ func newWebAppAuthflowV2EnterOOBOTPHandler(p *deps.RequestProvider) http.Handler
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -70146,6 +70627,47 @@ func newWebAppAuthflowV2EnterOOBOTPHandler(p *deps.RequestProvider) http.Handler
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -71336,18 +71858,13 @@ func newWebAppAuthflowV2CreatePasswordHandler(p *deps.RequestProvider) http.Hand
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -71375,6 +71892,47 @@ func newWebAppAuthflowV2CreatePasswordHandler(p *deps.RequestProvider) http.Hand
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -72563,18 +73121,13 @@ func newWebAppAuthflowV2EnterTOTPHandler(p *deps.RequestProvider) http.Handler {
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -72602,6 +73155,47 @@ func newWebAppAuthflowV2EnterTOTPHandler(p *deps.RequestProvider) http.Handler {
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -73788,18 +74382,13 @@ func newWebAppAuthflowV2SetupTOTPHandler(p *deps.RequestProvider) http.Handler {
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -73827,6 +74416,47 @@ func newWebAppAuthflowV2SetupTOTPHandler(p *deps.RequestProvider) http.Handler {
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -75009,18 +75639,13 @@ func newWebAppAuthflowV2ViewRecoveryCodeHandler(p *deps.RequestProvider) http.Ha
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -75048,6 +75673,47 @@ func newWebAppAuthflowV2ViewRecoveryCodeHandler(p *deps.RequestProvider) http.Ha
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -76230,18 +76896,13 @@ func newWebAppAuthflowV2FillFormHandler(p *deps.RequestProvider) http.Handler {
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -76269,6 +76930,47 @@ func newWebAppAuthflowV2FillFormHandler(p *deps.RequestProvider) http.Handler {
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -77451,18 +78153,13 @@ func newWebAppAuthflowV2OOBOTPLinkHandler(p *deps.RequestProvider) http.Handler 
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -77490,6 +78187,47 @@ func newWebAppAuthflowV2OOBOTPLinkHandler(p *deps.RequestProvider) http.Handler 
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -78677,18 +79415,13 @@ func newWebAppAuthflowV2ChangePasswordHandler(p *deps.RequestProvider) http.Hand
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -78716,6 +79449,47 @@ func newWebAppAuthflowV2ChangePasswordHandler(p *deps.RequestProvider) http.Hand
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -79904,18 +80678,13 @@ func newWebAppAuthflowV2ChangePasswordSuccessHandler(p *deps.RequestProvider) ht
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -79943,6 +80712,47 @@ func newWebAppAuthflowV2ChangePasswordSuccessHandler(p *deps.RequestProvider) ht
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -81125,18 +81935,13 @@ func newWebAppAuthflowV2UsePasskeyHandler(p *deps.RequestProvider) http.Handler 
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -81164,6 +81969,47 @@ func newWebAppAuthflowV2UsePasskeyHandler(p *deps.RequestProvider) http.Handler 
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -82350,18 +83196,13 @@ func newWebAppAuthflowV2PromptCreatePasskeyHandler(p *deps.RequestProvider) http
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -82389,6 +83230,47 @@ func newWebAppAuthflowV2PromptCreatePasskeyHandler(p *deps.RequestProvider) http
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -83571,18 +84453,13 @@ func newWebAppAuthflowV2EnterRecoveryCodeHandler(p *deps.RequestProvider) http.H
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -83610,6 +84487,47 @@ func newWebAppAuthflowV2EnterRecoveryCodeHandler(p *deps.RequestProvider) http.H
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -84792,18 +85710,13 @@ func newWebAppAuthflowV2SetupOOBOTPHandler(p *deps.RequestProvider) http.Handler
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -84831,6 +85744,47 @@ func newWebAppAuthflowV2SetupOOBOTPHandler(p *deps.RequestProvider) http.Handler
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -86013,18 +86967,13 @@ func newWebAppAuthflowV2TerminateOtherSessionsHandler(p *deps.RequestProvider) h
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -86052,6 +87001,47 @@ func newWebAppAuthflowV2TerminateOtherSessionsHandler(p *deps.RequestProvider) h
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -87234,18 +88224,13 @@ func newWebAppAuthflowV2ForgotPasswordHandler(p *deps.RequestProvider) http.Hand
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -87273,6 +88258,47 @@ func newWebAppAuthflowV2ForgotPasswordHandler(p *deps.RequestProvider) http.Hand
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -88462,18 +89488,13 @@ func newWebAppAuthflowV2ForgotPasswordOTPHandler(p *deps.RequestProvider) http.H
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -88501,6 +89522,47 @@ func newWebAppAuthflowV2ForgotPasswordOTPHandler(p *deps.RequestProvider) http.H
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -89685,18 +90747,13 @@ func newWebAppAuthflowV2ForgotPasswordLinkSentHandler(p *deps.RequestProvider) h
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -89724,6 +90781,47 @@ func newWebAppAuthflowV2ForgotPasswordLinkSentHandler(p *deps.RequestProvider) h
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -90907,18 +92005,13 @@ func newWebAppAuthflowV2ReauthHandler(p *deps.RequestProvider) http.Handler {
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -90946,6 +92039,47 @@ func newWebAppAuthflowV2ReauthHandler(p *deps.RequestProvider) http.Handler {
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -92270,18 +93404,13 @@ func newWebAppAuthflowV2ResetPasswordHandler(p *deps.RequestProvider) http.Handl
 		Redis: appredisHandle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            handle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: resolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: appredisHandle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -92309,6 +93438,47 @@ func newWebAppAuthflowV2ResetPasswordHandler(p *deps.RequestProvider) http.Handl
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      resolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  handle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            resolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            handle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: resolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: appredisHandle,
+		AppID: appID,
 	}
 	authflowController := &webapp.AuthflowController{
 		TesterEndpointsProvider: endpointsEndpoints,
@@ -93442,18 +94612,13 @@ func newWebAppAuthflowV2ResetPasswordSuccessHandler(p *deps.RequestProvider) htt
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -93481,6 +94646,47 @@ func newWebAppAuthflowV2ResetPasswordSuccessHandler(p *deps.RequestProvider) htt
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -95223,18 +96429,13 @@ func newWebAppAuthflowV2OAuthProviderDemoCredentialHandler(p *deps.RequestProvid
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -95262,6 +96463,47 @@ func newWebAppAuthflowV2OAuthProviderDemoCredentialHandler(p *deps.RequestProvid
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -96444,18 +97686,13 @@ func newWebAppAuthflowV2FinishFlowHandler(p *deps.RequestProvider) http.Handler 
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -96483,6 +97720,47 @@ func newWebAppAuthflowV2FinishFlowHandler(p *deps.RequestProvider) http.Handler 
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -97665,18 +98943,13 @@ func newWebAppAuthflowV2AccountLinkingHandler(p *deps.RequestProvider) http.Hand
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -97704,6 +98977,47 @@ func newWebAppAuthflowV2AccountLinkingHandler(p *deps.RequestProvider) http.Hand
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -99026,18 +100340,13 @@ func newWebAppAuthflowV2WechatHandler(p *deps.RequestProvider) http.Handler {
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -99065,6 +100374,47 @@ func newWebAppAuthflowV2WechatHandler(p *deps.RequestProvider) http.Handler {
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,
@@ -100249,18 +101599,13 @@ func newWebAppAuthflowV2LDAPLoginHandler(p *deps.RequestProvider) http.Handler {
 		Redis: handle,
 		AppID: appID,
 	}
-	authenticationflowService := &authenticationflow.Service{
-		Deps:                dependencies,
-		Store:               authenticationflowStoreImpl,
-		Database:            appdbHandle,
-		UIConfig:            uiConfig,
-		UIInfoResolver:      uiService,
-		OAuthClientResolver: oauthclientResolver,
-		OAuthSessionStore:   oauthsessionStoreRedis,
+	resourcescopeStore := &resourcescope.Store{
+		SQLBuilder:  sqlBuilderApp,
+		SQLExecutor: sqlExecutor,
+		Clock:       clockClock,
 	}
-	samlsessionStoreRedis := &samlsession.StoreRedis{
-		Redis: handle,
-		AppID: appID,
+	accessPolicyService := &resourcescope.AccessPolicyService{
+		Store: resourcescopeStore,
 	}
 	promptResolver := &oauth.PromptResolver{
 		Clock: clockClock,
@@ -100288,6 +101633,47 @@ func newWebAppAuthflowV2LDAPLoginHandler(p *deps.RequestProvider) http.Handler {
 		Clock:               clockClock,
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
+	}
+	authorizationService := &oauth.AuthorizationService{
+		AppID:               appID,
+		Store:               authorizationStore,
+		Clock:               clockClock,
+		OAuthSessionManager: sessionManager,
+		OfflineGrantService: oauthOfflineGrantService,
+		OfflineGrantStore:   redisStore,
+		Resources:           resourcescopeStore,
+	}
+	tokenGenerator := _wireTokenGeneratorValue
+	codeGrantService := &handler.CodeGrantService{
+		AppID:         appID,
+		CodeGenerator: tokenGenerator,
+		Clock:         clockClock,
+		CodeGrants:    redisStore,
+	}
+	authenticationFlowCodeService := &handler.AuthenticationFlowCodeService{
+		Database:                  appdbHandle,
+		IDTokenIssuer:             idTokenIssuer,
+		ResourceScopeService:      accessPolicyService,
+		ClientResolver:            oauthclientResolver,
+		UIInfoResolver:            uiInfoResolver,
+		OAuthSessionService:       oauthsessionStoreRedis,
+		AuthenticationInfoService: authenticationinfoStoreRedis,
+		Authorizations:            authorizationService,
+		CodeGrantService:          codeGrantService,
+	}
+	authenticationflowService := &authenticationflow.Service{
+		Deps:                dependencies,
+		Store:               authenticationflowStoreImpl,
+		Database:            appdbHandle,
+		UIConfig:            uiConfig,
+		UIInfoResolver:      uiService,
+		OAuthClientResolver: oauthclientResolver,
+		OAuthSessionStore:   oauthsessionStoreRedis,
+		OAuthCodeIssuer:     authenticationFlowCodeService,
+	}
+	samlsessionStoreRedis := &samlsession.StoreRedis{
+		Redis: handle,
+		AppID: appID,
 	}
 	webappoauthStore := &webappoauth.Store{
 		Redis: globalredisHandle,

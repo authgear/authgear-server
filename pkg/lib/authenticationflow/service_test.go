@@ -12,6 +12,7 @@ import (
 	"github.com/iawaknahc/jsonschema/pkg/jsonpointer"
 	. "github.com/smartystreets/goconvey/convey"
 
+	"github.com/authgear/authgear-server/pkg/lib/authn/authenticationinfo"
 	"github.com/authgear/authgear-server/pkg/lib/config"
 	"github.com/authgear/authgear-server/pkg/lib/infra/db"
 	"github.com/authgear/authgear-server/pkg/lib/uiparam"
@@ -19,6 +20,7 @@ import (
 )
 
 func init() {
+	RegisterIntent(&intentWithAuthenticationInfo{})
 	RegisterIntent(&intentServiceContext{})
 	RegisterIntent(&intentNilInput{})
 	RegisterNode(&nodeServiceContext{})
@@ -191,6 +193,109 @@ func TestService(t *testing.T) {
 			})
 		})
 	})
+}
+
+func TestServiceFinish(t *testing.T) {
+	Convey("Service.finish", t, func() {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+
+		ctx := context.Background()
+		store := NewMockStore(ctrl)
+		issuer := NewMockOAuthCodeIssuer(ctrl)
+		service := &Service{
+			Deps:            &Dependencies{},
+			Store:           store,
+			Database:        &db.MockHandle{},
+			OAuthCodeIssuer: issuer,
+		}
+
+		entry := &authenticationinfo.Entry{ID: "auth-info-id"}
+		newFlow := func() *Flow {
+			return &Flow{FlowID: "flow-id", Intent: &intentWithAuthenticationInfo{Entry: entry}}
+		}
+		newFlowAction := func() *FlowAction {
+			return &FlowAction{Type: FlowActionTypeFinished, Data: &DataFinishRedirectURI{FinishRedirectURI: "https://example.com"}}
+		}
+
+		Convey("with FinishWithOAuthCode", func() {
+			session := &Session{FlowID: "flow-id", OAuthSessionID: "oauth-session-id", FinishWithOAuthCode: true}
+			flow := newFlow()
+			flowAction := newFlowAction()
+
+			Convey("replaces the finish data with the code", func() {
+				gomock.InOrder(
+					issuer.EXPECT().IssueCodeForAuthenticationFlow(gomock.Any(), "oauth-session-id", entry).Return("the-code", nil),
+					issuer.EXPECT().DeleteConsumedState(gomock.Any(), "oauth-session-id", entry).Return(nil),
+					store.EXPECT().DeleteSession(gomock.Any(), session).Return(nil),
+					store.EXPECT().DeleteFlow(gomock.Any(), flow).Return(nil),
+				)
+
+				_, err := service.finish(ctx, session, flow, flowAction)
+				So(err, ShouldBeNil)
+				So(flowAction.Data, ShouldResemble, &DataFinishCode{Code: "the-code"})
+			})
+
+			Convey("a failed cleanup does not fail the flow", func() {
+				gomock.InOrder(
+					issuer.EXPECT().IssueCodeForAuthenticationFlow(gomock.Any(), gomock.Any(), gomock.Any()).Return("the-code", nil),
+					issuer.EXPECT().DeleteConsumedState(gomock.Any(), gomock.Any(), gomock.Any()).Return(errors.New("redis down")),
+					store.EXPECT().DeleteSession(gomock.Any(), session).Return(nil),
+					store.EXPECT().DeleteFlow(gomock.Any(), flow).Return(nil),
+				)
+
+				_, err := service.finish(ctx, session, flow, flowAction)
+				So(err, ShouldBeNil)
+				So(flowAction.Data, ShouldResemble, &DataFinishCode{Code: "the-code"})
+			})
+
+			Convey("keeps the flow and its state when the issuer fails", func() {
+				issuer.EXPECT().IssueCodeForAuthenticationFlow(gomock.Any(), gomock.Any(), gomock.Any()).Return("", errors.New("failed"))
+
+				_, err := service.finish(ctx, session, flow, flowAction)
+				So(err, ShouldBeError, "failed")
+				So(flowAction.Data, ShouldResemble, &DataFinishRedirectURI{FinishRedirectURI: "https://example.com"})
+			})
+
+			Convey("fails without authentication info", func() {
+				flow.Intent = &intentWithAuthenticationInfo{}
+
+				_, err := service.finish(ctx, session, flow, flowAction)
+				So(err, ShouldEqual, ErrNoAuthenticationInfo)
+			})
+		})
+
+		Convey("without FinishWithOAuthCode", func() {
+			session := &Session{FlowID: "flow-id"}
+			flow := newFlow()
+			flowAction := newFlowAction()
+
+			gomock.InOrder(
+				store.EXPECT().DeleteSession(gomock.Any(), session).Return(nil),
+				store.EXPECT().DeleteFlow(gomock.Any(), flow).Return(nil),
+			)
+
+			_, err := service.finish(ctx, session, flow, flowAction)
+			So(err, ShouldBeNil)
+			So(flowAction.Data, ShouldResemble, &DataFinishRedirectURI{FinishRedirectURI: "https://example.com"})
+		})
+	})
+}
+
+// intentWithAuthenticationInfo ends the flow with an authentication info entry.
+type intentWithAuthenticationInfo struct {
+	intentNilInput
+	Entry *authenticationinfo.Entry `json:"-"`
+}
+
+var _ AuthenticationInfoEntryGetter = &intentWithAuthenticationInfo{}
+
+func (*intentWithAuthenticationInfo) Kind() string {
+	return "intentWithAuthenticationInfo"
+}
+
+func (i *intentWithAuthenticationInfo) GetAuthenticationInfoEntry(ctx context.Context, deps *Dependencies, flows Flows) *authenticationinfo.Entry {
+	return i.Entry
 }
 
 type intentNilInput struct{}

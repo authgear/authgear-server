@@ -164,6 +164,7 @@ var DependencySet = wire.NewSet(
 	wire.Bind(new(handleroauth.ProtocolTokenHandler), new(*oauthhandler.TokenHandler)),
 	wire.Bind(new(handleroauth.ProtocolRevokeHandler), new(*oauthhandler.RevokeHandler)),
 	wire.Bind(new(handleroauth.ProtocolRegistrationHandler), new(*oauthhandler.RegistrationHandler)),
+	wire.Bind(new(authenticationflow.OAuthCodeIssuer), new(*oauthhandler.AuthenticationFlowCodeService)),
 	wire.Bind(new(handleroauth.ProtocolPushedAuthorizationRequestHandler), new(*oauthhandler.PushedAuthorizationRequestHandler)),
 	wire.Bind(new(oauthhandler.PushedAuthorizationRequestStore), new(*par.StoreRedis)),
 	wire.Bind(new(handleroauth.ProtocolEndSessionHandler), new(*oidchandler.EndSessionHandler)),
