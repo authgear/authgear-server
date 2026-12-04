@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/authgear/authgear-server/pkg/api/apierrors"
 	"github.com/authgear/authgear-server/pkg/api/event"
 	"github.com/authgear/authgear-server/pkg/api/event/nonblocking"
 	"github.com/authgear/authgear-server/pkg/api/model"
@@ -114,22 +113,6 @@ func (b *registrationRequestBody) auditRequest() *model.OAuthClientRegistrationR
 	}
 }
 
-func (h *RegistrationHandler) checkRateLimit(ctx context.Context, spec ratelimit.BucketSpec) error {
-	var err error
-
-	failedReservation, allowErr := h.RateLimiter.Allow(ctx, spec)
-	if allowErr != nil {
-		err = allowErr
-	} else if resvErr := failedReservation.Error(); resvErr != nil {
-		err = resvErr
-	}
-
-	if err != nil && apierrors.IsKind(err, ratelimit.RateLimited) {
-		return protocol.NewErrorStatusCode("x_rate_limited", "rate limit exceeded, please try again later.", http.StatusTooManyRequests)
-	}
-	return err
-}
-
 // Handle implements POST /oauth2/register per docs/specs/dcr.md's
 // Registration Endpoint section.
 func (h *RegistrationHandler) Handle(ctx context.Context, r *http.Request) (*RegistrationResponse, error) {
@@ -141,10 +124,10 @@ func (h *RegistrationHandler) Handle(ctx context.Context, r *http.Request) (*Reg
 	// parsed, so an invalid IAT cannot be used to probe the endpoint more
 	// cheaply. See docs/specs/dcr.md's Rate Limits section.
 	rateLimits := h.OAuthConfig.DynamicClientRegistration.GetRateLimits()
-	if err := h.checkRateLimit(ctx, NewBucketSpecOAuthRegisterPerIP(rateLimits, string(h.RemoteIP))); err != nil {
+	if err := checkRateLimit(ctx, h.RateLimiter, NewBucketSpecOAuthRegisterPerIP(rateLimits, string(h.RemoteIP))); err != nil {
 		return nil, err
 	}
-	if err := h.checkRateLimit(ctx, NewBucketSpecOAuthRegisterPerProject(rateLimits)); err != nil {
+	if err := checkRateLimit(ctx, h.RateLimiter, NewBucketSpecOAuthRegisterPerProject(rateLimits)); err != nil {
 		return nil, err
 	}
 

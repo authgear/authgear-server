@@ -192,11 +192,17 @@ type AuthorizationHandler struct {
 // (doHandleConsentRequest, which must not render the consent screen inside
 // a write transaction).
 func (h *AuthorizationHandler) validateResource(ctx context.Context, client *config.OAuthClientConfig, r protocol.AuthorizationRequest) (resourceID string, knownScopes []string, grantedScopes []string, err error) {
+	return validateAuthorizationResource(ctx, h.Database, h.IDTokenIssuer.Iss(), h.ResourceScopeService, client, r)
+}
+
+// validateAuthorizationResource is validateResource without a handler, so
+// other handlers share it.
+func validateAuthorizationResource(ctx context.Context, db AuthorizationHandlerDatabase, issuer string, svc ResourceAccessPolicyService, client *config.OAuthClientConfig, r protocol.AuthorizationRequest) (resourceID string, knownScopes []string, grantedScopes []string, err error) {
 	resourceURI := r.Resource()
 	if resourceURI == "" {
 		return "", nil, nil, nil
 	}
-	if strings.HasPrefix(resourceURI, h.IDTokenIssuer.Iss()) {
+	if strings.HasPrefix(resourceURI, issuer) {
 		return "", nil, nil, protocol.NewError("invalid_target", "resource URI must not be a prefixed by authgear endpoint")
 	}
 
@@ -204,13 +210,13 @@ func (h *AuthorizationHandler) validateResource(ctx context.Context, client *con
 	var known, allowed []string
 	read := func(ctx context.Context) error {
 		var err error
-		resource, known, allowed, err = resourceScopes(ctx, h.ResourceScopeService, client, resourceURI)
+		resource, known, allowed, err = resourceScopes(ctx, svc, client, resourceURI)
 		return err
 	}
-	if h.Database.IsInTx(ctx) {
+	if db.IsInTx(ctx) {
 		err = read(ctx)
 	} else {
-		err = h.Database.ReadOnly(ctx, read)
+		err = db.ReadOnly(ctx, read)
 	}
 	if err != nil {
 		return "", nil, nil, err

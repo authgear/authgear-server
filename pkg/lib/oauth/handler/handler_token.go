@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"reflect"
 	"slices"
 	"strings"
@@ -277,25 +276,18 @@ func (h *TokenHandler) Handle(ctx context.Context, rw http.ResponseWriter, req *
 	// the client itself, so it must not take precedence over, or conflict
 	// with, credentials the client actually placed in the body.
 	if r.ClientID() == "" && r.ClientSecret() == "" {
-		if username, password, ok := req.BasicAuth(); ok {
-			// RFC 6749 Appendix B: client_id and client_secret are encoded with
-			// application/x-www-form-urlencoded before being used in HTTP Basic auth.
-			clientID, err := url.QueryUnescape(username)
-			if err != nil {
-				return errorResult(protocol.NewError("invalid_request", "invalid client_id in Authorization header"))
-			}
-			clientSecret, err := url.QueryUnescape(password)
-			if err != nil {
-				return errorResult(protocol.NewError("invalid_request", "invalid client_secret in Authorization header"))
-			}
-
+		clientID, clientSecret, ok, err := parseClientBasicAuth(req)
+		if err != nil {
+			return errorResult(err)
+		}
+		if ok {
 			r["client_id"] = []string{clientID}
 			r["client_secret"] = []string{clientSecret}
 		}
 	}
 
 	ipRateLimitBucket := NewBucketSpecOAuthTokenPerIP(string(h.RemoteIP))
-	if err := h.checkRateLimit(ctx, ipRateLimitBucket); err != nil {
+	if err := checkRateLimit(ctx, h.RateLimiter, ipRateLimitBucket); err != nil {
 		return errorResult(err)
 	}
 	ctx, client := resolveClient(ctx, h.ClientResolver, r.ClientID())
@@ -671,7 +663,7 @@ func (h *TokenHandler) IssueTokensForAuthorizationCode(
 	// verify client secret
 	needClientSecret := client.IsConfidential()
 	if needClientSecret {
-		if _, err := h.validateClientSecret(client, r.ClientSecret()); err != nil {
+		if _, err := validateClientSecret(h.OAuthClientCredentials, client, r.ClientSecret()); err != nil {
 			return nil, err
 		}
 	}
@@ -2447,7 +2439,7 @@ func (h *TokenHandler) handleClientCredentials(
 	specs := ratelimit.RateLimitGroupOAuthTokenClientCredentials.ResolveBucketSpecs(nil, nil, nil, &ratelimitOpts)
 	for _, spec := range specs {
 		spec := *spec
-		if err := h.checkRateLimit(ctx, spec); err != nil {
+		if err := checkRateLimit(ctx, h.RateLimiter, spec); err != nil {
 			return nil, err
 		}
 
@@ -2455,7 +2447,7 @@ func (h *TokenHandler) handleClientCredentials(
 
 	var maskedSecret string
 	var err error
-	if maskedSecret, err = h.validateClientSecret(client, r.ClientSecret()); err != nil {
+	if maskedSecret, err = validateClientSecret(h.OAuthClientCredentials, client, r.ClientSecret()); err != nil {
 		return nil, err
 	}
 
@@ -2514,29 +2506,9 @@ func (h *TokenHandler) handleClientCredentials(
 	}, nil
 }
 
-func (h *TokenHandler) validateClientSecret(client *config.OAuthClientConfig, clientSecret string) (maskedSecret string, err error) {
-	credentialsItem, ok := h.OAuthClientCredentials.Lookup(client.ClientID)
-	if !ok {
-		return "", protocol.NewError("invalid_request", "client secret is not supported for the client")
-	}
-
-	keys := credentialsItem.Keys()
-	for _, secret := range keys {
-		if subtle.ConstantTimeCompare([]byte(clientSecret), secret.Key) == 1 {
-			maskedSecret = secret.Mask()
-			break
-		}
-	}
-	if maskedSecret == "" {
-		return "", protocol.NewError("invalid_request", "invalid client secret")
-	}
-
-	return maskedSecret, nil
-}
-
 func (h *TokenHandler) checkUserRateLimit(ctx context.Context, userID string) error {
 	spec := NewBucketSpecOAuthTokenPerUser(userID)
-	return h.checkRateLimit(ctx, spec)
+	return checkRateLimit(ctx, h.RateLimiter, spec)
 }
 
 // resolveUserBlockingEventContext reads the values shared by the
@@ -2549,20 +2521,4 @@ func (h *TokenHandler) resolveUserBlockingEventContext(ctx context.Context, user
 		return nil, nil
 	}
 	return h.UserBlockingEventContexts.Get(ctx, userID)
-}
-
-func (h *TokenHandler) checkRateLimit(ctx context.Context, spec ratelimit.BucketSpec) error {
-	var err error
-
-	failedReservation, allowErr := h.RateLimiter.Allow(ctx, spec)
-	if allowErr != nil {
-		err = allowErr
-	} else if resvErr := failedReservation.Error(); resvErr != nil {
-		err = resvErr
-	}
-
-	if err != nil && apierrors.IsKind(err, ratelimit.RateLimited) {
-		return protocol.NewErrorStatusCode("x_rate_limited", "rate limit exceeded, please try again later.", http.StatusTooManyRequests)
-	}
-	return err
 }

@@ -87,6 +87,7 @@ func TestAuthorizationHandler(t *testing.T) {
 		}
 		preAuthenticatedURLTokenService := NewMockAuthorizationHandlerPreAuthenticatedURLTokenService(ctrl)
 		idTokenIssuer := NewMockIDTokenIssuer(ctrl)
+		idTokenIssuer.EXPECT().Iss().AnyTimes().Return("https://app.authgear.example.com")
 		accessTokenEncoding := NewMockAuthorizationHandlerAccessTokenEncoding(ctrl)
 		// cimdEnsureFn defaults to a no-op (nil): every existing test in this
 		// file uses a static-shaped client_id, so CIMD resolution is always
