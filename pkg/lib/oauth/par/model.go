@@ -1,6 +1,7 @@
 package par
 
 import (
+	"strings"
 	"time"
 
 	"github.com/authgear/authgear-server/pkg/lib/oauth/protocol"
@@ -26,4 +27,14 @@ func NewEntry(r protocol.AuthorizationRequest) *Entry {
 
 func (e *Entry) RequestURI() string {
 	return RequestURIPrefix + e.ID
+}
+
+// ParseRequestURI returns the entry ID of a request_uri, and false when the
+// value does not start with RequestURIPrefix or has nothing after it.
+func ParseRequestURI(requestURI string) (id string, ok bool) {
+	id, ok = strings.CutPrefix(requestURI, RequestURIPrefix)
+	if !ok || id == "" {
+		return "", false
+	}
+	return id, true
 }
