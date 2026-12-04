@@ -1,0 +1,110 @@
+# The anonymous user, the challenge and the key are those of promote/email_password.test.yaml.
+name: PAR - promote finishes with a code, and the exchange issues tokens
+before:
+  - type: create_challenge
+    create_challenge:
+      token: "2YW8N6MS0MPSA880JKZRTKQR63WS6M7H"
+      purpose: "anonymous_request"
+  - type: custom_sql
+    custom_sql:
+      path: anonymous_user.sql
+steps:
+  - name: pkce
+    action: generate_pkce
+
+  - name: push
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: e2e
+      response_type: code
+      scope: "openid offline_access"
+      code_challenge: "{{ .steps.pkce.result.code_challenge }}"
+      code_challenge_method: S256
+      login_hint: "https://authgear.com/login_hint?type=anonymous&jwt=eyJraWQiOiI0QUJERDhBNy0yMTAyLTRBQTAtQTIyOS0yOTk0NTZBNDVCMzMiLCJhbGciOiJSUzI1NiIsInR5cCI6InZuZC5hdXRoZ2Vhci5hbm9ueW1vdXMtcmVxdWVzdCJ9.eyJkZXZpY2VfaW5mbyI6e30sImNoYWxsZW5nZSI6IjJZVzhONk1TME1QU0E4ODBKS1pSVEtRUjYzV1M2TTdIIiwiaWF0IjoxNzQ5NzE1NDQ3LCJleHAiOjU3NDk3MTU1MDcsImFjdGlvbiI6InByb21vdGUifQ.cIJrgxs1nLvNyHHrrcS0x4Dut6c1PtmcIHfI9ioQ5l9dV6qgPH-KSKyomxKdqX-uj2DSiISI4-DPKugvGK276EqWGB0WCShQcEn0ZtrEtjXdQz-o-CWEu5ct8Iwn38u0qH5W0HNoU5eqyr6Ykysklkvj1BZq9jaj_hT2BYeHRycBf9z-T4gLF7O3Bs6Sr5fwPjqq7z6IKu3YuZiYFQe6_LjJrAtuKscrCSRsLuFxJf9dsgiq8OQagl3qxdBdKHur37GWukDbXm-fmg9sKWyNxscc_H1-6QnQSfYLGy-LXmzWPHL8uKN09DPXyE23mz1rE_d7kFc3ZLYvrGYlc8R5fw"
+    http_output:
+      http_status: 201
+
+  - name: create
+    action: create
+    input: |
+      {
+        "type": "promote",
+        "name": "default",
+        "oauth": {
+          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}"
+        }
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "identify"
+          }
+        }
+
+  - name: identify
+    action: input
+    input: |
+      {
+        "identification": "email",
+        "login_id": "par_promote@example.com"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "verify"
+          }
+        }
+
+  - name: verify
+    action: input
+    input: |
+      {
+        "code": "111111"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "create_authenticator"
+          }
+        }
+
+  - name: set_password
+    action: input
+    input: |
+      {
+        "authentication": "primary_password",
+        "new_password": "password"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "finished",
+            "data": {
+              "code": "[[string]]"
+            }
+          }
+        }
+
+  - name: exchange
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/token
+    http_request_form_urlencoded_body:
+      grant_type: authorization_code
+      client_id: e2e
+      code: "{{ .steps.set_password.result.action.data.code }}"
+      code_verifier: "{{ .steps.pkce.result.code_verifier }}"
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "access_token": "[[string]]",
+          "refresh_token": "[[string]]",
+          "id_token": "[[string]]"
+        }

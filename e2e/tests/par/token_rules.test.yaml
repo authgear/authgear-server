@@ -1,0 +1,178 @@
+name: PAR - the token endpoint rejects a redirect_uri
+authgear.yaml:
+  override: |
+    authentication:
+      identities:
+        - login_id
+      primary_authenticators:
+        - password
+before:
+  - type: user_import
+    user_import: users.json
+steps:
+  - name: pkce
+    action: generate_pkce
+
+  - name: push
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: e2e
+      response_type: code
+      scope: "openid"
+      code_challenge: "{{ .steps.pkce.result.code_challenge }}"
+      code_challenge_method: S256
+    http_output:
+      http_status: 201
+
+  - name: create
+    action: create
+    input: |
+      {
+        "type": "login",
+        "name": "default",
+        "oauth": {
+          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}"
+        }
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "identify"
+          }
+        }
+
+  - name: identify
+    action: input
+    input: |
+        {"identification":"username","login_id":"e2e_login"}
+    output:
+      result: |
+        {
+          "action": {
+            "type": "authenticate"
+          }
+        }
+
+  - name: authenticate
+    action: input
+    input: |
+        {"authentication":"primary_password","password":"password"}
+    output:
+      result: |
+        {
+          "action": {
+            "type": "finished",
+            "data": {
+              "code": "[[string]]"
+            }
+          }
+        }
+
+  - name: exchange
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/token
+    http_request_form_urlencoded_body:
+      grant_type: authorization_code
+      client_id: e2e
+      code: "{{ .steps.authenticate.result.action.data.code }}"
+      code_verifier: "{{ .steps.pkce.result.code_verifier }}"
+      redirect_uri: http://localhost:4000
+    http_output:
+      http_status: 400
+      json_body: |
+        {
+          "error": "invalid_request"
+        }
+
+---
+name: PAR - the token endpoint requires the code_verifier
+authgear.yaml:
+  override: |
+    authentication:
+      identities:
+        - login_id
+      primary_authenticators:
+        - password
+before:
+  - type: user_import
+    user_import: users.json
+steps:
+  - name: pkce
+    action: generate_pkce
+
+  - name: push
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: e2e
+      response_type: code
+      scope: "openid"
+      code_challenge: "{{ .steps.pkce.result.code_challenge }}"
+      code_challenge_method: S256
+    http_output:
+      http_status: 201
+
+  - name: create
+    action: create
+    input: |
+      {
+        "type": "login",
+        "name": "default",
+        "oauth": {
+          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}"
+        }
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "identify"
+          }
+        }
+
+  - name: identify
+    action: input
+    input: |
+        {"identification":"username","login_id":"e2e_login"}
+    output:
+      result: |
+        {
+          "action": {
+            "type": "authenticate"
+          }
+        }
+
+  - name: authenticate
+    action: input
+    input: |
+        {"authentication":"primary_password","password":"password"}
+    output:
+      result: |
+        {
+          "action": {
+            "type": "finished",
+            "data": {
+              "code": "[[string]]"
+            }
+          }
+        }
+
+  - name: exchange
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/token
+    http_request_form_urlencoded_body:
+      grant_type: authorization_code
+      client_id: e2e
+      code: "{{ .steps.authenticate.result.action.data.code }}"
+    http_output:
+      http_status: 400
+      json_body: |
+        {
+          "error": "invalid_request"
+        }

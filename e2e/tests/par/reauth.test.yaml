@@ -1,0 +1,172 @@
+name: PAR - reauth finishes with a code, and the exchange issues new tokens
+authgear.yaml:
+  override: |
+    authentication:
+      identities:
+        - login_id
+      primary_authenticators:
+        - password
+before:
+  - type: user_import
+    user_import: users.json
+steps:
+  # --- Sign in through PAR, to get an ID token ---
+  - name: login_pkce
+    action: generate_pkce
+
+  - name: login_push
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: e2e
+      response_type: code
+      scope: "openid offline_access https://authgear.com/scopes/full-access"
+      code_challenge: "{{ .steps.login_pkce.result.code_challenge }}"
+      code_challenge_method: S256
+    http_output:
+      http_status: 201
+
+  - name: login_create
+    action: create
+    input: |
+      {
+        "type": "login",
+        "name": "default",
+        "oauth": {
+          "request_uri": "{{ .steps.login_push.result.http_json_body.request_uri }}"
+        }
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "identify"
+          }
+        }
+
+  - name: login_identify
+    action: input
+    input: |
+      {
+        "identification": "username",
+        "login_id": "e2e_login"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "authenticate"
+          }
+        }
+
+  - name: login_authenticate
+    action: input
+    input: |
+      {
+        "authentication": "primary_password",
+        "password": "password"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "finished",
+            "data": {
+              "code": "[[string]]"
+            }
+          }
+        }
+
+  - name: login_exchange
+    action: oauth_exchange_code
+    oauth_exchange_code_code: "{{ .steps.login_authenticate.result.action.data.code }}"
+    oauth_exchange_code_code_verifier: "{{ .steps.login_pkce.result.code_verifier }}"
+    output:
+      result: |
+        {
+          "raw_id_token": "[[string]]",
+          "id_token": {
+            "sid": "[[string]]"
+          }
+        }
+
+  # --- Reauthenticate, with the ID token as the hint ---
+  - name: reauth_pkce
+    action: generate_pkce
+
+  - name: reauth_push
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: e2e
+      response_type: code
+      scope: "openid https://authgear.com/scopes/full-access"
+      prompt: login
+      id_token_hint: "{{ .steps.login_exchange.result.raw_id_token }}"
+      code_challenge: "{{ .steps.reauth_pkce.result.code_challenge }}"
+      code_challenge_method: S256
+    http_output:
+      http_status: 201
+
+  - name: reauth_create
+    action: create
+    input: |
+      {
+        "type": "reauth",
+        "name": "default",
+        "oauth": {
+          "request_uri": "{{ .steps.reauth_push.result.http_json_body.request_uri }}"
+        }
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "authenticate"
+          }
+        }
+
+  - name: reauth_authenticate
+    action: input
+    input: |
+      {
+        "authentication": "primary_password",
+        "password": "password"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "finished",
+            "data": {
+              "code": "[[string]]"
+            }
+          }
+        }
+
+  - name: reauth_exchange
+    action: oauth_exchange_code
+    oauth_exchange_code_code: "{{ .steps.reauth_authenticate.result.action.data.code }}"
+    oauth_exchange_code_code_verifier: "{{ .steps.reauth_pkce.result.code_verifier }}"
+    output:
+      result: |
+        {
+          "raw_id_token": "[[string]]",
+          "id_token": {
+            "sid": "[[string]]"
+          }
+        }
+
+  # Without offline_access, the tokens bind to the offline grant named by
+  # id_token_hint, so the sid is unchanged.
+  - name: assert_sid_unchanged
+    action: query
+    query: |
+      SELECT ('{{ .steps.reauth_exchange.result.id_token.sid }}' = '{{ .steps.login_exchange.result.id_token.sid }}') AS sid_unchanged
+    query_output:
+      rows: |
+        [
+          { "sid_unchanged": true }
+        ]

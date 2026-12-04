@@ -335,6 +335,7 @@ var _ = TestCaseSchema.Add("Step", `
 		},
 		"oauth_exchange_code_code_verifier": { "type": "string" },
 		"oauth_exchange_code_redirect_uri": { "type": "string" },
+		"oauth_exchange_code_code": { "type": "string" },
 		"oauth_exchange_code_client_id": { "type": "string" },
 		"oauth_exchange_code_client_secret": { "type": "string" },
 		"oauth_refresh_token_refresh_token": { "type": "string" },
@@ -513,9 +514,10 @@ var _ = TestCaseSchema.Add("Step", `
 						}
 					},
 					"then": {
-						"required": [
-							"oauth_exchange_code_code_verifier",
-							"oauth_exchange_code_redirect_uri"
+						"required": ["oauth_exchange_code_code_verifier"],
+						"anyOf": [
+							{ "required": ["oauth_exchange_code_redirect_uri"] },
+							{ "required": ["oauth_exchange_code_code"] }
 						]
 					}
 				},
@@ -710,6 +712,9 @@ type Step struct {
 	// `action` == "oauth_exchange_code"
 	OAuthExchangeCodeCodeVerifier string `json:"oauth_exchange_code_code_verifier"`
 	OAuthExchangeCodeRedirectURI  string `json:"oauth_exchange_code_redirect_uri"`
+	// OAuthExchangeCodeCode is the code of an Authentication Flow created with
+	// an authorization request. The token request has no redirect_uri.
+	OAuthExchangeCodeCode         string `json:"oauth_exchange_code_code"`
 	OAuthExchangeCodeClientID     string `json:"oauth_exchange_code_client_id"`
 	OAuthExchangeCodeClientSecret string `json:"oauth_exchange_code_client_secret"`
 
