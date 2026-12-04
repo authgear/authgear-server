@@ -59906,12 +59906,18 @@ func newAPIAuthenticationFlowV1CreateHandler(p *deps.RequestProvider) http.Handl
 		Cookies:             cookieManager,
 		ClientResolver:      oauthclientResolver,
 	}
+	parStoreRedis := &par.StoreRedis{
+		Redis: handle,
+		AppID: appID,
+	}
 	authenticationFlowV1CreateHandler := &api.AuthenticationFlowV1CreateHandler{
-		RedisHandle:    handle,
-		Cookies:        cookieManager,
-		Workflows:      authenticationflowService,
-		OAuthSessions:  oauthsessionStoreRedis,
-		UIInfoResolver: uiInfoResolver,
+		RedisHandle:                 handle,
+		Cookies:                     cookieManager,
+		Workflows:                   authenticationflowService,
+		OAuthSessions:               oauthsessionStoreRedis,
+		UIInfoResolver:              uiInfoResolver,
+		PushedAuthorizationRequests: parStoreRedis,
+		OAuthClientResolver:         oauthclientResolver,
 	}
 	return authenticationFlowV1CreateHandler
 }

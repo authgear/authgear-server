@@ -1,5 +1,7 @@
 package api
 
+//go:generate go tool mockgen -source=authenticationflow_v1_create.go -destination=authenticationflow_v1_create_mock_test.go -package api
+
 import (
 	"context"
 	"encoding/json"
@@ -11,9 +13,11 @@ import (
 
 	"github.com/authgear/authgear-server/pkg/api"
 	authflow "github.com/authgear/authgear-server/pkg/lib/authenticationflow"
+	"github.com/authgear/authgear-server/pkg/lib/config"
 	"github.com/authgear/authgear-server/pkg/lib/infra/redis/appredis"
 	"github.com/authgear/authgear-server/pkg/lib/oauth/oauthsession"
 	"github.com/authgear/authgear-server/pkg/lib/oauth/oidc"
+	"github.com/authgear/authgear-server/pkg/lib/oauth/par"
 	"github.com/authgear/authgear-server/pkg/lib/oauth/protocol"
 	"github.com/authgear/authgear-server/pkg/util/httproute"
 	"github.com/authgear/authgear-server/pkg/util/httputil"
@@ -40,6 +44,22 @@ func init() {
 		Type(validation.TypeString).
 		Enum(slice.Cast[authflow.FlowType, any](authflow.AllFlowTypes)...))
 
+	oauthSchema := validation.SchemaBuilder{}.
+		Type(validation.TypeObject).
+		AdditionalPropertiesFalse().
+		Required("request_uri")
+	oauthSchema.Properties().Property("request_uri", validation.SchemaBuilder{}.Type(validation.TypeString).MinLength(1))
+	b.Properties().Property("oauth", oauthSchema)
+
+	// oauth and url_query are mutually exclusive.
+	b.Not(validation.SchemaBuilder{}.Required("oauth", "url_query"))
+
+	// account_recovery issues no tokens, so it cannot take an authorization request.
+	typeIsAccountRecovery := validation.SchemaBuilder{}
+	typeIsAccountRecovery.Properties().Property("type", validation.SchemaBuilder{}.Const(string(authflow.FlowTypeAccountRecovery)))
+	b.If(typeIsAccountRecovery).
+		Then(validation.SchemaBuilder{}.Not(validation.SchemaBuilder{}.Required("oauth")))
+
 	AuthenticationFlowV1NonRestfulCreateRequestSchema = b.ToSimpleSchema()
 }
 
@@ -48,6 +68,12 @@ type AuthenticationFlowV1NonRestfulCreateRequest struct {
 	Name       string            `json:"name,omitempty"`
 	URLQuery   string            `json:"url_query,omitempty"`
 	BatchInput []json.RawMessage `json:"batch_input,omitempty"`
+
+	OAuth *AuthenticationFlowV1CreateRequestOAuth `json:"oauth,omitempty"`
+}
+
+type AuthenticationFlowV1CreateRequestOAuth struct {
+	RequestURI string `json:"request_uri"`
 }
 
 func (r *AuthenticationFlowV1NonRestfulCreateRequest) GetFlowReference() *authflow.FlowReference {
@@ -59,6 +85,15 @@ func (r *AuthenticationFlowV1NonRestfulCreateRequest) GetFlowReference() *authfl
 
 type AuthenticationFlowV1OAuthSessionService interface {
 	Get(ctx context.Context, entryID string) (*oauthsession.Entry, error)
+	Save(ctx context.Context, entry *oauthsession.Entry) error
+}
+
+type AuthenticationFlowV1PushedAuthorizationRequestStore interface {
+	Consume(ctx context.Context, id string) (*par.Entry, error)
+}
+
+type AuthenticationFlowV1OAuthClientResolver interface {
+	ResolveClient(ctx context.Context, clientID string) *config.OAuthClientConfig
 }
 
 type AuthenticationFlowV1UIInfoResolver interface {
@@ -73,6 +108,9 @@ type AuthenticationFlowV1CreateHandler struct {
 	Workflows      AuthenticationFlowV1WorkflowService
 	OAuthSessions  AuthenticationFlowV1OAuthSessionService
 	UIInfoResolver AuthenticationFlowV1UIInfoResolver
+
+	PushedAuthorizationRequests AuthenticationFlowV1PushedAuthorizationRequestStore
+	OAuthClientResolver         AuthenticationFlowV1OAuthClientResolver
 }
 
 func (h *AuthenticationFlowV1CreateHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -125,6 +163,15 @@ func (h *AuthenticationFlowV1CreateHandler) create0(ctx context.Context, w http.
 		return nil, err
 	}
 
+	// The oauth path never reads x_ref, the cookie or url_query.
+	if request.OAuth != nil {
+		sessionOptions, err := h.makeSessionOptionsFromPushedAuthorizationRequest(ctx, request.OAuth.RequestURI)
+		if err != nil {
+			return nil, err
+		}
+		return h.Workflows.CreateNewFlow(ctx, flow, sessionOptions)
+	}
+
 	var sessionOptionsFromOAuth *authflow.SessionOptions
 	if oauthSessionID, ok := h.UIInfoResolver.GetOAuthSessionID(r, request.URLQuery); ok {
 		sessionOptionsFromOAuth, err = h.makeSessionOptionsFromOAuth(ctx, oauthSessionID)
@@ -152,6 +199,49 @@ func (h *AuthenticationFlowV1CreateHandler) create0(ctx context.Context, w http.
 	}
 
 	return output, nil
+}
+
+// makeSessionOptionsFromPushedAuthorizationRequest consumes the request_uri.
+// A failure after that leaves it consumed: the client starts again with /oauth2/par.
+func (h *AuthenticationFlowV1CreateHandler) makeSessionOptionsFromPushedAuthorizationRequest(ctx context.Context, requestURI string) (*authflow.SessionOptions, error) {
+	id, ok := par.ParseRequestURI(requestURI)
+	if !ok {
+		return nil, authflow.ErrOAuthRequestURIInvalid
+	}
+
+	entry, err := h.PushedAuthorizationRequests.Consume(ctx, id)
+	if errors.Is(err, par.ErrNotFound) {
+		return nil, authflow.ErrOAuthRequestURIInvalid
+	} else if err != nil {
+		return nil, err
+	}
+
+	// The config can change in the 60 seconds after the push.
+	client := h.OAuthClientResolver.ResolveClient(ctx, entry.AuthorizationRequest.ClientID())
+	if client == nil || client.IsThirdParty() {
+		return nil, authflow.ErrOAuthRequestURIInvalid
+	}
+
+	// An ordinary OAuth session, so that every later read of the
+	// authorization request works as for a flow started from /oauth2/authorize.
+	oauthSessionEntry := oauthsession.NewEntry(oauthsession.T{
+		AuthorizationRequest:           entry.AuthorizationRequest,
+		FromPushedAuthorizationRequest: true,
+	})
+	err = h.OAuthSessions.Save(ctx, oauthSessionEntry)
+	if err != nil {
+		return nil, err
+	}
+
+	sessionOptions, err := h.makeSessionOptionsFromOAuth(ctx, oauthSessionEntry.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	// The flow creates no IdP session, and finishes with a code.
+	sessionOptions.SuppressIDPSessionCookie = true
+	sessionOptions.FinishWithOAuthCode = true
+	return sessionOptions, nil
 }
 
 func (h *AuthenticationFlowV1CreateHandler) makeSessionOptionsFromQuery(urlQuery string) *authflow.SessionOptions {

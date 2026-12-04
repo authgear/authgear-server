@@ -183,6 +183,8 @@ var DependencySet = wire.NewSet(
 	handlerapi.DependencySet,
 	wire.Bind(new(handlerapi.TurboResponseWriter), new(*handlerwebapp.ResponseWriter)),
 	wire.Bind(new(handlerapi.AnonymousUserHandler), new(*oauthhandler.AnonymousUserHandler)),
+	wire.Bind(new(handlerapi.AuthenticationFlowV1PushedAuthorizationRequestStore), new(*par.StoreRedis)),
+	wire.Bind(new(handlerapi.AuthenticationFlowV1OAuthClientResolver), new(*oauthclient.Resolver)),
 	wire.Bind(new(handlerapi.AnonymousUserSignupAPIHandlerAccessTokenEncoding), new(*oauth.AccessTokenEncoding)),
 	wire.Bind(new(handlerapi.PromotionCodeIssuer), new(*oauthhandler.AnonymousUserHandler)),
 	wire.Bind(new(handlerapi.RateLimiter), new(*ratelimit.Limiter)),
