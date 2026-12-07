@@ -104,11 +104,9 @@
             <button class="otp-alt-btn" type="submit">
               <div class="otp-alt-btn__content">
                 {{- if eq . "sms" }}
-                  <span class="material-icons secondary-btn__icon--material">phone_iphone</span>
                   {{ include "v2.page.settings-mfa-enter-oob-otp.default.setup-phone-otp-sms-instead" nil }}
                 {{- end }}
                 {{- if eq . "whatsapp" }}
-                  <span class="sso-icon whatsapp-icon secondary-btn__icon--sso-icon"></span>
                   {{ include "v2.page.settings-mfa-enter-oob-otp.default.setup-phone-otp-whatsapp-instead" nil }}
                 {{- end }}
               </div>

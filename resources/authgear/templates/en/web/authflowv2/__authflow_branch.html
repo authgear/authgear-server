@@ -30,7 +30,9 @@
         <input type="hidden" name="x_action" value="take_branch">
         <button class="{{ $btnClass }}" type="submit">
           <div class="{{ $contentClass }}">
+            {{- if not $textButtons }}
             <span class="material-icons secondary-btn__icon--material">key_vertical</span>
+            {{- end }}
             {{ include "v2.component.authflow-branch.default.enter-recovery-code-instead" nil }}
           </div>
         </button>
@@ -58,19 +60,27 @@
       <div class="{{ $contentClass }}">
         {{- if eq $.ActionType "create_authenticator" }}
           {{- if eq .Authentication "primary_password" }}
+            {{- if not $textButtons }}
             <span class="material-icons secondary-btn__icon--material">key_vertical</span>
+            {{- end }}
             {{ include "v2.component.authflow-branch.default.setup-password-instead" nil }}
           {{- end }}
           {{- if eq .Authentication "secondary_password" }}
+            {{- if not $textButtons }}
             <span class="material-icons secondary-btn__icon--material">key_vertical</span>
+            {{- end }}
             {{ include "v2.component.authflow-branch.default.setup-secondary-password-instead" nil }}
           {{- end }}
           {{- if eq .Authentication "secondary_totp" }}
+            {{- if not $textButtons }}
             <span class="material-icons secondary-btn__icon--material">qr_code</span>
+            {{- end }}
             {{ include "v2.component.authflow-branch.default.setup-totp-instead" nil }}
           {{- end }}
           {{- if eq .Authentication "primary_oob_otp_email" }}
+            {{- if not $textButtons }}
             <span class="material-icons secondary-btn__icon--material">mail</span>
+            {{- end }}
             {{- if .VerificationSkippable }}
               {{ include "v2.component.authflow-branch.default.setup-oob-otp-without-verification" (dict "target" .MaskedClaimValue) }}
             {{ else }}
@@ -83,7 +93,9 @@
             {{- end }}
           {{- end }}
           {{- if eq .Authentication "secondary_oob_otp_email" }}
+            {{- if not $textButtons }}
             <span class="material-icons secondary-btn__icon--material">mail</span>
+            {{- end }}
             {{- if .VerificationSkippable }}
               {{ include "v2.component.authflow-branch.default.setup-oob-otp-without-verification" (dict "target" .MaskedClaimValue) }}
             {{ else }}
@@ -97,30 +109,42 @@
           {{- end }}
           {{- if eq .Authentication "primary_oob_otp_sms" }}
             {{- if .VerificationSkippable }}
+              {{- if not $textButtons }}
               <span class="material-icons secondary-btn__icon--material">phone_iphone</span>
+              {{- end }}
               {{ include "v2.component.authflow-branch.default.setup-oob-otp-without-verification" (dict "target" .MaskedClaimValue) }}
             {{ else }}
               {{- if eq .Channel "sms" }}
+                {{- if not $textButtons }}
                 <span class="material-icons secondary-btn__icon--material">phone_iphone</span>
+                {{- end }}
                 {{ include "v2.component.authflow-branch.default.setup-phone-otp-sms-instead" nil }}
               {{- end }}
               {{- if eq .Channel "whatsapp" }}
+                {{- if not $textButtons }}
                 <span class="sso-icon whatsapp-icon secondary-btn__icon--sso-icon"></span>
+                {{- end }}
                 {{ include "v2.component.authflow-branch.default.setup-phone-otp-whatsapp-instead" nil }}
               {{- end }}
             {{- end }}
           {{- end }}
           {{- if eq .Authentication "secondary_oob_otp_sms" }}
             {{- if .VerificationSkippable }}
+              {{- if not $textButtons }}
               <span class="material-icons secondary-btn__icon--material">phone_iphone</span>
+              {{- end }}
               {{ include "v2.component.authflow-branch.default.setup-oob-otp-without-verification" (dict "target" .MaskedClaimValue) }}
             {{ else }}
               {{- if eq .Channel "sms" }}
+                {{- if not $textButtons }}
                 <span class="material-icons secondary-btn__icon--material">phone_iphone</span>
+                {{- end }}
                 {{ include "v2.component.authflow-branch.default.setup-phone-otp-sms-instead" nil }}
               {{- end }}
               {{- if eq .Channel "whatsapp" }}
+                {{- if not $textButtons }}
                 <span class="sso-icon whatsapp-icon secondary-btn__icon--sso-icon"></span>
+                {{- end }}
                 {{ include "v2.component.authflow-branch.default.setup-phone-otp-whatsapp-instead" nil }}
               {{- end }}
             {{- end }}
@@ -129,44 +153,62 @@
 
         {{- if eq $.ActionType "authenticate" }}
           {{- if eq .Authentication "primary_password" }}
+            {{- if not $textButtons }}
             <span class="material-icons secondary-btn__icon--material">key_vertical</span>
+            {{- end }}
             {{ include "v2.component.authflow-branch.default.enter-password-instead" nil }}
           {{- end }}
           {{- if eq .Authentication "secondary_password" }}
+            {{- if not $textButtons }}
             <span class="material-icons secondary-btn__icon--material">key_vertical</span>
+            {{- end }}
             {{ include "v2.component.authflow-branch.default.enter-secondary-password-instead" nil }}
           {{- end }}
           {{- if eq .Authentication "primary_passkey" }}
+            {{- if not $textButtons }}
             <span class="material-icons secondary-btn__icon--material">passkey</span>
+            {{- end }}
             {{ include "v2.component.authflow-branch.default.use-passkey-instead" nil }}
           {{- end }}
           {{- if eq .Authentication "secondary_totp" }}
+            {{- if not $textButtons }}
             <span class="material-icons secondary-btn__icon--material">qr_code</span>
+            {{- end }}
             {{ include "v2.component.authflow-branch.default.enter-totp-instead" nil }}
           {{- end }}
           {{- if ( or (eq .Authentication "primary_oob_otp_email") (eq .Authentication "secondary_oob_otp_email")) }}
             {{- if eq .OTPForm "code" }}
+            {{- if not $textButtons }}
             <span class="material-icons secondary-btn__icon--material">mail</span>
+            {{- end }}
             {{ include "v2.component.authflow-branch.default.enter-email-otp-code-instead" nil }}
             {{- end }}
             {{- if eq .OTPForm "link" }}
+            {{- if not $textButtons }}
             <span class="material-icons secondary-btn__icon--material">mail</span>
+            {{- end }}
             {{ include "v2.component.authflow-branch.default.use-email-otp-link-instead" nil }}
             {{- end }}
           {{- end }}
           {{- if (or (eq .Authentication "primary_oob_otp_sms") (eq .Authentication "secondary_oob_otp_sms")) }}
+            {{- if not $textButtons }}
             <span class="material-icons secondary-btn__icon--material">phone_iphone</span>
+            {{- end }}
             {{ include "v2.component.authflow-branch.default.enter-phone-otp-to-target-instead" (dict "target" .MaskedClaimValue) }}
           {{- end }}
         {{- end }}
 
         {{- if eq $.ActionType "verify" }}
           {{- if eq .Channel "sms" }}
+            {{- if not $textButtons }}
             <span class="material-icons secondary-btn__icon--material">phone_iphone</span>
+            {{- end }}
             {{ include "v2.component.authflow-branch.default.enter-phone-otp-sms-instead" nil }}
           {{- end }}
           {{- if eq .Channel "whatsapp" }}
+            {{- if not $textButtons }}
             <span class="sso-icon whatsapp-icon secondary-btn__icon--sso-icon"></span>
+            {{- end }}
             {{ include "v2.component.authflow-branch.default.enter-phone-otp-whatsapp-instead" nil }}
           {{- end }}
         {{- end }}
