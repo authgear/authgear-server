@@ -8,6 +8,7 @@ import (
 
 	"github.com/authgear/authgear-server/pkg/api/model"
 	"github.com/authgear/authgear-server/pkg/auth/webapp"
+	authflow "github.com/authgear/authgear-server/pkg/lib/authenticationflow"
 	"github.com/authgear/authgear-server/pkg/lib/authenticationflow/declarative"
 )
 
@@ -46,35 +47,18 @@ func TestAuthflowBranchViewModel(t *testing.T) {
 
 		So(reordered, ShouldResemble, expected)
 	})
-	Convey("FindSMSFallbackBranch", t, func() {
+	Convey("FallbackChannel", t, func() {
 		sms := model.AuthenticatorOOBChannelSMS
 		whatsapp := model.AuthenticatorOOBChannelWhatsapp
-		intPtr := func(i int) *int { return &i }
-		// Two phones (index 0 and 1) and a recovery code (index 2).
-		branches := []AuthflowBranch{
-			{Index: 0, Channel: whatsapp},
-			{Index: 0, Channel: sms},
-			{Index: 1, Channel: sms},
-			{Index: 2},
-		}
+		email := model.AuthenticatorOOBChannelEmail
+		both := []model.AuthenticatorOOBChannel{whatsapp, sms}
 
-		Convey("returns only the SMS branch of the same target", func() {
-			So(FindSMSFallbackBranch(intPtr(1), whatsapp, branches), ShouldResemble, &AuthflowBranch{Index: 1, Channel: sms})
-			So(FindSMSFallbackBranch(intPtr(0), whatsapp, branches), ShouldResemble, &AuthflowBranch{Index: 0, Channel: sms})
-		})
-
-		Convey("returns nil when the code was not sent via WhatsApp", func() {
-			So(FindSMSFallbackBranch(intPtr(0), sms, branches), ShouldBeNil)
-		})
-
-		Convey("returns nil when the target has no SMS branch", func() {
-			So(FindSMSFallbackBranch(intPtr(2), whatsapp, branches), ShouldBeNil)
-		})
-
-		Convey("matches the single target of the verify step", func() {
-			verifyBranches := []AuthflowBranch{{Channel: sms}}
-			So(FindSMSFallbackBranch(nil, whatsapp, verifyBranches), ShouldResemble, &AuthflowBranch{Channel: sms})
-		})
+		So(FallbackChannel(whatsapp, both), ShouldEqual, sms)
+		So(FallbackChannel(sms, both), ShouldBeEmpty)
+		So(FallbackChannel(whatsapp, []model.AuthenticatorOOBChannel{whatsapp}), ShouldBeEmpty)
+		So(FallbackChannel(email, []model.AuthenticatorOOBChannel{email}), ShouldBeEmpty)
+		So(FallbackChannel(email, both), ShouldBeEmpty)
+		So(FallbackChannel(sms, nil), ShouldBeEmpty)
 	})
 	Convey("newAuthflowBranchViewModelStepAuthenticate offers each phone once", t, func() {
 		bothChannels := []model.AuthenticatorOOBChannel{model.AuthenticatorOOBChannelWhatsapp, model.AuthenticatorOOBChannelSMS}
@@ -120,24 +104,55 @@ func TestAuthflowBranchViewModel(t *testing.T) {
 		})
 	})
 
-	Convey("ExcludeTakenTargetBranches", t, func() {
-		intPtr := func(i int) *int { return &i }
-		branches := []AuthflowBranch{
-			{Index: 0, Channel: model.AuthenticatorOOBChannelSMS},
-			{Index: 1, Channel: model.AuthenticatorOOBChannelWhatsapp},
-			{Index: 2},
+	Convey("NewAuthflowBranchViewModelForEnterOOBOTP", t, func() {
+		sms := model.AuthenticatorOOBChannelSMS
+		whatsapp := model.AuthenticatorOOBChannelWhatsapp
+		bothChannels := []model.AuthenticatorOOBChannel{whatsapp, sms}
+		screenFor := func(data authflow.Data, takenIndex *int, sent model.AuthenticatorOOBChannel) *webapp.AuthflowScreenWithFlowResponse {
+			return &webapp.AuthflowScreenWithFlowResponse{
+				Screen:                       &webapp.AuthflowScreen{TakenBranchIndex: takenIndex, TakenChannel: sent},
+				StateTokenFlowResponse:       &authflow.FlowResponse{Action: &authflow.FlowAction{}},
+				BranchStateTokenFlowResponse: &authflow.FlowResponse{Action: &authflow.FlowAction{Data: data}},
+			}
+		}
+		summarize := func(branches []AuthflowBranch) []string {
+			out := []string{}
+			for _, b := range branches {
+				out = append(out, fmt.Sprintf("%d:%s", b.Index, b.Channel))
+			}
+			return out
 		}
 
-		Convey("drops only the channels of the current target", func() {
-			So(ExcludeTakenTargetBranches(intPtr(0), branches), ShouldResemble, []AuthflowBranch{
-				{Index: 1, Channel: model.AuthenticatorOOBChannelWhatsapp},
-				{Index: 2},
+		Convey("authenticate step with two phones and a recovery code", func() {
+			data := declarative.StepAuthenticateData{
+				Options: []declarative.AuthenticateOptionForOutput{
+					{Authentication: model.AuthenticationFlowAuthenticationSecondaryOOBOTPSMS, Channels: bothChannels},
+					{Authentication: model.AuthenticationFlowAuthenticationSecondaryOOBOTPSMS, Channels: bothChannels},
+					{Authentication: model.AuthenticationFlowAuthenticationRecoveryCode},
+				},
+			}
+			first := 0
+
+			Convey("a WhatsApp code falls back to SMS for the same phone", func() {
+				vm := NewAuthflowBranchViewModelForEnterOOBOTP(screenFor(data, &first, whatsapp), whatsapp)
+				So(summarize(vm.Branches), ShouldResemble, []string{"1:whatsapp", "2:"})
+				So(vm.FallbackBranch.Index, ShouldEqual, 0)
+				So(vm.FallbackBranch.Channel, ShouldEqual, sms)
+			})
+
+			Convey("an SMS code has no fallback and does not list WhatsApp for the same phone", func() {
+				vm := NewAuthflowBranchViewModelForEnterOOBOTP(screenFor(data, &first, sms), sms)
+				So(summarize(vm.Branches), ShouldResemble, []string{"1:whatsapp", "2:"})
+				So(vm.FallbackBranch, ShouldBeNil)
 			})
 		})
 
-		Convey("drops the other channels of the single verify target", func() {
-			verifyBranches := []AuthflowBranch{{Channel: model.AuthenticatorOOBChannelSMS}}
-			So(ExcludeTakenTargetBranches(nil, verifyBranches), ShouldBeEmpty)
+		Convey("verify step", func() {
+			data := declarative.SelectOOBOTPChannelsData{Channels: bothChannels}
+
+			vm := NewAuthflowBranchViewModelForEnterOOBOTP(screenFor(data, nil, whatsapp), whatsapp)
+			So(summarize(vm.Branches), ShouldResemble, []string{})
+			So(vm.FallbackBranch.Channel, ShouldEqual, sms)
 		})
 	})
 }

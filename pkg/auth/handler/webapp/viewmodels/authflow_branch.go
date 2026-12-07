@@ -32,6 +32,12 @@ type AuthflowBranchViewModel struct {
 	Branches           []AuthflowBranch
 }
 
+type AuthflowOOBOTPWithFallbackViewModel struct {
+	AuthflowBranchViewModel
+	// FallbackBranch is offered after a delay, for the phone or email the code was sent to.
+	FallbackBranch *AuthflowBranch
+}
+
 type AuthflowBranchFilter func([]AuthflowBranch) []AuthflowBranch
 
 func NewAuthflowBranchViewModel(
@@ -105,12 +111,9 @@ func newAuthflowBranchViewModelStepAuthenticate(screen *webapp.AuthflowScreenWit
 	}
 
 	addChannelBranch := func(idx int, o declarative.AuthenticateOptionForOutput) {
-		for _, channel := range o.Channels {
-			// Offer each phone once, via WhatsApp. SMS stays reachable from the
-			// WhatsApp code page, and for the current phone it backs that page's fallback.
-			if channel == model.AuthenticatorOOBChannelSMS &&
-				slices.Contains(o.Channels, model.AuthenticatorOOBChannelWhatsapp) &&
-				idx != takenBranchIndex {
+		for i, channel := range o.Channels {
+			// Another phone or email is offered once, via its first channel.
+			if idx != takenBranchIndex && i > 0 {
 				continue
 			}
 			branch := AuthflowBranch{
@@ -254,39 +257,59 @@ func newAuthflowBranchViewModelVerify(screen *webapp.AuthflowScreenWithFlowRespo
 	return branches
 }
 
-// FindSMSFallbackBranch returns the SMS branch that sends to the same target
-// as a code just sent via WhatsApp, so that other targets are not offered.
-func FindSMSFallbackBranch(takenBranchIndex *int, sentChannel model.AuthenticatorOOBChannel, branches []AuthflowBranch) *AuthflowBranch {
-	if sentChannel != model.AuthenticatorOOBChannelWhatsapp {
-		return nil
+// NewAuthflowBranchViewModelForEnterOOBOTP builds the alternatives for the page
+// a code was just sent from, via sent. The other channels of that phone or email
+// are not listed; the fallback one among them is set as FallbackBranch.
+func NewAuthflowBranchViewModelForEnterOOBOTP(screen *webapp.AuthflowScreenWithFlowResponse, sent model.AuthenticatorOOBChannel) AuthflowOOBOTPWithFallbackViewModel {
+	vm := AuthflowOOBOTPWithFallbackViewModel{
+		AuthflowBranchViewModel: NewAuthflowBranchViewModel(screen),
 	}
-	// The verify step has a single target and leaves the index unset.
-	index := 0
-	if takenBranchIndex != nil {
-		index = *takenBranchIndex
-	}
-	for _, b := range branches {
-		if b.Channel == model.AuthenticatorOOBChannelSMS && b.Index == index {
-			return &b
-		}
-	}
-	return nil
-}
+	isCurrentTarget, channels := currentTarget(screen)
+	fallback := FallbackChannel(sent, channels)
 
-// ExcludeTakenTargetBranches drops the other channels of the target a code
-// was just sent to. The OTP page offers its own fallback for that target.
-func ExcludeTakenTargetBranches(takenBranchIndex *int, branches []AuthflowBranch) []AuthflowBranch {
-	// The verify step has a single target and leaves the index unset.
-	index := 0
-	if takenBranchIndex != nil {
-		index = *takenBranchIndex
-	}
-	var out []AuthflowBranch
-	for _, b := range branches {
-		if b.Channel != "" && b.Index == index {
+	var branches []AuthflowBranch
+	for _, b := range vm.Branches {
+		if b.Channel == "" || !isCurrentTarget(b) {
+			branches = append(branches, b)
 			continue
 		}
-		out = append(out, b)
+		if b.Channel == fallback {
+			vm.FallbackBranch = &b
+		}
 	}
-	return out
+	vm.Branches = branches
+	return vm
+}
+
+// FallbackChannel returns the channel to offer after a code was sent via sent,
+// or "" for none. Channels are in configured order, so WhatsApp falls back to SMS.
+func FallbackChannel(sent model.AuthenticatorOOBChannel, channels []model.AuthenticatorOOBChannel) model.AuthenticatorOOBChannel {
+	i := slices.Index(channels, sent)
+	if i < 0 || i+1 >= len(channels) {
+		return ""
+	}
+	return channels[i+1]
+}
+
+// currentTarget reports which branches send to the phone or email in use, and its channels.
+func currentTarget(screen *webapp.AuthflowScreenWithFlowResponse) (func(AuthflowBranch) bool, []model.AuthenticatorOOBChannel) {
+	none := func(AuthflowBranch) bool { return false }
+	if screen.BranchStateTokenFlowResponse == nil {
+		return none, nil
+	}
+	sameIndex := func(idx int) func(AuthflowBranch) bool {
+		return func(b AuthflowBranch) bool { return b.Index == idx }
+	}
+	switch data := screen.BranchStateTokenFlowResponse.Action.Data.(type) {
+	case declarative.StepAuthenticateData:
+		idx := *screen.Screen.TakenBranchIndex
+		return sameIndex(idx), data.Options[idx].Channels
+	case declarative.CreateAuthenticatorData:
+		idx := *screen.Screen.TakenBranchIndex
+		return sameIndex(idx), data.Options[idx].Channels
+	case declarative.SelectOOBOTPChannelsData:
+		// The verify step has a single target.
+		return func(AuthflowBranch) bool { return true }, data.Channels
+	}
+	return none, nil
 }
