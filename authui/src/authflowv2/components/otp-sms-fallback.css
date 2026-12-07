@@ -39,6 +39,13 @@
   .otp-target--inline {
     display: inline;
     font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .otp-target--inline .otp-target__icon {
+    display: inline-block;
+    margin: 0 8px 0 0;
+    vertical-align: -3px;
   }
 
   .otp-sms-fallback {

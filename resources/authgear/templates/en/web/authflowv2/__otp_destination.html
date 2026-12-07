@@ -1,30 +1,26 @@
 {{ define "authflowv2/__otp_destination.html" }}
-  {{ if eq $.Channel "whatsapp" }}
-    <span class="otp-lead">
-      {{- if eq $.FlowType "reauth" -}}
-        {{ include "v2.page.enter-oob-otp.subtitle.reauth-prefix" nil }}
-      {{- end -}}
-      {{ include "v2.page.enter-oob-otp.subtitle.whatsapp-lead" . }}
-      <span class="otp-channel">
-        <span class="sso-icon whatsapp-icon otp-channel__icon" aria-hidden="true"></span>
-        {{- include "v2.page.enter-oob-otp.subtitle.whatsapp-name" nil -}}
-      </span>
-      {{ include "v2.page.enter-oob-otp.subtitle.whatsapp-tail" . }}
-    </span>
-  {{ else }}
-    <span class="otp-lead">
-      {{- if eq $.FlowType "reauth" -}}
-        {{ include "v2.page.enter-oob-otp.subtitle.reauth-prefix" nil }}
-      {{- end -}}
-      {{ include "v2.page.enter-oob-otp.subtitle.destination-lead" . }}
-    </span>
-    <span class="otp-target">
-      {{- if eq $.Channel "sms" -}}
-        <span class="material-icons otp-target__icon" aria-hidden="true">phone_iphone</span>
-      {{- else -}}
-        <span class="material-icons otp-target__icon" aria-hidden="true">mail</span>
-      {{- end -}}
-      {{ $.MaskedClaimValue }}.
-    </span>
-  {{ end }}
+  {{- if eq $.FlowType "reauth" -}}
+    {{ include "v2.page.enter-oob-otp.subtitle.reauth-prefix" nil }}
+  {{ end -}}
+  {{- if eq $.Channel "whatsapp" -}}
+    {{ include "v2.page.enter-oob-otp.subtitle.whatsapp" (dict
+      "CodeLength" $.CodeLength
+      "channel" (include "authflowv2/__otp_destination_whatsapp_chip.html" nil)
+      "target" $.MaskedClaimValue
+    ) }}
+  {{- else -}}
+    {{ include "v2.page.enter-oob-otp.subtitle.default" (dict
+      "CodeLength" $.CodeLength
+      "target" (include "authflowv2/__otp_destination_target_chip.html" $)
+    ) }}
+  {{- end -}}
 {{ end }}
+
+{{/* The chips are passed into the translated sentence, so each locale places them. */}}
+{{ define "authflowv2/__otp_destination_whatsapp_chip.html" -}}
+  <span class="otp-channel"><span class="sso-icon whatsapp-icon otp-channel__icon" aria-hidden="true"></span>{{ include "v2.page.enter-oob-otp.subtitle.whatsapp-name" nil }}</span>
+{{- end }}
+
+{{ define "authflowv2/__otp_destination_target_chip.html" -}}
+  <span class="otp-target--inline"><span class="material-icons otp-target__icon" aria-hidden="true">{{ if eq $.Channel "sms" }}phone_iphone{{ else }}mail{{ end }}</span>{{ $.MaskedClaimValue }}</span>
+{{- end }}
