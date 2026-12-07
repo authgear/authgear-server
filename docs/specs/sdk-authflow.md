@@ -194,10 +194,10 @@ The string contains the PKCE code verifier. Keep it with the app's own saved sta
 
 1. It connects to `websocket_url`, then retrieves the state again, so an approval made before the connection opened is not missed.
 2. Until `can_check` is true, it waits for `{"kind":"refresh"}` and retrieves the state again.
-3. If the connection is lost, for example while the app is in the background, it starts again from 1.
+3. If the connection is lost, for example while the app is in the background, it starts again from 1 after a short delay. Any other failure, such as a connection that cannot be opened or a failed request, fails the call; the app can call it again.
 4. It passes `{"check": true}` and returns the result.
 
-The app can cancel the wait, for example when the user leaves the screen. Cancelling closes the connection, passes no input, and the call fails with a cancellation error. Each SDK uses its language's way of cancelling, or takes a cancellation parameter where the language has none.
+The app can cancel the wait, for example when the user leaves the screen. Cancelling closes the connection, passes no input, and the call fails with a cancellation error. Once `{"check": true}` has been passed, cancelling no longer stops the call, and it returns the next state: the check uses up the code of the link, and a finished flow is deleted, so the result could not be retrieved again. Each SDK uses its language's way of cancelling, or takes a cancellation parameter where the language has none.
 
 `inspectLoginLink(link)` and `approveLoginLink(link)` call [inspect](./login-link.md#post-apiv1login_linkinspect) and [approve](./login-link.md#post-apiv1login_linkapprove) with the code of a login link, read from `link` as `accountRecoveryWithLink` does. They need no flow on this device.
 
