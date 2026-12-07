@@ -207,6 +207,8 @@ Content-Type: application/json
 
 Create an authentication flow by specifying the `type` and the `name`. Use the name `default` to use Builtin flows. Auth UI runs Builtin flows by default.
 
+A `promote` flow promotes the anonymous user named by `login_hint`, from `url_query` or the [authorization request](#create-with-an-authorization-request). It must be an anonymous [`login_hint`](./oidc.md#login_hint) with a valid `jwt` or `promotion_code`, or the request is rejected.
+
 ```
 POST /api/v1/authentication_flows
 Content-Type: application/json

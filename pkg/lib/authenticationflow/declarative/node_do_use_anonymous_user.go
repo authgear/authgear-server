@@ -2,6 +2,7 @@ package declarative
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/authgear/authgear-server/pkg/api"
@@ -33,19 +34,23 @@ var _ authflow.EffectGetter = &NodeDoUseAnonymousUser{}
 func NewNodeDoUseAnonymousUser(ctx context.Context, deps *authflow.Dependencies) (*NodeDoUseAnonymousUser, error) {
 	loginHintString := authflow.GetLoginHint(ctx)
 
+	// The parse error is not returned: its message contains the login_hint, which can hold a JWT.
 	loginHint, err := oauth.ParseLoginHint(loginHintString)
 	if err != nil {
-		return nil, err
+		return nil, ErrNoAnonymousUserToPromote
 	}
 
 	if loginHint.Type != oauth.LoginHintTypeAnonymous {
-		return nil, fmt.Errorf("unexpected login hint type: %v", loginHint.Type)
+		return nil, ErrNoAnonymousUserToPromote
 	}
 
 	switch {
 	case loginHint.PromotionCode != "":
 		promotionCode := loginHint.PromotionCode
 		codeObj, err := deps.AnonymousUserPromotionCodeStore.GetPromotionCode(ctx, anonymous.HashPromotionCode(promotionCode))
+		if errors.Is(err, anonymous.ErrPromotionCodeNotFound) {
+			return nil, api.ErrInvalidCredentials
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -110,7 +115,7 @@ func NewNodeDoUseAnonymousUser(ctx context.Context, deps *authflow.Dependencies)
 			JWT:      loginHint.JWT,
 		}, nil
 	default:
-		return nil, fmt.Errorf("unexpected login hint content: %v", loginHintString)
+		return nil, ErrNoAnonymousUserToPromote
 	}
 }
 

@@ -1,0 +1,67 @@
+name: Promote is rejected without a valid anonymous login_hint
+steps:
+  - name: no login_hint
+    action: create
+    input: |
+      {
+        "type": "promote",
+        "name": "default"
+      }
+    output:
+      error: |
+        {
+          "name": "BadRequest",
+          "reason": "AuthenticationFlowNoUserID",
+          "code": 400
+        }
+
+  - name: login_hint of another type
+    action: create
+    # login_hint = https://authgear.com/login_hint?type=login_id&email=user@example.com
+    input: |
+      {
+        "type": "promote",
+        "name": "default",
+        "url_query": "login_hint=https%3A%2F%2Fauthgear.com%2Flogin_hint%3Ftype%3Dlogin_id%26email%3Duser%2540example.com"
+      }
+    output:
+      error: |
+        {
+          "name": "BadRequest",
+          "reason": "AuthenticationFlowNoUserID",
+          "code": 400
+        }
+
+  - name: anonymous login_hint without jwt or promotion_code
+    action: create
+    # login_hint = https://authgear.com/login_hint?type=anonymous
+    input: |
+      {
+        "type": "promote",
+        "name": "default",
+        "url_query": "login_hint=https%3A%2F%2Fauthgear.com%2Flogin_hint%3Ftype%3Danonymous"
+      }
+    output:
+      error: |
+        {
+          "name": "BadRequest",
+          "reason": "AuthenticationFlowNoUserID",
+          "code": 400
+        }
+
+  - name: unknown promotion_code
+    action: create
+    # login_hint = https://authgear.com/login_hint?type=anonymous&promotion_code=unknown
+    input: |
+      {
+        "type": "promote",
+        "name": "default",
+        "url_query": "login_hint=https%3A%2F%2Fauthgear.com%2Flogin_hint%3Ftype%3Danonymous%26promotion_code%3Dunknown"
+      }
+    output:
+      error: |
+        {
+          "name": "Unauthorized",
+          "reason": "InvalidCredentials",
+          "code": 401
+        }
