@@ -246,3 +246,22 @@ func newAuthflowBranchViewModelVerify(screen *webapp.AuthflowScreenWithFlowRespo
 
 	return branches
 }
+
+// FindSMSFallbackBranch returns the SMS branch that sends to the same target
+// as a code just sent via WhatsApp, so that other targets are not offered.
+func FindSMSFallbackBranch(takenBranchIndex *int, sentChannel model.AuthenticatorOOBChannel, branches []AuthflowBranch) *AuthflowBranch {
+	if sentChannel != model.AuthenticatorOOBChannelWhatsapp {
+		return nil
+	}
+	// The verify step has a single target and leaves the index unset.
+	index := 0
+	if takenBranchIndex != nil {
+		index = *takenBranchIndex
+	}
+	for _, b := range branches {
+		if b.Channel == model.AuthenticatorOOBChannelSMS && b.Index == index {
+			return &b
+		}
+	}
+	return nil
+}
