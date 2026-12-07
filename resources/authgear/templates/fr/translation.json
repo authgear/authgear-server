@@ -1028,11 +1028,11 @@
   "v2.page.wechat-auth.default.qr-code-description": "Cliquez sur le bouton ci-dessous pour continuer la connexion WeChat",
   "v2.page.wechat-auth.default.show-wechat-hosted-qr-code-page": "Afficher le code QR WeChat",
   "v2.page.wechat-auth.default.title": "Connexion avec WeChat",
-  "v2.page.enter-oob-otp.subtitle.destination-lead": "We''ve just sent a {CodeLength}-digit verification code to",
-  "v2.page.enter-oob-otp.subtitle.reauth-prefix": "For your security, we need to verify it''s you.",
-  "v2.page.enter-oob-otp.subtitle.whatsapp-lead": "We''ve just sent a {CodeLength}-digit verification code via",
+  "v2.page.enter-oob-otp.subtitle.destination-lead": "Nous venons d''envoyer un code de vérification de {CodeLength} chiffres à",
+  "v2.page.enter-oob-otp.subtitle.reauth-prefix": "Pour votre sécurité, nous devons vérifier que c''est bien vous.",
+  "v2.page.enter-oob-otp.subtitle.whatsapp-lead": "Nous venons d''envoyer un code de vérification de {CodeLength} chiffres via",
   "v2.page.enter-oob-otp.subtitle.whatsapp-name": "WhatsApp",
-  "v2.page.enter-oob-otp.subtitle.whatsapp-tail": "to {MaskedClaimValue}",
-  "v2.page.enter-oob-otp.whatsapp-fallback.action": "Get code via SMS",
-  "v2.page.enter-oob-otp.whatsapp-fallback.title": "Can''t get the code on WhatsApp?"
+  "v2.page.enter-oob-otp.subtitle.whatsapp-tail": "à {MaskedClaimValue}",
+  "v2.page.enter-oob-otp.whatsapp-fallback.action": "Recevoir le code par SMS",
+  "v2.page.enter-oob-otp.whatsapp-fallback.title": "Vous ne recevez pas le code sur WhatsApp ?"
 }
