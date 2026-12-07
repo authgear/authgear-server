@@ -648,6 +648,13 @@
   "v2.page.enter-oob-otp.auth-email-or-sms.subtitle-reauth--whatsapp": "Για την ασφάλειά σας, πρέπει να επαληθεύσουμε ότι είστε εσείς. Μόλις στείλαμε έναν κωδικό επαλήθευσης {CodeLength} ψηφίων στον αριθμό WhatsApp σας στο {MaskedClaimValue}.",
   "v2.page.enter-oob-otp.auth-whatsapp.subtitle": "Μόλις στείλαμε έναν {CodeLength}-ψήφιο κωδικό επαλήθευσης στον αριθμό WhatsApp σας στο {MaskedClaimValue}.",
   "v2.page.enter-oob-otp.default.title": "Κωδικός Επαλήθευσης",
+  "v2.page.enter-oob-otp.subtitle.destination-lead": "Μόλις στείλαμε έναν {CodeLength}-ψήφιο κωδικό επαλήθευσης στο",
+  "v2.page.enter-oob-otp.subtitle.reauth-prefix": "Για την ασφάλειά σας, πρέπει να επαληθεύσουμε ότι είστε εσείς.",
+  "v2.page.enter-oob-otp.subtitle.whatsapp-lead": "Μόλις στείλαμε έναν {CodeLength}-ψήφιο κωδικό επαλήθευσης μέσω",
+  "v2.page.enter-oob-otp.subtitle.whatsapp-name": "WhatsApp",
+  "v2.page.enter-oob-otp.subtitle.whatsapp-tail": "στο {MaskedClaimValue}",
+  "v2.page.enter-oob-otp.whatsapp-fallback.action": "Λήψη κωδικού μέσω SMS",
+  "v2.page.enter-oob-otp.whatsapp-fallback.title": "Δεν λαμβάνετε τον κωδικό στο WhatsApp;",
   "v2.page.enter-password.auth-primary.title": "Εισάγετε τον κωδικό πρόσβασης",
   "v2.page.enter-password.auth-secondary.title": "Εισάγετε τον κωδικό πρόσβασης",
   "v2.page.enter-password.default.forgot-password-button-label": "Ξέχασα τον κωδικό μου;",
@@ -1027,12 +1034,5 @@
   "v2.page.wechat-auth.default.proceed": "Προχωρήστε στη σύνδεση με WeChat",
   "v2.page.wechat-auth.default.qr-code-description": "Κάντε κλικ στο παρακάτω κουμπί για να συνεχίσετε τη σύνδεση WeChat",
   "v2.page.wechat-auth.default.show-wechat-hosted-qr-code-page": "Εμφάνιση κωδικού QR WeChat",
-  "v2.page.wechat-auth.default.title": "Σύνδεση με WeChat",
-  "v2.page.enter-oob-otp.subtitle.destination-lead": "Μόλις στείλαμε έναν {CodeLength}-ψήφιο κωδικό επαλήθευσης στο",
-  "v2.page.enter-oob-otp.subtitle.reauth-prefix": "Για την ασφάλειά σας, πρέπει να επαληθεύσουμε ότι είστε εσείς.",
-  "v2.page.enter-oob-otp.subtitle.whatsapp-lead": "Μόλις στείλαμε έναν {CodeLength}-ψήφιο κωδικό επαλήθευσης μέσω",
-  "v2.page.enter-oob-otp.subtitle.whatsapp-name": "WhatsApp",
-  "v2.page.enter-oob-otp.subtitle.whatsapp-tail": "στο {MaskedClaimValue}",
-  "v2.page.enter-oob-otp.whatsapp-fallback.action": "Λήψη κωδικού μέσω SMS",
-  "v2.page.enter-oob-otp.whatsapp-fallback.title": "Δεν λαμβάνετε τον κωδικό στο WhatsApp;"
+  "v2.page.wechat-auth.default.title": "Σύνδεση με WeChat"
 }

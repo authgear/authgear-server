@@ -648,6 +648,13 @@
   "v2.page.enter-oob-otp.auth-email-or-sms.subtitle-reauth--whatsapp": "セキュリティのため、本人確認が必要です。{MaskedClaimValue}のWhatsAppに{CodeLength}桁の確認コードを送信しました。",
   "v2.page.enter-oob-otp.auth-whatsapp.subtitle": "{MaskedClaimValue}のWhatsAppに{CodeLength}桁の確認コードを送信しました。",
   "v2.page.enter-oob-otp.default.title": "確認コード",
+  "v2.page.enter-oob-otp.subtitle.destination-lead": "{CodeLength}桁の確認コードを次の宛先に送信しました：",
+  "v2.page.enter-oob-otp.subtitle.reauth-prefix": "セキュリティのため、本人確認が必要です。",
+  "v2.page.enter-oob-otp.subtitle.whatsapp-lead": "{MaskedClaimValue}の",
+  "v2.page.enter-oob-otp.subtitle.whatsapp-name": "WhatsApp",
+  "v2.page.enter-oob-otp.subtitle.whatsapp-tail": "に{CodeLength}桁の確認コードを送信しました。",
+  "v2.page.enter-oob-otp.whatsapp-fallback.action": "SMSでコードを受け取る",
+  "v2.page.enter-oob-otp.whatsapp-fallback.title": "WhatsAppでコードを受け取れませんか？",
   "v2.page.enter-password.auth-primary.title": "パスワードを入力",
   "v2.page.enter-password.auth-secondary.title": "パスワードを入力",
   "v2.page.enter-password.default.forgot-password-button-label": "パスワードを忘れた場合",
@@ -1027,12 +1034,5 @@
   "v2.page.wechat-auth.default.proceed": "WeChat ログインを続行",
   "v2.page.wechat-auth.default.qr-code-description": "下のボタンをクリックしてWeChatログインを続行",
   "v2.page.wechat-auth.default.show-wechat-hosted-qr-code-page": "WeChat QRコードを表示",
-  "v2.page.wechat-auth.default.title": "WeChat でログイン",
-  "v2.page.enter-oob-otp.subtitle.destination-lead": "{CodeLength}桁の確認コードを次の宛先に送信しました：",
-  "v2.page.enter-oob-otp.subtitle.reauth-prefix": "セキュリティのため、本人確認が必要です。",
-  "v2.page.enter-oob-otp.subtitle.whatsapp-lead": "{MaskedClaimValue}の",
-  "v2.page.enter-oob-otp.subtitle.whatsapp-name": "WhatsApp",
-  "v2.page.enter-oob-otp.subtitle.whatsapp-tail": "に{CodeLength}桁の確認コードを送信しました。",
-  "v2.page.enter-oob-otp.whatsapp-fallback.action": "SMSでコードを受け取る",
-  "v2.page.enter-oob-otp.whatsapp-fallback.title": "WhatsAppでコードを受け取れませんか？"
+  "v2.page.wechat-auth.default.title": "WeChat でログイン"
 }
