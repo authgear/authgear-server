@@ -376,7 +376,14 @@ func getAuthenticationOptionsForLogin(ctx context.Context, deps *authflow.Depend
 	}
 
 	useAuthenticationOptionAddPrimaryOOBOTPOfAllIdentities := func(options []AuthenticateOption, deps *authflow.Dependencies, authentication model.AuthenticationFlowAuthentication, infos []*identity.Info, botProtection *config.AuthenticationFlowBotProtection) ([]AuthenticateOption, error) {
-		for _, info := range infos {
+		// The first option is the default, so send to the login ID the user entered.
+		var usedIdentityIDs []string
+		for _, m := range authflow.FindAllMilestones[MilestoneDoUseIdentity](flows.Root) {
+			if info := m.MilestoneDoUseIdentity(); info != nil {
+				usedIdentityIDs = append(usedIdentityIDs, info.ID)
+			}
+		}
+		for _, info := range sortIdentitiesUsedFirst(infos, usedIdentityIDs) {
 			options, err = useAuthenticationOptionAddPrimaryOOBOTPOfIdentity(options, deps, authentication, info, botProtection)
 			if err != nil {
 				return nil, err
@@ -453,6 +460,16 @@ func getAuthenticationOptionsForLogin(ctx context.Context, deps *authflow.Depend
 	}
 
 	return options, deviceTokenEnabled, nil
+}
+
+// sortIdentitiesUsedFirst moves the identities used in this flow to the front,
+// keeping the rest in their original order.
+func sortIdentitiesUsedFirst(infos []*identity.Info, usedIdentityIDs []string) []*identity.Info {
+	used := setutil.NewSetFromSlice(usedIdentityIDs, setutil.Identity[string])
+	out := make([]*identity.Info, 0, len(infos))
+	out = append(out, slice.Filter(infos, func(i *identity.Info) bool { return used.Has(i.ID) })...)
+	out = append(out, slice.Filter(infos, func(i *identity.Info) bool { return !used.Has(i.ID) })...)
+	return out
 }
 
 // nolint:gocognit
