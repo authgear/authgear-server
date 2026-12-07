@@ -384,6 +384,7 @@
   "v2.component.authflow-branch.default.enter-email-otp-code-instead": "Stuur code via e-mail",
   "v2.component.authflow-branch.default.enter-password-instead": "Voer wachtwoord in",
   "v2.component.authflow-branch.default.enter-phone-otp-sms-instead": "Stuur code via SMS",
+  "v2.component.authflow-branch.default.enter-phone-otp-to-target-instead": "Stuur code naar {target}",
   "v2.component.authflow-branch.default.enter-phone-otp-whatsapp-instead": "Stuur code via WhatsApp",
   "v2.component.authflow-branch.default.enter-recovery-code-instead": "Gebruik een herstelcode",
   "v2.component.authflow-branch.default.enter-secondary-password-instead": "Voer extra wachtwoord in",

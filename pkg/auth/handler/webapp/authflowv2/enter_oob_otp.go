@@ -145,13 +145,13 @@ func (h *AuthflowV2EnterOOBOTPHandler) GetData(w http.ResponseWriter, r *http.Re
 	viewmodels.Embed(data, screenViewModel)
 
 	branchViewModel := viewmodels.NewAuthflowBranchViewModel(screen)
-	viewmodels.Embed(data, branchViewModel)
-
 	data["SMSFallbackBranch"] = viewmodels.FindSMSFallbackBranch(
 		screen.Screen.TakenBranchIndex,
 		model.AuthenticatorOOBChannel(screenViewModel.Channel),
 		branchViewModel.Branches,
 	)
+	branchViewModel.Branches = viewmodels.ExcludeTakenTargetBranches(screen.Screen.TakenBranchIndex, branchViewModel.Branches)
+	viewmodels.Embed(data, branchViewModel)
 
 	return data, nil
 }

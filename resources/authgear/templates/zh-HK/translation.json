@@ -384,6 +384,7 @@
   "v2.component.authflow-branch.default.enter-email-otp-code-instead": "以電郵接收一次性密碼",
   "v2.component.authflow-branch.default.enter-password-instead": "輸入密碼",
   "v2.component.authflow-branch.default.enter-phone-otp-sms-instead": "以短訊接收一次性密碼",
+  "v2.component.authflow-branch.default.enter-phone-otp-to-target-instead": "傳送一次性密碼至 {target}",
   "v2.component.authflow-branch.default.enter-phone-otp-whatsapp-instead": "以WhatsApp接收一次性密碼",
   "v2.component.authflow-branch.default.enter-recovery-code-instead": "使用備用碼",
   "v2.component.authflow-branch.default.enter-secondary-password-instead": "輸入輔助密碼",

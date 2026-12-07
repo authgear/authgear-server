@@ -384,6 +384,7 @@
   "v2.component.authflow-branch.default.enter-email-otp-code-instead": "メールでコードを送信",
   "v2.component.authflow-branch.default.enter-password-instead": "パスワードを入力",
   "v2.component.authflow-branch.default.enter-phone-otp-sms-instead": "SMSでコードを送信",
+  "v2.component.authflow-branch.default.enter-phone-otp-to-target-instead": "{target}にコードを送信",
   "v2.component.authflow-branch.default.enter-phone-otp-whatsapp-instead": "WhatsAppでコードを送信",
   "v2.component.authflow-branch.default.enter-recovery-code-instead": "回復コードを使用",
   "v2.component.authflow-branch.default.enter-secondary-password-instead": "追加のパスワードを入力",

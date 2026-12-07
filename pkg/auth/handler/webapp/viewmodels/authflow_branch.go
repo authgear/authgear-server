@@ -106,6 +106,13 @@ func newAuthflowBranchViewModelStepAuthenticate(screen *webapp.AuthflowScreenWit
 
 	addChannelBranch := func(idx int, o declarative.AuthenticateOptionForOutput) {
 		for _, channel := range o.Channels {
+			// Offer each phone once, via WhatsApp. SMS stays reachable from the
+			// WhatsApp code page, and for the current phone it backs that page's fallback.
+			if channel == model.AuthenticatorOOBChannelSMS &&
+				slices.Contains(o.Channels, model.AuthenticatorOOBChannelWhatsapp) &&
+				idx != takenBranchIndex {
+				continue
+			}
 			branch := AuthflowBranch{
 				Authentication:   o.Authentication,
 				Index:            idx,
@@ -264,4 +271,22 @@ func FindSMSFallbackBranch(takenBranchIndex *int, sentChannel model.Authenticato
 		}
 	}
 	return nil
+}
+
+// ExcludeTakenTargetBranches drops the other channels of the target a code
+// was just sent to. The OTP page offers its own fallback for that target.
+func ExcludeTakenTargetBranches(takenBranchIndex *int, branches []AuthflowBranch) []AuthflowBranch {
+	// The verify step has a single target and leaves the index unset.
+	index := 0
+	if takenBranchIndex != nil {
+		index = *takenBranchIndex
+	}
+	var out []AuthflowBranch
+	for _, b := range branches {
+		if b.Channel != "" && b.Index == index {
+			continue
+		}
+		out = append(out, b)
+	}
+	return out
 }

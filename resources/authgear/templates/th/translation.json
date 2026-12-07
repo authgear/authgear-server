@@ -384,6 +384,7 @@
   "v2.component.authflow-branch.default.enter-email-otp-code-instead": "ส่งรหัสผ่าน Email",
   "v2.component.authflow-branch.default.enter-password-instead": "ป้อนรหัสผ่าน",
   "v2.component.authflow-branch.default.enter-phone-otp-sms-instead": "ส่งรหัสผ่าน SMS",
+  "v2.component.authflow-branch.default.enter-phone-otp-to-target-instead": "ส่งรหัสไปที่ {target}",
   "v2.component.authflow-branch.default.enter-phone-otp-whatsapp-instead": "ส่งรหัสผ่าน WhatsApp",
   "v2.component.authflow-branch.default.enter-recovery-code-instead": "ใช้รหัสกู้คืน",
   "v2.component.authflow-branch.default.enter-secondary-password-instead": "ป้อนรหัสผ่านเพิ่มเติม",

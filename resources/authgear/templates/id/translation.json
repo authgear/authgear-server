@@ -384,6 +384,7 @@
   "v2.component.authflow-branch.default.enter-email-otp-code-instead": "Kirim kode melalui Email",
   "v2.component.authflow-branch.default.enter-password-instead": "Masukkan kata sandi",
   "v2.component.authflow-branch.default.enter-phone-otp-sms-instead": "Kirim kode melalui SMS",
+  "v2.component.authflow-branch.default.enter-phone-otp-to-target-instead": "Kirim kode ke {target}",
   "v2.component.authflow-branch.default.enter-phone-otp-whatsapp-instead": "Kirim kode melalui WhatsApp",
   "v2.component.authflow-branch.default.enter-recovery-code-instead": "Gunakan kode pemulihan",
   "v2.component.authflow-branch.default.enter-secondary-password-instead": "Masukkan kata sandi tambahan",

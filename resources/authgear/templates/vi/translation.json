@@ -384,6 +384,7 @@
   "v2.component.authflow-branch.default.enter-email-otp-code-instead": "Gửi mã qua Email",
   "v2.component.authflow-branch.default.enter-password-instead": "Nhập mật khẩu",
   "v2.component.authflow-branch.default.enter-phone-otp-sms-instead": "Gửi mã qua SMS",
+  "v2.component.authflow-branch.default.enter-phone-otp-to-target-instead": "Gửi mã đến {target}",
   "v2.component.authflow-branch.default.enter-phone-otp-whatsapp-instead": "Gửi mã qua WhatsApp",
   "v2.component.authflow-branch.default.enter-recovery-code-instead": "Sử dụng mã khôi phục",
   "v2.component.authflow-branch.default.enter-secondary-password-instead": "Nhập mật khẩu bổ sung",

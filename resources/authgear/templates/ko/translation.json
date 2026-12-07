@@ -384,6 +384,7 @@
   "v2.component.authflow-branch.default.enter-email-otp-code-instead": "이메일로 코드 보내기",
   "v2.component.authflow-branch.default.enter-password-instead": "비밀번호 입력",
   "v2.component.authflow-branch.default.enter-phone-otp-sms-instead": "SMS로 코드 보내기",
+  "v2.component.authflow-branch.default.enter-phone-otp-to-target-instead": "{target}(으)로 코드 보내기",
   "v2.component.authflow-branch.default.enter-phone-otp-whatsapp-instead": "WhatsApp으로 코드 보내기",
   "v2.component.authflow-branch.default.enter-recovery-code-instead": "복구 코드 사용",
   "v2.component.authflow-branch.default.enter-secondary-password-instead": "추가 비밀번호 입력",

@@ -384,6 +384,7 @@
   "v2.component.authflow-branch.default.enter-email-otp-code-instead": "Wyślij kod przez Email",
   "v2.component.authflow-branch.default.enter-password-instead": "Wprowadź hasło",
   "v2.component.authflow-branch.default.enter-phone-otp-sms-instead": "Wyślij kod przez SMS",
+  "v2.component.authflow-branch.default.enter-phone-otp-to-target-instead": "Wyślij kod na numer {target}",
   "v2.component.authflow-branch.default.enter-phone-otp-whatsapp-instead": "Wyślij kod przez WhatsApp",
   "v2.component.authflow-branch.default.enter-recovery-code-instead": "Użyj kodu odzyskiwania",
   "v2.component.authflow-branch.default.enter-secondary-password-instead": "Wprowadź dodatkowe hasło",

@@ -384,6 +384,7 @@
   "v2.component.authflow-branch.default.enter-email-otp-code-instead": "Ipadala ang code sa pamamagitan ng Email",
   "v2.component.authflow-branch.default.enter-password-instead": "Ilagay ang password",
   "v2.component.authflow-branch.default.enter-phone-otp-sms-instead": "Ipadala ang code sa pamamagitan ng SMS",
+  "v2.component.authflow-branch.default.enter-phone-otp-to-target-instead": "Ipadala ang code sa {target}",
   "v2.component.authflow-branch.default.enter-phone-otp-whatsapp-instead": "Ipadala ang code sa pamamagitan ng WhatsApp",
   "v2.component.authflow-branch.default.enter-recovery-code-instead": "Gumamit ng recovery code",
   "v2.component.authflow-branch.default.enter-secondary-password-instead": "Ilagay ang karagdagang password",

@@ -384,6 +384,7 @@
   "v2.component.authflow-branch.default.enter-email-otp-code-instead": "通过电子邮件发送代码",
   "v2.component.authflow-branch.default.enter-password-instead": "输入密码",
   "v2.component.authflow-branch.default.enter-phone-otp-sms-instead": "通过短信发送代码",
+  "v2.component.authflow-branch.default.enter-phone-otp-to-target-instead": "发送代码至{target}",
   "v2.component.authflow-branch.default.enter-phone-otp-whatsapp-instead": "通过WhatsApp发送代码",
   "v2.component.authflow-branch.default.enter-recovery-code-instead": "使用恢复代码",
   "v2.component.authflow-branch.default.enter-secondary-password-instead": "输入附加密码",

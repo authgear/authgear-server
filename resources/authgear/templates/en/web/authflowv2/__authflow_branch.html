@@ -1,7 +1,6 @@
 {{- define "authflowv2/__authflow_branch.html" }}
 
 {{- $textButtons := eq $.BranchButtonVariant "text" -}}
-{{- $showWhatsappFallback := eq $.ShowOTPWhatsAppSMSFallback true -}}
 {{- $btnClass := "secondary-btn w-full flex gap-x-2" -}}
 {{- $contentClass := "secondary-btn__alternative-option-content--no-badge" -}}
 {{- $listClass := "flex flex-col gap-y-3" -}}
@@ -11,15 +10,7 @@
   {{- $listClass = "otp-alt-list" -}}
 {{- end -}}
 
-{{- $visibleCount := 0 -}}
-{{- range $.Branches -}}
-  {{- $hidePhoneChannelFallback := and $showWhatsappFallback (or (and (eq $.Channel "whatsapp") (eq .Channel "sms")) (and (eq $.Channel "sms") (eq .Channel "whatsapp"))) -}}
-  {{- if not $hidePhoneChannelFallback -}}
-    {{- $visibleCount = add $visibleCount 1 -}}
-  {{- end -}}
-{{- end -}}
-
-{{- if gt $visibleCount 0 }}
+{{- if (len $.Branches) }}
   {{ template "authflowv2/__divider.html" . }}
 
 <div class="{{ $listClass }}">
@@ -49,8 +40,7 @@
 {{- end }}
 
 {{- range $.Branches }}
-  {{- $hidePhoneChannelFallback := and $showWhatsappFallback (or (and (eq $.Channel "whatsapp") (eq .Channel "sms")) (and (eq $.Channel "sms") (eq .Channel "whatsapp"))) -}}
-  {{- if or (eq .Authentication "recovery_code") $hidePhoneChannelFallback -}}
+  {{- if eq .Authentication "recovery_code" -}}
   {{ else }}
   <form 
     method="post"
@@ -165,14 +155,8 @@
             {{- end }}
           {{- end }}
           {{- if (or (eq .Authentication "primary_oob_otp_sms") (eq .Authentication "secondary_oob_otp_sms")) }}
-            {{- if eq .Channel "sms" }}
             <span class="material-icons secondary-btn__icon--material">phone_iphone</span>
-            {{ include "v2.component.authflow-branch.default.enter-phone-otp-sms-instead" nil }}
-            {{- end }}
-            {{- if eq .Channel "whatsapp" }}
-            <span class="sso-icon whatsapp-icon secondary-btn__icon--sso-icon"></span>
-            {{ include "v2.component.authflow-branch.default.enter-phone-otp-whatsapp-instead" nil }}
-            {{- end }}
+            {{ include "v2.component.authflow-branch.default.enter-phone-otp-to-target-instead" (dict "target" .MaskedClaimValue) }}
           {{- end }}
         {{- end }}
 

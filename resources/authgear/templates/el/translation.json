@@ -384,6 +384,7 @@
   "v2.component.authflow-branch.default.enter-email-otp-code-instead": "Αποστολή κωδικού μέσω Email",
   "v2.component.authflow-branch.default.enter-password-instead": "Εισάγετε τον κωδικό πρόσβασης",
   "v2.component.authflow-branch.default.enter-phone-otp-sms-instead": "Αποστολή κωδικού μέσω SMS",
+  "v2.component.authflow-branch.default.enter-phone-otp-to-target-instead": "Αποστολή κωδικού στο {target}",
   "v2.component.authflow-branch.default.enter-phone-otp-whatsapp-instead": "Αποστολή κωδικού μέσω WhatsApp",
   "v2.component.authflow-branch.default.enter-recovery-code-instead": "Χρησιμοποιήστε έναν κωδικό ανάκτησης",
   "v2.component.authflow-branch.default.enter-secondary-password-instead": "Εισάγετε τον πρόσθετο κωδικό πρόσβασης",
