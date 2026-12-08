@@ -25,6 +25,7 @@ resources/authgear/templates/en/web/authflowv2/__locale_input.html:6:16: invalid
 resources/authgear/templates/en/web/authflowv2/__locale_input.html:10:21: translation key not defined: "%s %s"
 resources/authgear/templates/en/web/authflowv2/__new_password_field.html:54:33: translation key not defined: "%s %s"
 resources/authgear/templates/en/web/authflowv2/__new_password_field.html:79:38: translation key not defined: "%s %s"
+resources/authgear/templates/en/web/authflowv2/__otp_input.html:91:7: invalid translation key: "."
 resources/authgear/templates/en/web/authflowv2/__page_frame.html:12:18: template translation is forbidden: `page-content`
 resources/authgear/templates/en/web/authflowv2/__password_field.html:21:20: translation key not defined: "%s %s"
 resources/authgear/templates/en/web/authflowv2/__password_input.html:31:31: template translation is forbidden: `v2.component.password-input.default.placeholder-password`
@@ -69,5 +70,5 @@ resources/authgear/templates/en/web/authflowv2/settings_sessions.html:47:29: tra
 resources/authgear/templates/en/web/authflowv2/signup.html:109:26: translation key not defined: "v2.page.signup-login.continue.subtitle-%v"
 resources/authgear/templates/en/web/authflowv2/signup.html:118:26: translation key not defined: "v2.page.signup.continue.subtitle-%v"
 resources/authgear/templates/en/web/authflowv2/signup.html:333:35: translation key not defined: "%s-icon"
-71 errors found
+72 errors found
 exit status 1
