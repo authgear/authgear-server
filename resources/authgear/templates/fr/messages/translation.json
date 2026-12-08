@@ -149,40 +149,40 @@
     "Disclaimer": "Ne le partagez avec personne."
   },
   "SendPasswordToExistingUser": {
-    "Title": "Votre mot de passe a été modifié : voici votre nouveau mot de passe",
+    "Title": "Votre mot de passe a été modifié : voici votre nouveau mot de passe",
     "Body": "Votre mot de passe pour {{ template \"app.name\" }} a été modifié par un administrateur.",
-    "Label": "Votre nouveau mot de passe :",
+    "Label": "Votre nouveau mot de passe :",
     "Password": "{{ .Password }}",
     "Disclaimer": "Pour des raisons de sécurité, nous vous recommandons de vous connecter et de mettre à jour votre mot de passe avec quelque chose de plus mémorable.",
-    "TipsHeader": "Conseils de sécurité :",
+    "TipsHeader": "Conseils de sécurité :",
     "Tip1": "• Ne partagez jamais votre mot de passe avec qui que ce soit.",
     "Tip2": "• Utilisez un mot de passe unique pour chacun de vos comptes en ligne."
   },
   "SendPasswordToExistingUserTXT": {
-    "Title": "Votre mot de passe a été modifié : voici votre nouveau mot de passe",
+    "Title": "Votre mot de passe a été modifié : voici votre nouveau mot de passe",
     "Body": "Votre mot de passe pour {{ template \"app.name\" }} a été modifié par un administrateur.",
-    "Label": "Votre nouveau mot de passe :",
+    "Label": "Votre nouveau mot de passe :",
     "Password": "{{ .Password }}",
     "Disclaimer": "Pour des raisons de sécurité, nous vous recommandons de vous connecter et de mettre à jour votre mot de passe avec quelque chose de plus mémorable.",
-    "TipsHeader": "Conseils de sécurité :",
+    "TipsHeader": "Conseils de sécurité :",
     "Tip1": "- Ne partagez jamais votre mot de passe avec qui que ce soit.",
     "Tip2": "- Utilisez un mot de passe unique pour chacun de vos comptes en ligne."
   },
   "SendPasswordToNewUser": {
-    "Title": "Commençons avec votre compte {{ template \"app.name\" }} !",
+    "Title": "Commençons avec votre compte {{ template \"app.name\" }} !",
     "Body": "Nous sommes ravis de vous accueillir sur {{ template \"app.name\" }}. Voici tout ce dont vous avez besoin pour configurer votre compte et commencer.",
-    "EmailLabel": "Votre compte {{ template \"app.name\" }} :",
+    "EmailLabel": "Votre compte {{ template \"app.name\" }} :",
     "Email": "{{ .Email }}",
-    "PasswordLabel": "Votre mot de passe temporaire :",
+    "PasswordLabel": "Votre mot de passe temporaire :",
     "Password": "{{ .Password }}",
     "Instruction": "Connectez-vous à {{ template \"app.name\" }} avec votre email et votre mot de passe temporaire. Veuillez changer votre mot de passe après vous être connecté."
   },
   "SendPasswordToNewUserTXT": {
-    "Title": "Commençons avec votre compte {{ template \"app.name\" }} !",
+    "Title": "Commençons avec votre compte {{ template \"app.name\" }} !",
     "Body": "Nous sommes ravis de vous accueillir sur {{ template \"app.name\" }}. Voici tout ce dont vous avez besoin pour configurer votre compte et commencer.",
-    "EmailLabel": "Votre compte {{ template \"app.name\" }} :",
+    "EmailLabel": "Votre compte {{ template \"app.name\" }} :",
     "Email": "{{ .Email }}",
-    "PasswordLabel": "Votre mot de passe temporaire :",
+    "PasswordLabel": "Votre mot de passe temporaire :",
     "Password": "{{ .Password }}",
     "Instruction": "Connectez-vous à {{ template \"app.name\" }} avec votre email et votre mot de passe temporaire. Veuillez changer votre mot de passe après vous être connecté."
   },
