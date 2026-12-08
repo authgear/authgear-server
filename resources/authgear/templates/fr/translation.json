@@ -415,7 +415,7 @@
   "v2.component.button.default.label-terminate": "Terminer",
   "v2.component.device-token-checkbox.default.label": "Mémoriser cet appareil et ne plus me le demander",
   "v2.component.divider.default.or-label": "ou",
-  "v2.component.error-tracking-id.default.label": "ID de suivi: {TrackingID}",
+  "v2.component.error-tracking-id.default.label": "ID de suivi : {TrackingID}",
   "v2.component.form-field.default.required-error": "Ce champ est obligatoire",
   "v2.component.form-field.default.required-marker": "*",
   "v2.component.input.default.placeholder-email": "Adresse email",
