@@ -133,3 +133,50 @@ value:
   optional: false
   one_of:
   - authentication: primary_password
+---
+part: AuthenticationFlowLoginFlow
+name: account-linking-oauth
+error: null
+value:
+  name: id
+  steps:
+  - type: identify
+    one_of:
+    - identification: oauth
+      account_linking:
+        oauth:
+        - name: google_link_by_email
+          action: login_and_link
+          login_flow: other
+---
+part: AuthenticationFlowLoginFlow
+name: account-linking-login-id-is-not-allowed
+error: |-
+  invalid value:
+  /steps/0/one_of/0/account_linking/login_id: 
+value:
+  name: id
+  steps:
+  - type: identify
+    one_of:
+    - identification: oauth
+      account_linking:
+        login_id:
+        - name: email_linking
+          action: login_and_link
+---
+part: AuthenticationFlowLoginFlow
+name: account-linking-only-on-oauth
+error: |-
+  invalid value:
+  /steps/0/one_of/0: not
+value:
+  name: id
+  steps:
+  - type: identify
+    one_of:
+    - identification: email
+      account_linking:
+        oauth:
+        - name: google_link_by_email
+          action: login_and_link

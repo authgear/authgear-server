@@ -1,0 +1,332 @@
+name: Account linking - Incoming OAuth - conflicts OAuth - signup
+authgear.yaml:
+  override: |
+    authentication:
+      identities:
+        - login_id
+        - oauth
+    identity:
+      oauth:
+        providers:
+          - alias: google
+            client_id: "google"
+            type: google
+          - alias: facebook
+            client_id: "facebook"
+            type: facebook
+    account_linking:
+      oauth:
+        - alias: facebook
+          action: login_and_link
+          oauth_claim:
+            pointer: "/email"
+          user_profile:
+            pointer: "/email"
+    authentication_flow:
+      signup_flows:
+        - name: f1
+          steps:
+          - type: identify
+            one_of:
+            - identification: oauth
+      login_flows:
+        - name: f1
+          steps:
+          - type: identify
+            one_of:
+            - identification: oauth
+# The existing user has a Google identity only.
+before:
+  - type: user_import
+    user_import: google_user.json
+  - type: custom_sql
+    custom_sql:
+      path: google_user.sql
+steps:
+  - action: "create"
+    input: |
+      {
+        "type": "signup",
+        "name": "f1"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "identify"
+          }
+        }
+
+  - action: input
+    input: |
+      {
+        "identification": "oauth",
+        "alias": "facebook",
+        "redirect_uri": "http://mock"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "identify",
+            "data": {
+              "oauth_authorization_url": "[[string]]"
+            }
+          }
+        }
+
+  - action: oauth_redirect
+    to: "{{ .prev.result.action.data.oauth_authorization_url }}"
+    redirect_uri: http://mock
+    output:
+      result: |
+        {
+          "query": "[[string]]"
+        }
+
+  # The Facebook identity is unknown, and its email matches the Google identity.
+  - action: input
+    input: |
+      {
+        "query": "{{ .prev.result.query }}"
+      }
+    output:
+      result: |
+        {
+          "type": "signup",
+          "action": {
+            "type": "identify",
+            "identification": "oauth",
+            "data": {
+              "type": "account_linking_identification_data"
+            }
+          }
+        }
+
+  # Selecting the Google identity proves ownership with Google.
+  - action: input
+    input: |
+      {
+        "index": 0,
+        "redirect_uri": "http://mock"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "identify",
+            "identification": "oauth",
+            "data": {
+              "type": "oauth_data",
+              "alias": "google",
+              "oauth_provider_type": "google",
+              "oauth_authorization_url": "[[string]]"
+            }
+          }
+        }
+
+  - action: oauth_redirect
+    to: "{{ .prev.result.action.data.oauth_authorization_url }}"
+    redirect_uri: http://mock
+    output:
+      result: |
+        {
+          "query": "[[string]]"
+        }
+
+  - action: input
+    input: |
+      {
+        "query": "{{ .prev.result.query }}"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "finished"
+          }
+        }
+
+  - action: query
+    query: |
+      SELECT
+        (SELECT COUNT(*) FROM _auth_user WHERE app_id = '{{ .AppID }}') AS user_count,
+        (
+          SELECT string_agg(o.provider_type, ',' ORDER BY o.provider_type)
+          FROM _auth_identity_oauth o
+          JOIN _auth_identity i ON i.id = o.id
+          WHERE i.app_id = '{{ .AppID }}'
+            AND i.user_id = (SELECT user_id FROM _auth_identity WHERE id = '{{ .AppID }}__google__')
+        ) AS linked_providers
+    query_output:
+      rows: |
+        [
+          {
+            "user_count": "1",
+            "linked_providers": "facebook,google"
+          }
+        ]
+---
+name: Account linking - Incoming OAuth - conflicts OAuth - login
+authgear.yaml:
+  override: |
+    authentication:
+      identities:
+        - login_id
+        - oauth
+    identity:
+      oauth:
+        providers:
+          - alias: google
+            client_id: "google"
+            type: google
+          - alias: facebook
+            client_id: "facebook"
+            type: facebook
+    account_linking:
+      oauth:
+        - alias: facebook
+          action: login_and_link
+          oauth_claim:
+            pointer: "/email"
+          user_profile:
+            pointer: "/email"
+    authentication_flow:
+      login_flows:
+        - name: f1
+          steps:
+          - type: identify
+            one_of:
+            - identification: oauth
+# The existing user has a Google identity only.
+before:
+  - type: user_import
+    user_import: google_user.json
+  - type: custom_sql
+    custom_sql:
+      path: google_user.sql
+steps:
+  - action: "create"
+    input: |
+      {
+        "type": "login",
+        "name": "f1"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "identify"
+          }
+        }
+
+  - action: input
+    input: |
+      {
+        "identification": "oauth",
+        "alias": "facebook",
+        "redirect_uri": "http://mock"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "identify",
+            "data": {
+              "oauth_authorization_url": "[[string]]"
+            }
+          }
+        }
+
+  - action: oauth_redirect
+    to: "{{ .prev.result.action.data.oauth_authorization_url }}"
+    redirect_uri: http://mock
+    output:
+      result: |
+        {
+          "query": "[[string]]"
+        }
+
+  # The Facebook identity is unknown, and its email matches the Google identity.
+  - action: input
+    input: |
+      {
+        "query": "{{ .prev.result.query }}"
+      }
+    output:
+      result: |
+        {
+          "type": "login",
+          "action": {
+            "type": "identify",
+            "identification": "oauth",
+            "data": {
+              "type": "account_linking_identification_data"
+            }
+          }
+        }
+
+  # Selecting the Google identity proves ownership with Google.
+  - action: input
+    input: |
+      {
+        "index": 0,
+        "redirect_uri": "http://mock"
+      }
+    output:
+      result: |
+        {
+          "type": "login",
+          "action": {
+            "type": "identify",
+            "identification": "oauth",
+            "data": {
+              "type": "oauth_data",
+              "alias": "google",
+              "oauth_provider_type": "google",
+              "oauth_authorization_url": "[[string]]"
+            }
+          }
+        }
+
+  - action: oauth_redirect
+    to: "{{ .prev.result.action.data.oauth_authorization_url }}"
+    redirect_uri: http://mock
+    output:
+      result: |
+        {
+          "query": "[[string]]"
+        }
+
+  - action: input
+    input: |
+      {
+        "query": "{{ .prev.result.query }}"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "finished"
+          }
+        }
+
+  - action: query
+    query: |
+      SELECT
+        (SELECT COUNT(*) FROM _auth_user WHERE app_id = '{{ .AppID }}') AS user_count,
+        (
+          SELECT string_agg(o.provider_type, ',' ORDER BY o.provider_type)
+          FROM _auth_identity_oauth o
+          JOIN _auth_identity i ON i.id = o.id
+          WHERE i.app_id = '{{ .AppID }}'
+            AND i.user_id = (SELECT user_id FROM _auth_identity WHERE id = '{{ .AppID }}__google__')
+        ) AS linked_providers
+    query_output:
+      rows: |
+        [
+          {
+            "user_count": "1",
+            "linked_providers": "facebook,google"
+          }
+        ]

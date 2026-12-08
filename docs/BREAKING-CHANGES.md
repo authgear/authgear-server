@@ -18,6 +18,14 @@ make logs-summary A=2026-01-01.0 B=2026-02-01.0
 
 ## [Unreleased]
 
+### A login flow can return an account linking step for an unknown OAuth identity
+
+A login flow used to fail with `UserNotFound` when the user identifies with an OAuth provider whose identity does not belong to any user. Now, when the identity matches existing identities and every match has `action: login_and_link`, the flow returns an `identify` action with data type `account_linking_identification_data` instead. See [Account Linking in Login Flow](./specs/account-linking.md#account-linking-in-login-flow).
+
+**Affects** a custom UI on the Authentication Flow API that runs a `login` flow, in a project whose `account_linking.oauth` has `action: login_and_link`. A UI that treats `UserNotFound` as the cue to start a `signup` flow, or that does not handle `account_linking_identification_data` in a `login` flow, stops at that step.
+
+**What to do** — handle `account_linking_identification_data` in the `login` flow, as in the `signup` flow. To keep the old behavior in a login flow only, give the `account_linking.oauth` item a `name`, and override it with `action: error` in `account_linking` on the `oauth` branch of the login flow's `identify` step.
+
 ## [2026-09-23.0]
 
 ### Outbound requests to private and loopback addresses are refused

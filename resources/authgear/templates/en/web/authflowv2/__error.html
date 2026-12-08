@@ -364,7 +364,11 @@
   {{ end }}
   {{/* Tell the end-user the account is not found if there is no conflict */}}
   {{ if not $is_conflict }}
-    <span>{{ include "v2.error.account-not-found" $dict }}</span>
+    {{ if $.PublicSignupDisabled }}
+      <span>{{ include "v2.error.account-not-found-public-signup-disabled" $dict }}</span>
+    {{ else }}
+      <span>{{ include "v2.error.account-not-found" $dict }}</span>
+    {{ end }}
   {{ end }}
   {{/* Tell the end-user these is a conflict */}}
   {{/* and give suggestion contextually */}}

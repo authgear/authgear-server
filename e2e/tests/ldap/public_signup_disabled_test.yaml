@@ -1,0 +1,83 @@
+name: Login with LDAP - public signup disabled - unknown LDAP user
+authgear.yaml:
+  override: |
+    authentication:
+      public_signup_disabled: true
+before:
+  - type: custom_sql
+    custom_sql:
+      path: users.sql
+steps:
+  - action: create
+    input: |
+      {
+        "type": "login",
+        "name": "default"
+      }
+    output:
+      result: |
+        {
+          "type": "login",
+          "action": {
+            "type": "identify"
+          }
+        }
+
+  # bjane is in the LDAP server but not in Authgear. AuthUI uses the login flow when public signup is disabled.
+  - action: input
+    input: |
+      {
+        "identification": "ldap",
+        "server_name": "ldap-server-1",
+        "username": "bjane",
+        "password": "bjanepassword"
+      }
+    output:
+      error: |
+        {
+          "reason": "UserNotFound",
+          "info": {
+            "IdentityTypeIncoming": "ldap"
+          }
+        }
+---
+name: Signup/Login with LDAP - public signup disabled - unknown LDAP user
+authgear.yaml:
+  override: |
+    authentication:
+      public_signup_disabled: true
+before:
+  - type: custom_sql
+    custom_sql:
+      path: users.sql
+steps:
+  - action: create
+    input: |
+      {
+        "type": "signup_login",
+        "name": "default"
+      }
+    output:
+      result: |
+        {
+          "type": "signup_login",
+          "action": {
+            "type": "identify"
+          }
+        }
+
+  # signup_login switches an unknown LDAP user to the signup flow, which rejects it.
+  # This is why AuthUI does not use signup_login when public signup is disabled.
+  - action: input
+    input: |
+      {
+        "identification": "ldap",
+        "server_name": "ldap-server-1",
+        "username": "bjane",
+        "password": "bjanepassword"
+      }
+    output:
+      error: |
+        {
+          "reason": "AuthenticationFlowNoPublicSignup"
+        }

@@ -471,6 +471,7 @@
   "v2.component.verify-bot-protection.default.title": "Đang kiểm tra hệ thống của bạn...",
   "v2.error.account-conflict": "{ IdentityTypeIncoming, select, login_id {{FlowType, select, login {Có vẻ như bạn đã sử dụng {OAuthProviderNameExisting} để đăng nhập trước đây.} other {Tài khoản {LoginIDNameIncoming} này đã được đăng ký.}}} oauth {Có vẻ như bạn chưa liên kết với tài khoản {OAuthProviderNameIncoming} đó.} other {Tài khoản này đã được đăng ký} }",
   "v2.error.account-not-found": "{ IdentityTypeIncoming, select, login_id {{ LoginIDTypeIncoming, select, email {Email này} phone {Số điện thoại này} username {Tên người dùng này} other {Định danh này} }} oauth {Email này} other {Định danh này} } không thể tìm thấy. Bạn có muốn tạo một tài khoản không?",
+  "v2.error.account-not-found-public-signup-disabled": "Không tìm thấy { IdentityTypeIncoming, select, login_id {{ LoginIDTypeIncoming, select, email {email này} phone {số điện thoại này} username {tên người dùng này} other {danh tính này} }} oauth {email này} other {danh tính này} }.",
   "v2.error.allowed-characters": "Chỉ cho phép các ký tự sau: {kinds}",
   "v2.error.blocked-by-fraud-protection": "Quá nhiều lần thử. Vui lòng đợi một lúc trước khi thử lại.",
   "v2.error.bot-protection-cloudflare": "Đã xảy ra sự cố với Cloudflare Turnstile, vui lòng liên hệ với bộ phận hỗ trợ.",

@@ -9,6 +9,7 @@ import (
 	"github.com/authgear/authgear-server/pkg/api/event/nonblocking"
 	"github.com/authgear/authgear-server/pkg/api/model"
 	authflow "github.com/authgear/authgear-server/pkg/lib/authenticationflow"
+	"github.com/authgear/authgear-server/pkg/lib/authn/identity"
 	"github.com/authgear/authgear-server/pkg/lib/config"
 	"github.com/authgear/authgear-server/pkg/lib/session"
 	"github.com/authgear/authgear-server/pkg/lib/session/idpsession"
@@ -25,6 +26,8 @@ type IntentLoginFlow struct {
 	TargetUserID  string                 `json:"target_user_id,omitempty"`
 	FlowReference authflow.FlowReference `json:"flow_reference,omitempty"`
 	JSONPointer   jsonpointer.T          `json:"json_pointer,omitempty"`
+	// AccountLinkingIdentitySpec is the identity to add to TargetUserID when the login completes.
+	AccountLinkingIdentitySpec *identity.Spec `json:"account_linking_identity_spec,omitempty"`
 }
 
 var _ authflow.PublicFlow = &IntentLoginFlow{}
@@ -69,7 +72,9 @@ func (i *IntentLoginFlow) ReactTo(ctx context.Context, deps *authflow.Dependenci
 			FlowReference: i.FlowReference,
 			JSONPointer:   i.JSONPointer,
 		}), nil
-	case len(flows.Nearest.Nodes) == 2:
+	case i.AccountLinkingIdentitySpec != nil && !i.isAccountLinkingIdentityCreated(flows):
+		return i.newNodeDoCreateLinkedIdentity(ctx, deps, flows)
+	default:
 		userID, err := i.userID(flows)
 		if err != nil {
 			return nil, err
@@ -90,8 +95,26 @@ func (i *IntentLoginFlow) ReactTo(ctx context.Context, deps *authflow.Dependenci
 		}
 		return authflow.NewNodeSimple(n), nil
 	}
+}
 
-	return nil, authflow.ErrIncompatibleInput
+func (i *IntentLoginFlow) isAccountLinkingIdentityCreated(flows authflow.Flows) bool {
+	_, _, ok := authflow.FindMilestoneInCurrentFlow[MilestoneDoCreateIdentity](flows)
+	return ok
+}
+
+func (i *IntentLoginFlow) newNodeDoCreateLinkedIdentity(ctx context.Context, deps *authflow.Dependencies, flows authflow.Flows) (authflow.ReactToResult, error) {
+	userID, err := i.userID(flows)
+	if err != nil {
+		return nil, err
+	}
+	info, err := newIdentityInfo(ctx, deps, userID, i.AccountLinkingIdentitySpec)
+	if err != nil {
+		return nil, err
+	}
+	return NewNodeDoCreateIdentityReactToResult(ctx, deps, flows, NodeDoCreateIdentityOptions{
+		Identity:     info,
+		IdentitySpec: i.AccountLinkingIdentitySpec,
+	})
 }
 
 func (i *IntentLoginFlow) GetEffects(ctx context.Context, deps *authflow.Dependencies, flows authflow.Flows) ([]authflow.Effect, error) {

@@ -471,6 +471,7 @@
   "v2.component.verify-bot-protection.default.title": "A verificar o seu sistema...",
   "v2.error.account-conflict": "{ IdentityTypeIncoming, select, login_id {{FlowType, select, login {Parece que você usou {OAuthProviderNameExisting} para login antes.} other {Este {LoginIDNameIncoming} já está registrado.}}} oauth {Parece que você ainda não vinculou essa conta {OAuthProviderNameIncoming}.} other {Esta conta já está registrada} }",
   "v2.error.account-not-found": "{ IdentityTypeIncoming, select, login_id {{ LoginIDTypeIncoming, select, email {Este email} phone {Este número de telefone} username {Este nome de usuário} other {Esta identidade} }} oauth {Este email} other {Esta identidade} } não pode ser encontrado. Você deseja criar uma conta?",
+  "v2.error.account-not-found-public-signup-disabled": "Não foi possível encontrar { IdentityTypeIncoming, select, login_id {{ LoginIDTypeIncoming, select, email {este email} phone {este número de telefone} username {este nome de utilizador} other {esta identidade} }} oauth {este email} other {esta identidade} }.",
   "v2.error.allowed-characters": "Apenas são permitidos os seguintes carateres: {kinds}",
   "v2.error.blocked-by-fraud-protection": "Demasiadas tentativas. Aguarde um momento antes de tentar novamente.",
   "v2.error.bot-protection-cloudflare": "Algo correu mal com o Cloudflare Turnstile, por favor contacte o suporte.",
