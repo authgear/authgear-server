@@ -37,6 +37,7 @@ Follow this workflow whenever updating email templates.
      - Run once per changed top-level key, then `make -C scripts/python generate-translations`.
      - Requires being logged in to Claude: `claude login`. If not logged in, stop and ask the user to run `claude login` first.
    - **No wording change** (only a template variable or other non-prose value, e.g. `{{ .URL }}` → `{{ .Link }}`): replace the value directly in every non-`en` file instead, since `generate-translations` re-translates the whole key. Say so in the commit message.
+   - Then run `go run ./devtools/translationlinter` and fix every problem it reports before committing. It checks each language's punctuation (quotation marks, full-width marks in Chinese and Japanese, French no-break spaces, Spanish ¿ ¡, the Greek question mark) and broken text such as `sesi??n`.
 4. Run every generator, and commit only their output:
    - `go run ./scripts/generatemjml/main.go -i resources/authgear/templates` (`.mjml` for every locale)
    - `make html-email` (`.html` and `.txt` for every locale)
