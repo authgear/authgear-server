@@ -749,7 +749,7 @@
   "v2.page.settings-delete-account-success.default.done-button-label": "Done",
   "v2.page.settings-delete-account-success.default.title": "Account deletion scheduled",
   "v2.page.settings-delete-account.default.delete-account-button-label": "Delete Account",
-  "v2.page.settings-delete-account.default.description": "By deleting the account, add data will be permanently deleted and we will not be able to retrieve it. If you continue, your account will be deleted on <span data-date=\"{rfc3339}\" data-date-type=absolute data-date-date-style=long data-date-time-style>{date, date, long}</span>",
+  "v2.page.settings-delete-account.default.description": "By deleting the account, all data will be permanently deleted and we will not be able to retrieve it. If you continue, your account will be deleted on <span data-date=\"{rfc3339}\" data-date-type=absolute data-date-date-style=long data-date-time-style>{date, date, long}</span>",
   "v2.page.settings-delete-account.default.input-placeholder": "Type <b>{input}</b> to confirm",
   "v2.page.settings-delete-account.default.title": "Delete Account",
   "v2.page.settings-edit-custom-attribute.default.custom-attribute-enum-label-unspecified": "Not provided",
