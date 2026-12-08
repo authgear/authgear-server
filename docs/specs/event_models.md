@@ -12,6 +12,8 @@ Although the models appears in the event payload as a json object, this document
 * [AuthenticationFlow](#authenticationflow)
 * [Authentication](#authentication)
 * [Identification](#identification)
+* [Role](#role)
+* [Group](#group)
 
 ## User
 
@@ -136,5 +138,31 @@ interface Identification {
     | "ldap";
   identity: Identity | null; // Non-null if identification is email, phone, username, oauth, passkey, or ldap.
   id_token: string | null; // Non-null if identification is id_token
+}
+```
+
+## Role
+
+```typescript
+interface Role {
+  id: string;
+  created_at: string; // ISO 8601
+  updated_at: string; // ISO 8601
+  key: string;
+  name?: string; // Absent if not set.
+  description?: string; // Absent if not set.
+}
+```
+
+## Group
+
+```typescript
+interface Group {
+  id: string;
+  created_at: string; // ISO 8601
+  updated_at: string; // ISO 8601
+  key: string;
+  name?: string; // Absent if not set.
+  description?: string; // Absent if not set.
 }
 ```
