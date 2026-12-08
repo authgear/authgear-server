@@ -1,4 +1,4 @@
-{{ if eq .UsageAction "alert" }}お客様の{{ .UsageDisplayName }}使用量が{{ .UsageCurrentValue }}に達しました({{ .AppID }}){{ else if eq .UsageAction "block" }}{{ .UsageDisplayName }}使用量がブロックされました{{ else }}お客様の{{ .UsageDisplayName }}使用量が{{ .UsageCurrentValue }}に達しました({{ .AppID }}){{ end }}
+{{ if eq .UsageAction "alert" }}お客様の{{ .UsageDisplayName }}使用量が{{ .UsageCurrentValue }}に達しました（{{ .AppID }}）{{ else if eq .UsageAction "block" }}{{ .UsageDisplayName }}使用量がブロックされました{{ else }}お客様の{{ .UsageDisplayName }}使用量が{{ .UsageCurrentValue }}に達しました（{{ .AppID }}）{{ end }}
 
 {{ if eq .UsageAction "alert" }}こんにちは、
 
