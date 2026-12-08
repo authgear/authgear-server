@@ -70,11 +70,11 @@ function accountRecoveryWithLink(link: string): Promise<AuthflowState>;
 function inspectLoginLink(link: string): Promise<void>;
 function approveLoginLink(link: string): Promise<void>;
 
-function finishLogin(state: AuthflowState): Promise<UserInfo>;
-function finishSignup(state: AuthflowState): Promise<UserInfo>;
-function finishSignupLogin(state: AuthflowState): Promise<UserInfo>;
-function finishReauth(state: AuthflowState): Promise<UserInfo>;
-function finishPromote(state: AuthflowState): Promise<UserInfo>;
+function finishLogin(state: AuthflowFinishedState): Promise<UserInfo>;
+function finishSignup(state: AuthflowFinishedState): Promise<UserInfo>;
+function finishSignupLogin(state: AuthflowFinishedState): Promise<UserInfo>;
+function finishReauth(state: AuthflowFinishedState): Promise<UserInfo>;
+function finishPromote(state: AuthflowFinishedState): Promise<UserInfo>;
 
 function restore(serialized: string): AuthflowState;
 ```
@@ -110,9 +110,16 @@ interface AuthflowState {
   batchInput(inputs: object[]): Promise<AuthflowState>;
   // Retrieves this state again.
   refresh(): Promise<AuthflowState>;
-  // Cancellable. See Login link.
-  waitForLoginLinkApproval(): Promise<AuthflowState>;
   serialize(): string;
+}
+
+// The state of a flow that finished with a code, whose isFinished is true.
+interface AuthflowFinishedState extends AuthflowState {}
+
+// The state of a login link step. See Login link.
+interface AuthflowLoginLinkState extends AuthflowState {
+  // Cancellable.
+  waitForLoginLinkApproval(): Promise<AuthflowState>;
 }
 
 interface AuthflowAction {
@@ -137,6 +144,8 @@ The fields and inputs are those of the [Authentication Flow API](./authenticatio
 Each type also has an unknown case that keeps the raw value, for a value the server added after the SDK was released. Decoding never fails on an unknown value, so an app keeps working until it updates the SDK. `rawData` is `action.data` as JSON, including fields the SDK does not model yet.
 
 `input` takes a JSON object, as described in the API reference.
+
+Every call that returns a state returns an `AuthflowFinishedState` when the flow finished with a code, an `AuthflowLoginLinkState` for a login link step, and an `AuthflowState` otherwise. A finished account recovery flow has no code, so it is an `AuthflowState` whose `isFinished` is true. The app tells them apart with its language's type test, such as `instanceof` in TypeScript. In the examples below, `finishedState` is the state after the last input, narrowed that way in a language that checks types.
 
 Intended usage:
 
@@ -175,7 +184,7 @@ A finish method exchanges the `code` of a finished state, as specified in [Code 
 
 Each returns the user's `UserInfo`. It fails when:
 
-- `isFinished` is false.
+- `isFinished` is false. A language whose types can express it takes an `AuthflowFinishedState`, so a state that has not finished cannot be passed.
 - The state was not started, or restored, from the matching start method. A `signup_login` flow becomes `login` or `signup` as it runs, so `type` does not decide this.
 - The state belongs to another container.
 - The state was already finished. Its `code` can be used once.
@@ -190,10 +199,10 @@ The string contains the PKCE code verifier. Keep it with the app's own saved sta
 
 ## Login link
 
-`state.waitForLoginLinkApproval()` completes a [login link](./authentication-flow-api-reference.md#login-link) step: it waits until the link is approved, passes `{"check": true}`, and returns the next state. It fails unless the data of the state is `verify_oob_otp_data` with `otp_form: link`.
+`loginLinkState.waitForLoginLinkApproval()` completes a [login link](./authentication-flow-api-reference.md#login-link) step: it waits until the link is approved, passes `{"check": true}`, and returns the next state. It exists only on `AuthflowLoginLinkState`, whose data is `verify_oob_otp_data` with `otp_form: link`, so it cannot be called on another step.
 
 1. It connects to `websocket_url`, then retrieves the state again, so an approval made before the connection opened is not missed.
-2. Until `can_check` is true, it waits for `{"kind":"refresh"}` and retrieves the state again.
+2. Until `can_check` is true, it waits for `{"kind":"refresh"}` and retrieves the state again. An SDK whose websocket cannot detect a dead connection also retrieves the state again every 30 seconds.
 3. If the connection is lost, for example while the app is in the background, it starts again from 1 after a short delay. Any other failure, such as a connection that cannot be opened or a failed request, fails the call; the app can call it again.
 4. It passes `{"check": true}` and returns the result.
 
@@ -529,7 +538,7 @@ The screen asks once. Coming back to it, as in UC5, does not ask again.
 The project uses [login link](./login-link.md). After the email screen of UC2, the flow sends a link instead of a code. The user opens it on this device or another one, and approves it. Meanwhile the screen waits, including while the user switches to the email app and back.
 
 ```tsx
-// Login link screen: verify_oob_otp_data, with otpForm "link"
+// Login link screen: verify_oob_otp_data, with otpForm "link". state is an AuthflowLoginLinkState.
 const data = state.action.data as VerifyOOBOTPData;
 
 <Text>Open the link sent to {data.maskedClaimValue} to sign in.</Text>
