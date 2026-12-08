@@ -2298,6 +2298,9 @@ type Role implements Entity & Node {
   """The optional description of the role."""
   description: String
 
+  """The list of users who have this role directly or through a group."""
+  effectiveUsers(after: String, before: String, first: Int, last: Int): UserConnection
+
   """The list of groups this role is in."""
   groups(after: String, before: String, first: Int, last: Int): GroupConnection
 
@@ -2313,7 +2316,7 @@ type Role implements Entity & Node {
   """The update time of entity"""
   updatedAt: DateTime!
 
-  """The list of users who has this role."""
+  """The list of users who have this role directly."""
   users(after: String, before: String, first: Int, last: Int): UserConnection
 }
 
