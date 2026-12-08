@@ -181,6 +181,8 @@ func doMain() (err error) {
 		})
 	}
 
+	err = errors.Join(err, lintPunctuationFiles())
+
 	return
 }
 
