@@ -2,6 +2,7 @@
 - [Role key and Group key](#role-key-and-group-key)
 - [The effective roles of a user](#the-effective-roles-of-a-user)
 - [CRUD of Roles and Groups](#crud-of-roles-and-groups)
+- [Events of Roles and Groups](#events-of-roles-and-groups)
 - [The database schema of Roles and Groups](#the-database-schema-of-roles-and-groups)
 - [The omission of the support of roles / groups assignment at Admin API user creation](#the-omission-of-the-support-of-roles--groups-assignment-at-admin-api-user-creation)
 - [Changes in JWT access token](#changes-in-jwt-access-token)
@@ -71,7 +72,7 @@ The order of the effective roles of a user is unspecified.
 
 # CRUD of Roles and Groups
 
-The CRUD of Roles and Groups DO NOT generate events.
+Changes to roles, groups and their links generate events. See [Events of Roles and Groups](#events-of-roles-and-groups).
 
 The following schema snippets describes the addition to the Admin API GraphQL schema.
 
@@ -144,8 +145,10 @@ type Role implements Entity & Node {
   key: String!
   name: String
   description: String
-  """The list of users who has this role"""
+  """The list of users who have this role directly"""
   users(after: String, before: String, first: Int, last: Int): UserConnection
+  """The list of users who have this role directly or through a group"""
+  effectiveUsers(after: String, before: String, first: Int, last: Int): UserConnection
   """The list of groups which has this role"""
   groups(after: String, before: String, first: Int, last: Int): GroupConnection
 }
@@ -346,6 +349,44 @@ type RemoveUserFromGroupsPayload {
   user: User!
 }
 ```
+
+# Events of Roles and Groups
+
+These Admin API mutations generate a [non-blocking event](./event.md#non-blocking-events). Each call generates one event.
+
+| Mutation | Event |
+|---|---|
+| `addRoleToUsers`, `addUserToRoles` | [role.user.added](./event.md#roleuseradded) |
+| `removeRoleFromUsers`, `removeUserFromRoles` | [role.user.removed](./event.md#roleuserremoved) |
+| `addGroupToUsers`, `addUserToGroups` | [group.user.added](./event.md#groupuseradded) |
+| `removeGroupFromUsers`, `removeUserFromGroups` | [group.user.removed](./event.md#groupuserremoved) |
+| `addRoleToGroups`, `addGroupToRoles` | [group.role.added](./event.md#grouproleadded) |
+| `removeRoleFromGroups`, `removeGroupFromRoles` | [group.role.removed](./event.md#grouproleremoved) |
+| `updateRole` | [role.updated](./event.md#roleupdated) |
+| `deleteRole` | [role.deleted](./event.md#roledeleted) |
+| `updateGroup` | [group.updated](./event.md#groupupdated) |
+| `deleteGroup` | [group.deleted](./event.md#groupdeleted) |
+
+`context.triggered_by` of these events is `admin_api`.
+
+An event lists everything named in the request, including links that already existed, or for a removal, links that did not exist. Each user, role and group is listed once, even if the request names it more than once. A request that names nothing on one side still generates its event, with an empty list.
+
+In the payload of `role.user.added`, `role.user.removed`, `group.user.added`, `group.user.removed`, `group.role.added` and `group.role.removed`, every item in one list was linked to, or unlinked from, every item in the other list.
+
+The payloads do not list the users whose [effective roles](#the-effective-roles-of-a-user) changed. To find them, query the Admin API:
+
+| Event | Query |
+|---|---|
+| `group.role.added`, `group.role.removed`, `group.updated` | `Group.users` of each group in the payload |
+| `role.updated` | `Role.effectiveUsers` |
+| `role.deleted`, `group.deleted` | None. The role or group no longer exists. Keep your own copy of the links if you need them. |
+
+These operations change roles or groups without generating any of these events:
+
+- `createRole` and `createGroup`. A new role or group has no links.
+- User import.
+- [Blocking event mutations](./hook.md#blocking-event-mutations).
+- Account deletion and account anonymization, which generate `user.deleted` and `user.anonymized`.
 
 # The database schema of Roles and Groups
 
