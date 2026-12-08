@@ -749,7 +749,7 @@
   "v2.page.settings-delete-account-success.default.done-button-label": "完成",
   "v2.page.settings-delete-account-success.default.title": "已安排帳戶刪除",
   "v2.page.settings-delete-account.default.delete-account-button-label": "刪除帳戶",
-  "v2.page.settings-delete-account.default.description": "刪除帳戶後，新增的資料將會永久刪除，我們將無法找回。如果您繼續，您的帳戶將於 <span data-date=\"{rfc3339}\" data-date-type=absolute data-date-date-style=long data-date-time-style>{date, date, long}</span> 被刪除",
+  "v2.page.settings-delete-account.default.description": "刪除帳戶後，所有資料將會永久刪除，我們將無法找回。如果您繼續，您的帳戶將於 <span data-date=\"{rfc3339}\" data-date-type=absolute data-date-date-style=long data-date-time-style>{date, date, long}</span> 被刪除",
   "v2.page.settings-delete-account.default.input-placeholder": "輸入 <b>{input}</b> 以確認",
   "v2.page.settings-delete-account.default.title": "刪除帳戶",
   "v2.page.settings-edit-custom-attribute.default.custom-attribute-enum-label-unspecified": "未提供",
