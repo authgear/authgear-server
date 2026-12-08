@@ -18,7 +18,7 @@
 
 {{/* The chips are passed into the translated sentence, so each locale places them. */}}
 {{ define "authflowv2/__otp_destination_whatsapp_chip.html" -}}
-  <span class="otp-channel"><span class="sso-icon whatsapp-icon otp-channel__icon" aria-hidden="true"></span>{{ include "v2.page.enter-oob-otp.subtitle.whatsapp-name" nil }}</span>
+  <span class="otp-channel"><span class="otp-channel__icon otp-channel__icon--whatsapp" aria-hidden="true"></span>{{ include "v2.page.enter-oob-otp.subtitle.whatsapp-name" nil }}</span>
 {{- end }}
 
 {{ define "authflowv2/__otp_destination_target_chip.html" -}}

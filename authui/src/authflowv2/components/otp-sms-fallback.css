@@ -1,14 +1,34 @@
 @layer components {
-  .otp-description {
-    font-weight: 400;
+  :root {
+    --otp-sms-fallback__bg-color: #eef4fe;
+    --otp-sms-fallback__text-color: var(--color-neutral-700);
+    --otp-sms-fallback__icon-color: var(--color-link);
+    --otp-sms-fallback__border-radius: var(--border-radius-rounded-large);
+    --otp-sms-fallback__py: 1.25rem;
+    --otp-sms-fallback__px: 1rem;
+    --otp-sms-fallback__spacing: 0.75rem;
+    --otp-sms-fallback__font-size: 0.9375rem;
+    --otp-sms-fallback__line-height: 1.375rem;
+    --otp-sms-fallback__title-font-weight: 400;
+    --otp-sms-fallback__action-font-weight: 500;
+
+    --otp-alt-list__spacing: 1.25rem;
+
+    --otp-description__font-weight: 400;
+    --otp-description__emphasis-font-weight: 500;
   }
 
-  .otp-lead {
-    display: block;
+  :root.dark {
+    --otp-sms-fallback__bg-color: #1e2a40;
+    --otp-sms-fallback__text-color: var(--color-neutral-100);
+  }
+
+  .otp-description {
+    --screen-description__font-weight: var(--otp-description__font-weight);
   }
 
   .otp-channel {
-    font-weight: 500;
+    font-weight: var(--otp-description__emphasis-font-weight);
     white-space: nowrap;
   }
 
@@ -17,19 +37,17 @@
     width: 16px;
     height: 16px;
     /* Matches the prototype gap between the mark and the name. */
-    margin: 0 6px 0 4px;
+    margin: 0 0.375rem 0 0.25rem;
     vertical-align: -2px;
   }
 
-  .otp-target {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-weight: 500;
+  /* The green mark in both modes; .sso-icon.whatsapp-icon turns gray in dark mode. */
+  .otp-channel__icon--whatsapp {
+    background: url("../icons/raw/icon-whatsapp.svg") center / contain no-repeat;
   }
 
   .otp-target__icon {
-    margin-right: 8px;
+    margin-right: 0.5rem;
     font-size: 16px;
     width: 16px;
     height: 16px;
@@ -38,13 +56,13 @@
 
   .otp-target--inline {
     display: inline;
-    font-weight: 500;
+    font-weight: var(--otp-description__emphasis-font-weight);
     white-space: nowrap;
   }
 
   .otp-target--inline .otp-target__icon {
     display: inline-block;
-    margin: 0 8px 0 0;
+    margin: 0 0.5rem 0 0;
     vertical-align: -3px;
   }
 
@@ -70,26 +88,21 @@
   }
 
   .otp-sms-fallback.is-visible .otp-sms-fallback__body {
-    padding-top: 24px;
+    padding-top: 1.5rem;
   }
 
   .otp-sms-fallback__notice {
     display: flex;
     align-items: flex-start;
-    padding: 20px 16px;
-    border-radius: 12px;
-    background: #eef4fe;
-    color: var(--color-neutral-700);
+    padding: var(--otp-sms-fallback__py) var(--otp-sms-fallback__px);
+    border-radius: var(--otp-sms-fallback__border-radius);
+    background-color: var(--otp-sms-fallback__bg-color);
+    color: var(--otp-sms-fallback__text-color);
     opacity: 0;
     transform: translateY(8px);
     transition:
       opacity 560ms ease 140ms,
       transform 720ms cubic-bezier(0.16, 1, 0.3, 1) 60ms;
-  }
-
-  :root.dark .otp-sms-fallback__notice {
-    background: #1e2a40;
-    color: var(--color-neutral-100);
   }
 
   .otp-sms-fallback.is-visible .otp-sms-fallback__notice {
@@ -100,7 +113,7 @@
   .otp-sms-fallback__icon {
     flex: 0 0 auto;
     margin-top: 2px;
-    color: var(--color-link);
+    color: var(--otp-sms-fallback__icon-color);
   }
 
   .otp-sms-fallback__copy {
@@ -108,34 +121,30 @@
     flex-direction: column;
     flex: 1 1 auto;
     min-width: 0;
-    margin-left: 12px;
+    margin-left: var(--otp-sms-fallback__spacing);
   }
 
   .otp-sms-fallback__title {
     margin: 0;
-    font-size: 15px;
-    line-height: 22px;
-    font-weight: 400;
+    font-size: var(--otp-sms-fallback__font-size);
+    line-height: var(--otp-sms-fallback__line-height);
+    font-weight: var(--otp-sms-fallback__title-font-weight);
   }
 
+  /* A .link-btn sized to the notice text. */
   .otp-sms-fallback__action {
+    --link-btn-font-size: var(--otp-sms-fallback__font-size);
+    --link-btn-line-height: var(--otp-sms-fallback__line-height);
+    --link-btn-font-weight: var(--otp-sms-fallback__action-font-weight);
+    --link-btn-letter-spacing: normal;
+    /* Stays blue while the page submits, as designed. */
+    --link-btn-text-color--disabled: var(--link-btn-text-color);
+
     align-self: stretch;
     min-height: 44px;
     /* Keeps a 44px hit area while leaving 8px between the title and the label. */
     margin: -3px 0 -11px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--color-link);
-    font-size: 15px;
-    line-height: 22px;
-    font-weight: 500;
     text-align: left;
-    cursor: pointer;
-  }
-
-  .otp-sms-fallback__action:hover {
-    color: var(--color-link--hover);
   }
 
   .otp-alt-list {
@@ -144,27 +153,26 @@
   }
 
   .otp-alt-list > * + * {
-    margin-top: 20px;
+    margin-top: var(--otp-alt-list__spacing);
   }
 
+  /* A full-width .link-btn for the alternatives under the code input. */
   .otp-alt-btn {
+    --link-btn-font-family: var(--typography-label-large-medium__font-family);
+    --link-btn-font-size: var(--typography-label-large-medium__font-size);
+    --link-btn-line-height: var(--typography-label-large-medium__line-height);
+    --link-btn-letter-spacing: var(
+      --typography-label-large-medium__letter-spacing
+    );
+    --link-btn-font-weight: var(--typography-label-large-medium__font-weight);
+    /* Stays blue while the page submits, as designed. */
+    --link-btn-text-color--disabled: var(--link-btn-text-color);
+
     display: flex;
     align-items: center;
     justify-content: center;
     width: 100%;
     min-height: 28px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--color-link);
-    font-size: 16px;
-    line-height: 20px;
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  .otp-alt-btn:hover {
-    color: var(--color-link--hover);
   }
 
   .otp-alt-btn__content {
@@ -180,31 +188,4 @@
       transition: none;
     }
   }
-}
-
-.otp-alt-btn .material-icons,
-.otp-alt-btn .sso-icon {
-  font-size: 20px;
-  width: 20px;
-  height: 20px;
-  line-height: 20px;
-  /* The label is a text node, so sibling margin never applies.
-     Override the negative margin from .secondary-btn__icon--material. */
-  margin: 0 8px 0 0;
-}
-
-/* Alternative actions follow the link color. The green mark stays on the OTP description. */
-.otp-alt-btn .sso-icon.whatsapp-icon,
-.dark .otp-alt-btn .sso-icon.whatsapp-icon {
-  background-color: currentcolor;
-  background-image: none;
-  mask-image: url("../icons/raw/icon-whatsapp.svg");
-  mask-repeat: no-repeat;
-  mask-position: center;
-  mask-size: contain;
-}
-
-/* The shared dark WhatsApp mark is gray. The OTP description keeps the green mark. */
-.dark .otp-channel .sso-icon.whatsapp-icon {
-  background-image: url("../icons/raw/icon-whatsapp.svg");
 }
