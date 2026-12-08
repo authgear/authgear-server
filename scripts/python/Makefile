@@ -22,4 +22,6 @@ generate-twemoji-icons: venv
 .PHONY: generate-translations
 generate-translations: venv
 	$(PYTHON) ./generate_translations.py
+	$(MAKE) -C ../.. sort-translations
+	@echo "Run 'go run ./devtools/translationlinter' in project root to check the translations' punctuation."
 	@echo "Run 'make html-email' in project root to generate email templates."
