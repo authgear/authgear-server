@@ -113,7 +113,7 @@ interface AuthflowState {
   serialize(): string;
 }
 
-// The state of a flow that finished with a code, whose isFinished is true.
+// The state of a flow that finished, whose isFinished is true. It accepts no further input.
 interface AuthflowFinishedState extends AuthflowState {}
 
 // The state of a login link step. See Login link.
@@ -145,7 +145,7 @@ Each type also has an unknown case that keeps the raw value, for a value the ser
 
 `input` takes a JSON object, as described in the API reference.
 
-Every call that returns a state returns an `AuthflowFinishedState` when the flow finished with a code, an `AuthflowLoginLinkState` for a login link step, and an `AuthflowState` otherwise. A finished account recovery flow has no code, so it is an `AuthflowState` whose `isFinished` is true. The app tells them apart with its language's type test, such as `instanceof` in TypeScript. In the examples below, `finishedState` is the state after the last input, narrowed that way in a language that checks types.
+Every call that returns a state returns an `AuthflowFinishedState` when the flow finished, an `AuthflowLoginLinkState` for a login link step, and an `AuthflowState` otherwise. The app tells them apart with its language's type test, such as `instanceof` in TypeScript. In the examples below, `finishedState` is the state after the last input, narrowed that way in a language that checks types.
 
 Intended usage:
 
@@ -185,11 +185,12 @@ A finish method exchanges the `code` of a finished state, as specified in [Code 
 Each returns the user's `UserInfo`. It fails when:
 
 - `isFinished` is false. A language whose types can express it takes an `AuthflowFinishedState`, so a state that has not finished cannot be passed.
+- The state is of an account recovery flow, which issues no code.
 - The state was not started, or restored, from the matching start method. A `signup_login` flow becomes `login` or `signup` as it runs, so `type` does not decide this.
 - The state belongs to another container.
 - The state was already finished. Its `code` can be used once.
 
-An account recovery flow has no finish method. It is complete when `isFinished` is true.
+An account recovery flow has no finish method. It is complete when its state is an `AuthflowFinishedState`.
 
 ### Saving and restoring
 
@@ -487,7 +488,7 @@ const { passwordPolicy } = state.action.data as NewPasswordData;
 
 const onReset = async () => {
   const finishedState = await state.input({ new_password: password });
-  // finishedState.isFinished is true. Account recovery has no finish method.
+  // finishedState is an AuthflowFinishedState. Account recovery has no finish method.
   navigation.replace("PasswordResetDone");
 };
 
