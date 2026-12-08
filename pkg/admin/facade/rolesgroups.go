@@ -46,6 +46,7 @@ type RolesGroupsQueries interface {
 	ListRolesByUserID(ctx context.Context, userID string) ([]*model.Role, error)
 	ListGroupsByUserID(ctx context.Context, userID string) ([]*model.Group, error)
 	ListUserIDsByRoleID(ctx context.Context, roleID string, pageArgs graphqlutil.PageArgs) ([]model.PageItemRef, error)
+	ListEffectiveUserIDsByRoleID(ctx context.Context, roleID string, pageArgs graphqlutil.PageArgs) ([]model.PageItemRef, error)
 	ListUserIDsByGroupID(ctx context.Context, groupID string, pageArgs graphqlutil.PageArgs) ([]model.PageItemRef, error)
 	ListEffectiveRolesByUserID(ctx context.Context, userID string) ([]*model.Role, error)
 	ListAllUserIDsByGroupIDs(ctx context.Context, groupIDs []string) ([]string, error)
@@ -281,6 +282,18 @@ func (f *RolesGroupsFacade) ListUserIDsByRoleID(ctx context.Context, roleID stri
 
 	return refs, graphqlutil.NewPageResult(pageArgs, len(refs), graphqlutil.NewLazy(func() (any, error) {
 		// No need to report the total number of groups. So we return nil here.
+		return nil, nil
+	})), nil
+}
+
+func (f *RolesGroupsFacade) ListEffectiveUserIDsByRoleID(ctx context.Context, roleID string, pageArgs graphqlutil.PageArgs) ([]model.PageItemRef, *graphqlutil.PageResult, error) {
+	refs, err := f.RolesGroupsQueries.ListEffectiveUserIDsByRoleID(ctx, roleID, pageArgs)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return refs, graphqlutil.NewPageResult(pageArgs, len(refs), graphqlutil.NewLazy(func() (any, error) {
+		// No need to report the total number of users. So we return nil here.
 		return nil, nil
 	})), nil
 }
