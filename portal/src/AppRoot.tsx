@@ -135,14 +135,14 @@ const SMTPConfigurationScreen = lazy(
 const SMSProviderConfigurationScreen = lazy(
   async () => import("./graphql/portal/SMSProviderConfigurationScreen")
 );
-const StandardAttributesConfigurationScreen = lazy(
-  async () => import("./graphql/portal/StandardAttributesConfigurationScreen")
+const UserProfileConfigurationScreen = lazy(
+  async () => import("./graphql/portal/UserProfileConfigurationScreen")
 );
-const CustomAttributesConfigurationScreen = lazy(
-  async () => import("./graphql/portal/CustomAttributesConfigurationScreen")
+const UserProfileValidationScreen = lazy(
+  async () => import("./graphql/portal/UserProfileValidationScreen")
 );
-const EditCustomAttributeScreen = lazy(
-  async () => import("./graphql/portal/EditCustomAttributeScreen")
+const EditCustomAttributesScreen = lazy(
+  async () => import("./graphql/portal/EditCustomAttributesScreen")
 );
 const CreateCustomAttributeScreen = lazy(
   async () => import("./graphql/portal/CreateCustomAttributeScreen")
@@ -772,26 +772,31 @@ const AppRoot: React.VFC = function AppRoot() {
               <AppRoute
                 feature={null}
                 index={true}
-                element={<Navigate to="standard-attributes" replace={true} />}
+                element={
+                  <Suspense fallback={<ShowLoading />}>
+                    <UserProfileConfigurationScreen />
+                  </Suspense>
+                }
+              />
+              <AppRoute
+                feature={null}
+                path="validation"
+                element={
+                  <Suspense fallback={<ShowLoading />}>
+                    <UserProfileValidationScreen />
+                  </Suspense>
+                }
               />
               <AppRoute
                 feature={null}
                 path="standard-attributes"
-                element={
-                  <Suspense fallback={<ShowLoading />}>
-                    <StandardAttributesConfigurationScreen />
-                  </Suspense>
-                }
+                element={<Navigate to=".." replace={true} />}
               />
               <AppRoute feature={null} path="custom-attributes">
                 <AppRoute
                   feature={null}
                   index={true}
-                  element={
-                    <Suspense fallback={<ShowLoading />}>
-                      <CustomAttributesConfigurationScreen />
-                    </Suspense>
-                  }
+                  element={<Navigate to="..?tab=custom" replace={true} />}
                 />
                 <AppRoute
                   feature={null}
@@ -802,22 +807,20 @@ const AppRoot: React.VFC = function AppRoot() {
                     </Suspense>
                   }
                 />
-                <AppRoute feature={null} path=":index">
-                  <AppRoute
-                    feature={null}
-                    index={true}
-                    element={<Navigate to="edit" replace={true} />}
-                  />
-                  <AppRoute
-                    feature={null}
-                    path="edit"
-                    element={
-                      <Suspense fallback={<ShowLoading />}>
-                        <EditCustomAttributeScreen />
-                      </Suspense>
-                    }
-                  />
-                </AppRoute>
+                <AppRoute
+                  feature={null}
+                  path="edit"
+                  element={
+                    <Suspense fallback={<ShowLoading />}>
+                      <EditCustomAttributesScreen />
+                    </Suspense>
+                  }
+                />
+                <AppRoute
+                  feature={null}
+                  path=":index/*"
+                  element={<Navigate to="../edit" replace={true} />}
+                />
               </AppRoute>
             </AppRoute>
           </AppRoute>
