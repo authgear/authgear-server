@@ -91,7 +91,7 @@
                           <tbody>
                             <tr>
                               <td align="left" style="font-size:0px;padding:10px 25px;word-break:break-word;">
-                                <div style="font-family:Segoe UI,Helvetica,Arial,sans-serif,Apple Color Emoji,Segoe UI Emoji;font-size:20px;font-weight:bold;line-height:1;text-align:left;color:#000000;">{{ if eq .UsageAction "alert" }}お客様の{{ .UsageDisplayName }}使用量が{{ .UsageCurrentValue }}に達しました({{ .AppID }}){{ else if eq .UsageAction "block" }}{{ .UsageDisplayName }}使用量がブロックされました{{ else }}お客様の{{ .UsageDisplayName }}使用量が{{ .UsageCurrentValue }}に達しました({{ .AppID }}){{ end }}</div>
+                                <div style="font-family:Segoe UI,Helvetica,Arial,sans-serif,Apple Color Emoji,Segoe UI Emoji;font-size:20px;font-weight:bold;line-height:1;text-align:left;color:#000000;">{{ if eq .UsageAction "alert" }}お客様の{{ .UsageDisplayName }}使用量が{{ .UsageCurrentValue }}に達しました（{{ .AppID }}）{{ else if eq .UsageAction "block" }}{{ .UsageDisplayName }}使用量がブロックされました{{ else }}お客様の{{ .UsageDisplayName }}使用量が{{ .UsageCurrentValue }}に達しました（{{ .AppID }}）{{ end }}</div>
                               </td>
                             </tr>
                             <tr>

@@ -40,6 +40,70 @@ LOCALE_DICT = {
     "el": {"name": "Greek"},
 }
 
+# Punctuation each language writes differently from English. Keep in sync
+# with devtools/translationlinter/punctuation.go, which checks the result.
+PUNCTUATION_RULES = {
+    "zh-HK": "Use full-width punctuation (，。！？：；（）) in Chinese text. Quote with 「」, and 『』 inside 「」.",
+    "zh-TW": "Use full-width punctuation (，。！？：；（）) in Chinese text. Quote with 「」, and 『』 inside 「」.",
+    "zh-CN": "Use full-width punctuation (，。！？：；（）) in Chinese text. Quote with “”.",
+    "ja": "Use Japanese punctuation (、。！？：（）) in Japanese text. Quote with 「」, and 『』 inside 「」.",
+    "ko": "Quote with “”.",
+    "vi": "Quote with “”.",
+    "th": "Quote with “”.",
+    "ms": "Quote with “”.",
+    "fil": "Quote with “”.",
+    "id": "Quote with “”.",
+    "en": "Quote with “”.",
+    "fr": "Quote with « ». Put a space inside « » and before ; ! ? and :.",
+    "es": "Open every question with ¿ and every exclamation with ¡. Quote with “”.",
+    "es-ES": "Open every question with ¿ and every exclamation with ¡. Quote with “”.",
+    "es-419": "Open every question with ¿ and every exclamation with ¡. Quote with “”.",
+    "it": "Quote with « ».",
+    "pt": "Quote with “”.",
+    "pt-PT": "Quote with « ».",
+    "pt-BR": "Quote with “”.",
+    "de": "Quote with „“.",
+    "pl": "Quote with „”.",
+    "nl": "Quote with ‘’.",
+    "el": "Use ; as the question mark, not ?. Quote with « ».",
+}
+
+# Markup and template actions whose characters are not prose punctuation.
+NON_PROSE = re.compile(
+    r"<[^>]*>|\{\{.*?\}\}|&[A-Za-z]+;|&#\d+;|[a-z][a-z0-9+.-]*://\S*", re.S
+)
+NBSP = "\u00a0"
+NNBSP = "\u202f"
+SPACE = "[ \u00a0\u202f]?"
+
+
+def fix_french_spacing(value):
+    # A model rarely writes no-break spaces, so set them here: U+202F before
+    # ; ! ?, U+00A0 before : and inside « ». Markup is swapped for
+    # placeholders first, so "{{ template "app.name" }} :" is fixed too.
+    kept = []
+
+    def keep(m):
+        kept.append(m.group(0))
+        return f"\ue000{len(kept) - 1}\ue001"
+
+    text = NON_PROSE.sub(keep, value)
+    text = re.sub(r"(?<=[^\s;!?:])" + SPACE + r"([;!?])", NNBSP + r"\1", text)
+    text = re.sub(r"(?<=[^\s\d;!?:])" + SPACE + r":", NBSP + ":", text)
+    text = re.sub("«" + SPACE, "«" + NBSP, text)
+    text = re.sub(SPACE + "»", NBSP + "»", text)
+    return re.sub("\ue000(\\d+)\ue001", lambda m: kept[int(m.group(1))], text)
+
+
+def fix_punctuation(locale, value):
+    if isinstance(value, dict):
+        return collections.OrderedDict(
+            (k, fix_punctuation(locale, v)) for k, v in value.items()
+        )
+    if locale == "fr" and isinstance(value, str):
+        return fix_french_spacing(value)
+    return value
+
 
 def find_missing_keys(default_translation, current_translation):
     def key_is_reserved(key):
@@ -83,6 +147,8 @@ def auto_translate(messages: dict[str, str | dict[str, str]], locale, chunk_size
     - Don't translate the phrase "Passkey", keep it as is.
     - Return only the JSON and nothing else
     - Escape astrophes (') with double astrophes ('')
+    - Keep HTML tags, their attributes, {{{{ }}}} template actions, {{placeholders}} and URLs exactly as in English, including their ASCII quotes.
+    - Punctuation in the translated text: {PUNCTUATION_RULES[locale]}
     """
 
         full_prompt = f"{prompt}\n\n{json.dumps(chunk, indent=2)}"
@@ -103,7 +169,9 @@ def auto_translate(messages: dict[str, str | dict[str, str]], locale, chunk_size
 
         json_str = json_match.group()
         translated_chunk = json_repair.loads(json_str)
-        translated_messages.update(translated_chunk)  # type: ignore
+        translated_messages.update(
+            (k, fix_punctuation(locale, v)) for k, v in translated_chunk.items()  # type: ignore
+        )
 
         logging.info(
             f"{locale} | Finished translation of chunk {idx + 1}/{len(chunks)}"
