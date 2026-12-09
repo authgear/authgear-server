@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { FormattedMessage } from "../../intl";
 import { Heading } from "@radix-ui/themes";
@@ -29,9 +29,7 @@ import {
   useTranslationValuesForm,
 } from "../../hook/useTranslationValuesForm";
 import { constraintsFromDraft } from "../../util/stringConstraints";
-import { PrimaryButton } from "../../components/v2/Button/PrimaryButton/PrimaryButton";
-import { SecondaryButton } from "../../components/v2/Button/SecondaryButton/SecondaryButton";
-import { useFormContainerBaseContext } from "../../FormContainerBase";
+import { SaveFunctionBar } from "../../components/v2/SaveFunctionBar/SaveFunctionBar";
 import styles from "./CreateCustomAttributeScreen.module.css";
 
 interface FormState extends CustomAttributeDraft {
@@ -53,7 +51,7 @@ function constructFormState(): FormState {
     patternMessage: "",
     access_control: {
       portal_ui: "readwrite",
-      bearer: "hidden",
+      bearer: "readonly",
       end_user: "hidden",
     },
   };
@@ -99,10 +97,9 @@ function CreateCustomAttributeContent(
   const { index, form, translations } = props;
   const { appID } = useParams() as { appID: string };
   const { state, setState } = form;
-  const { canSave, isUpdating } = useFormContainerBaseContext();
-  const navigate = useNavigate();
+  const anchorRef = useRef<HTMLDivElement>(null);
 
-  const backURL = `/project/${appID}/configuration/user-profile/custom-attributes`;
+  const backURL = `/project/${appID}/configuration/user-profile?tab=custom`;
 
   const onChangeDraft = (draft: CustomAttributeDraft) => {
     writePatternMessage(translations, null, draft, state.patternMessage);
@@ -119,13 +116,9 @@ function CreateCustomAttributeContent(
     setState((prev) => ({ ...prev, patternMessage }));
   };
 
-  const onCancel = useCallback(() => {
-    navigate(backURL);
-  }, [backURL, navigate]);
-
   return (
-    <ScreenContent layout="list">
-      <div className={styles.widget}>
+    <ScreenContent layout="list" className={styles.screenContent}>
+      <div ref={anchorRef} className={styles.widget}>
         <Link to={backURL} className={styles.backLink}>
           <ChevronLeftIcon className={styles.backLinkIcon} />
           <span>
@@ -145,22 +138,7 @@ function CreateCustomAttributeContent(
         patternMessage={state.patternMessage}
         onPatternMessageChange={onPatternMessageChange}
       />
-      <div className={styles.actions}>
-        <PrimaryButton
-          size="2"
-          disabled={!canSave || isUpdating}
-          loading={isUpdating}
-          type="submit"
-          text={<FormattedMessage id="create" />}
-        />
-        <SecondaryButton
-          size="2"
-          disabled={isUpdating}
-          type="button"
-          onClick={onCancel}
-          text={<FormattedMessage id="cancel" />}
-        />
-      </div>
+      <SaveFunctionBar anchorRef={anchorRef} />
     </ScreenContent>
   );
 }
@@ -171,8 +149,8 @@ const CreateCustomAttributeScreen: React.VFC =
     const navigate = useNavigate();
 
     const afterSave = useCallback(() => {
-      navigate("./..");
-    }, [navigate]);
+      navigate(`/project/${appID}/configuration/user-profile?tab=custom`);
+    }, [appID, navigate]);
 
     const configForm = useAppConfigForm({
       appID,
@@ -200,7 +178,7 @@ const CreateCustomAttributeScreen: React.VFC =
         ?.length ?? 0;
 
     return (
-      <FormContainer form={form} afterSave={afterSave} canSave={true}>
+      <FormContainer form={form} afterSave={afterSave}>
         <CreateCustomAttributeContent
           form={form}
           translations={translations}
