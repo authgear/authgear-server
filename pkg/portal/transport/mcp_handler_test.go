@@ -110,6 +110,12 @@ func TestMCPHandler(t *testing.T) {
 			So(w.Body.String(), ShouldEqualJSON, `{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"batch requests are not supported"}}`)
 		})
 
+		Convey("reads keys case-sensitively, as the SDK does", func() {
+			w := do("Bearer good", `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"update_project_config","Name":"list_projects","arguments":{}}}`)
+			So(w.Code, ShouldEqual, http.StatusForbidden)
+			So(w.Header().Get("WWW-Authenticate"), ShouldContainSubstring, `scope="projects:write"`)
+		})
+
 		Convey("lists every tool regardless of scope", func() {
 			verifier.token = &portalmcp.AccessToken{UserID: "user-1"}
 			w := do("Bearer good", `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`)
