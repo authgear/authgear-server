@@ -20,6 +20,14 @@ var TemplateDirectAccessDisable = template.RegisterHTML(
 	DirectAccessDisableComponents...,
 )
 
+// IsDirectAccessDisabled reports whether AuthEntryPointMiddleware blocks a
+// signed-out visit to an auth entry point, such as /login, that did not come from the authz endpoint.
+func IsDirectAccessDisabled(r *http.Request, appHostSuffixes config.AppHostSuffixes, trustProxy config.TrustProxy, uiConfig *config.UIConfig) bool {
+	host := httputil.GetHost(r, bool(trustProxy))
+	isDefaultDomain := appHostSuffixes.CheckIsDefaultDomain(host)
+	return isDefaultDomain || uiConfig.DirectAccessDisabled
+}
+
 type AuthEntryPointMiddleware struct {
 	BaseViewModel       *viewmodels.BaseViewModeler
 	Renderer            Renderer
@@ -42,9 +50,7 @@ func (m *AuthEntryPointMiddleware) Handle(next http.Handler) http.Handler {
 			fromAuthzEndpoint = webSession.OAuthSessionID != "" || webSession.SAMLSessionID != ""
 		}
 
-		host := httputil.GetHost(r, bool(m.TrustProxy))
-		isDefaultDomain := m.AppHostSuffixes.CheckIsDefaultDomain(host)
-		directAccessDisabled := isDefaultDomain || m.UIConfig.DirectAccessDisabled
+		directAccessDisabled := IsDirectAccessDisabled(r, m.AppHostSuffixes, m.TrustProxy, m.UIConfig)
 
 		if userID != nil && !fromAuthzEndpoint {
 			defaultRedirectURI := webapp.DerivePostLoginRedirectURIFromRequest(r, m.OAuthClientResolver, m.UIConfig)
