@@ -7,14 +7,8 @@
   gap: 16px;
 }
 
-/* A titled panel: Details, Options. Matches the Validation one. */
-.panel {
-  display: flex;
-  flex-direction: column;
+.fields {
   gap: 12px;
-  padding: var(--space-4);
-  border: 1px solid var(--gray-a5);
-  border-radius: var(--radius-3);
 }
 
 .fieldBlock {

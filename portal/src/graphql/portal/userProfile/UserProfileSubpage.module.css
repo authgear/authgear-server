@@ -50,6 +50,7 @@
   grid-template-columns: 248px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
+  margin-top: 8px;
 }
 
 .nav {
@@ -122,35 +123,7 @@
   flex: none;
 }
 
-.panel {
-  border: 1px solid var(--gray-a5);
-  border-radius: 8px;
-  background: var(--color-panel-solid);
-  overflow: hidden;
-}
-
-.panelHead {
-  padding: 16px 24px;
-  border-bottom: 1px solid var(--gray-a4);
-}
-
-.panelHeading {
-  margin: 0;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-  color: var(--gray-12);
-}
-
-.panelHead p {
-  margin: 4px 0 0;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--gray-11);
-}
-
-.panelBody {
-  padding: 20px 24px;
+.panelFields {
   display: flex;
   flex-direction: column;
   gap: 16px;

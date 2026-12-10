@@ -8,7 +8,7 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import cn from "classnames";
-import { Switch, Tooltip } from "@radix-ui/themes";
+import { Code } from "@radix-ui/themes";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -30,6 +30,7 @@ import {
 import { Context, FormattedMessage } from "../../../intl";
 import { PrimaryButton } from "../../../components/v2/Button/PrimaryButton/PrimaryButton";
 import { SecondaryButton } from "../../../components/v2/Button/SecondaryButton/SecondaryButton";
+import { Tooltip } from "../../../components/v2/Tooltip/Tooltip";
 import {
   AccessControlLevelString,
   CustomAttributesAttributeConfig,
@@ -38,6 +39,7 @@ import {
 import { parseJSONPointer } from "../../../util/jsonpointer";
 import {
   ALL_HIDDEN_ACCESS,
+  DEFAULT_FILTER_GROUPS,
   LEVEL_LABEL_ID,
   PROFILE_GROUPS,
   ProfileGroupId,
@@ -49,8 +51,9 @@ import {
   StandardAttributeDescriptor,
   UserProfileRole,
   applyAccess,
-  defaultAccessFor,
+  isAllFilterGroups,
   isAllHidden,
+  isDefaultFilterGroups,
   profileGroupFor,
   sameAccess,
 } from "./model";
@@ -66,6 +69,7 @@ const GROUP_ICON: Record<ProfileGroupId, IconComponent> = {
   "admin-controlled": GearIcon,
   internal: ReaderIcon,
   protected: LockClosedIcon,
+  hidden: EyeNoneIcon,
   custom: MixerHorizontalIcon,
 };
 
@@ -103,6 +107,7 @@ function useAnchor(
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const ignoreRef = useRef<HTMLDivElement>(null);
+  const sideRef = useRef<"below" | "above" | null>(null);
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -115,7 +120,10 @@ function useAnchor(
   });
 
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open) {
+      sideRef.current = null;
+      return;
+    }
     const place = () => {
       const button = buttonRef.current;
       const menu = menuRef.current;
@@ -123,32 +131,50 @@ function useAnchor(
       const rect = button.getBoundingClientRect();
       const contentHeight = menu?.scrollHeight ?? 240;
       const margin = 8;
-      const available = Math.max(160, window.innerWidth - margin * 2);
-      const mobileLock = window.innerWidth <= 640;
-      const preferred =
-        lockWidth || mobileLock ? rect.width : Math.max(rect.width, minWidth);
+      const viewportWidth =
+        document.documentElement.clientWidth || window.innerWidth;
+      const viewportHeight =
+        document.documentElement.clientHeight || window.innerHeight;
+      const available = Math.max(160, viewportWidth - margin * 2);
+      const preferred = lockWidth ? rect.width : Math.max(rect.width, minWidth);
       const width = Math.min(preferred, available);
-      let left =
-        mobileLock || align !== "end" ? rect.left : rect.right - width;
-      if (left < margin) left = rect.left;
-      if (left + width > window.innerWidth - margin) {
-        left = window.innerWidth - margin - width;
+      let left = align !== "end" ? rect.left : rect.right - width;
+      if (left + width > viewportWidth - margin) {
+        left = viewportWidth - margin - width;
       }
       left = Math.max(margin, left);
+
       const topMargin = 56;
       const bottomMargin = 8;
-      const spaceBelow = window.innerHeight - rect.bottom - bottomMargin;
-      const spaceAbove = rect.top - topMargin;
-      const openBelow = contentHeight <= spaceBelow || spaceBelow >= spaceAbove;
-      const maxHeight = Math.max(
+      const gap = 4;
+      const spaceBelow = viewportHeight - rect.bottom - bottomMargin - gap;
+      const spaceAbove = rect.top - topMargin - gap;
+      const totalAvailableHeight = Math.max(
         160,
-        Math.round(openBelow ? spaceBelow : spaceAbove)
+        viewportHeight - topMargin - bottomMargin
       );
+
+      if (sideRef.current == null) {
+        if (contentHeight <= spaceBelow) {
+          sideRef.current = "below";
+        } else if (contentHeight <= spaceAbove) {
+          sideRef.current = "above";
+        } else {
+          sideRef.current = spaceBelow >= spaceAbove ? "below" : "above";
+        }
+      }
+
+      const maxHeight = Math.round(totalAvailableHeight);
       const visible = Math.min(contentHeight, maxHeight);
+      const preferredTop =
+        sideRef.current === "below"
+          ? rect.bottom + gap
+          : rect.top - visible - gap;
       const top = Math.round(
-        openBelow
-          ? rect.bottom + 4
-          : Math.max(topMargin, rect.top - visible - 4)
+        Math.max(
+          topMargin,
+          Math.min(preferredTop, viewportHeight - bottomMargin - visible)
+        )
       );
       setPos((current) =>
         current.top === top &&
@@ -202,20 +228,14 @@ export interface UserProfileAttributesPanelProps {
   savedStandardAccess: Record<string, UserProfileAttributesAccessControl>;
   customAttributes: CustomAttributesAttributeConfig[];
   savedCustomAttributes: CustomAttributesAttributeConfig[];
-  managing: boolean;
-  manageBaseline: Record<string, boolean> | null;
-  manageHighlightId: string;
+  filterGroups: ProfileGroupId[];
+  onFilterGroupsChange: (next: ProfileGroupId[]) => void;
   onChangeAccess: (
     id: string,
     isCustom: boolean,
     next: UserProfileAttributesAccessControl
   ) => void;
-  onToggleManaged: (id: string, isCustom: boolean, enabled: boolean) => void;
   onReorderCustom: (fromId: string, toId: string) => void;
-  onStartManage: () => void;
-  onApplyManage: () => void;
-  onCancelManage: () => void;
-  onHighlightManaged: (id: string) => void;
   onAddCustom: () => void;
   onManageValidation: () => void;
   onEditCustomAttributes: () => void;
@@ -233,16 +253,10 @@ export function UserProfileAttributesPanel(
     savedStandardAccess,
     customAttributes,
     savedCustomAttributes,
-    managing,
-    manageBaseline,
-    manageHighlightId,
+    filterGroups: filter,
+    onFilterGroupsChange: setFilter,
     onChangeAccess,
-    onToggleManaged,
     onReorderCustom,
-    onStartManage,
-    onApplyManage,
-    onCancelManage,
-    onHighlightManaged,
     onAddCustom,
     onManageValidation,
     onEditCustomAttributes,
@@ -250,26 +264,20 @@ export function UserProfileAttributesPanel(
 
   const { renderToString } = useContext(Context);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<ProfileGroupId[]>([]);
   const [filterOpen, setFilterOpen] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
-  const [collapsingIds, setCollapsingIds] = useState<string[]>([]);
   const [hiddenFeedback, setHiddenFeedback] = useState<{
     categoryId: string;
     attrName: string;
     hadHiddenBefore: boolean;
     seq: number;
   } | null>(null);
-  const collapseTimers = useRef<Map<string, number>>(new Map());
   const feedbackTimer = useRef<number | null>(null);
   const feedbackSeq = useRef(0);
 
   useEffect(() => {
-    const timers = collapseTimers.current;
     return () => {
-      timers.forEach((timerId) => window.clearTimeout(timerId));
-      timers.clear();
       if (feedbackTimer.current !== null) {
         window.clearTimeout(feedbackTimer.current);
       }
@@ -297,17 +305,18 @@ export function UserProfileAttributesPanel(
     }, 2100);
   };
 
-  const activeFocusId = managing ? manageHighlightId : selectedId;
-
   useEffect(() => {
-    if (!activeFocusId) return;
+    if (!selectedId) return;
     document
-      .querySelector(`[data-up-row="${CSS.escape(activeFocusId)}"]`)
+      .querySelector(`[data-up-row="${CSS.escape(selectedId)}"]`)
       ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [activeFocusId, activeTab]);
+  }, [selectedId, activeTab]);
 
   const savedCustomById = new Map(
-    savedCustomAttributes.map((attr) => [attr.id, attr])
+    savedCustomAttributes.map((attr, index) => [attr.id, { attr, index }])
+  );
+  const customIndexById = new Map(
+    customAttributes.map((attr, index) => [attr.id, index])
   );
 
   const getAccess = (row: RowItem): UserProfileAttributesAccessControl => {
@@ -319,23 +328,28 @@ export function UserProfileAttributesPanel(
 
   const getSavedAccess = (row: RowItem): UserProfileAttributesAccessControl => {
     if (row.custom) {
-      return savedCustomById.get(row.id)?.access_control ?? ALL_HIDDEN_ACCESS;
+      return (
+        savedCustomById.get(row.id)?.attr.access_control ?? ALL_HIDDEN_ACCESS
+      );
     }
     return savedStandardAccess[row.id] ?? ALL_HIDDEN_ACCESS;
   };
 
-  const isRowOff = (row: RowItem): boolean =>
-    !REQUIRED_POINTERS.has(row.id) && isAllHidden(getAccess(row));
-
   const isRowChanged = (row: RowItem): boolean => {
-    if (managing && manageBaseline) {
-      const nowOn = !isAllHidden(getAccess(row));
-      return nowOn !== (manageBaseline[row.id] !== false);
+    if (!sameAccess(getAccess(row), getSavedAccess(row))) return true;
+    if (row.custom) {
+      return (
+        customIndexById.get(row.id) !== savedCustomById.get(row.id)?.index
+      );
     }
-    return !sameAccess(getAccess(row), getSavedAccess(row));
+    return false;
   };
 
-  const hasFilter = Boolean(query.trim()) || filter.length > 0;
+  const hasFilter = Boolean(query.trim()) || !isDefaultFilterGroups(filter);
+  const hiddenCollapsed =
+    !query.trim() && filter.length > 0 && !filter.includes("hidden");
+  const isRowHidden = (row: RowItem): boolean =>
+    !REQUIRED_POINTERS.has(row.id) && isAllHidden(getAccess(row));
 
   const matchesRow = (row: RowItem): boolean => {
     const needle = query.trim().toLowerCase();
@@ -344,16 +358,11 @@ export function UserProfileAttributesPanel(
         `${row.name} ${row.claim} ${row.description ?? ""}`.toLowerCase();
       if (!text.includes(needle)) return false;
     }
-    if (filter.length === 0) return true;
-    const current = getAccess(row);
-    const group = profileGroupFor(current);
-    const bucket: ProfileGroupId =
-      group === "off" ? (row.custom ? "internal" : "full") : group;
-    return filter.includes(bucket);
+    if (filter.length === 0) {
+      return true;
+    }
+    return filter.includes(profileGroupFor(getAccess(row)));
   };
-
-  const rowsFor = (source: RowItem[]) =>
-    source.filter((row) => matchesRow(row) && (managing || !isRowOff(row)));
 
   const standardSections = STANDARD_SECTIONS.map((section) => {
     const allRows: RowItem[] = STANDARD_ATTRIBUTES.filter(
@@ -370,14 +379,31 @@ export function UserProfileAttributesPanel(
     return {
       id: section.id,
       label: renderToString(section.labelId),
-      rows: rowsFor(allRows),
-      hiddenItems: allRows.filter(isRowOff).map((row) => ({
+      rows: allRows.filter(matchesRow),
+      hiddenItems: allRows.filter(isRowHidden).map((row) => ({
         id: row.id,
         name: row.name,
         changed: isRowChanged(row),
       })),
     };
   });
+
+  const orderedStandardSections = [
+    ...standardSections.filter(
+      (group) =>
+        group.rows.length > 0 ||
+        (!hasFilter &&
+          group.hiddenItems.length > 0 &&
+          group.hiddenItems.some((item) => item.changed))
+    ),
+    ...standardSections.filter(
+      (group) =>
+        !hasFilter &&
+        group.rows.length === 0 &&
+        group.hiddenItems.length > 0 &&
+        !group.hiddenItems.some((item) => item.changed)
+    ),
+  ];
 
   const allCustomRows: RowItem[] = customAttributes.map((attr) => {
     const fieldName = parseJSONPointer(attr.pointer)[0] ?? attr.pointer;
@@ -389,94 +415,28 @@ export function UserProfileAttributesPanel(
     };
   });
 
-  const customRows = rowsFor(allCustomRows);
-  const hiddenCustomItems = allCustomRows.filter(isRowOff).map((row) => ({
+  const customRows = allCustomRows.filter(matchesRow);
+  const hiddenCustomItems = allCustomRows.filter(isRowHidden).map((row) => ({
     id: row.id,
     name: row.name,
     changed: isRowChanged(row),
   }));
 
-  const managedChanges =
-    managing && manageBaseline
-      ? [
-          ...STANDARD_ATTRIBUTES.filter((item) => {
-            const nowOn = !isAllHidden(
-              standardAccess[item.pointer] ?? ALL_HIDDEN_ACCESS
-            );
-            return nowOn !== (manageBaseline[item.pointer] !== false);
-          }).map((item) => ({
-            id: item.pointer,
-            name: renderToString(item.nameId),
-          })),
-          ...customAttributes
-            .filter((attr) => {
-              const nowOn = !isAllHidden(attr.access_control);
-              return nowOn !== (manageBaseline[attr.id] !== false);
-            })
-            .map((attr) => ({
-              id: attr.id,
-              name: parseJSONPointer(attr.pointer)[0] ?? attr.pointer,
-            })),
-        ]
-      : [];
-
-  const handleRowAccess = (
+  const handleRowAccessChange = (
     row: RowItem,
     next: UserProfileAttributesAccessControl
   ) => {
-    const off = isAllHidden(next);
-    if (off && !managing && !REQUIRED_POINTERS.has(row.id)) {
+    const hiding = !REQUIRED_POINTERS.has(row.id) && isAllHidden(next);
+    if (hiding && hiddenCollapsed) {
       const categoryId = row.custom ? "custom" : (row.standard?.section ?? "");
       const hadHiddenBefore = row.custom
         ? hiddenCustomItems.length > 0
         : (standardSections.find((s) => s.id === categoryId)?.hiddenItems
             .length ?? 0) > 0;
-      const reducedMotion =
-        typeof window !== "undefined" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-      const commitHide = () => {
-        onChangeAccess(row.id, Boolean(row.custom), ALL_HIDDEN_ACCESS);
-        triggerHiddenFeedback(categoryId, row.name, hadHiddenBefore);
-      };
-
-      if (reducedMotion) {
-        commitHide();
-        return;
-      }
-      if (collapseTimers.current.has(row.id)) return;
-      setCollapsingIds((current) =>
-        current.includes(row.id) ? current : [...current, row.id]
-      );
-      const timerId = window.setTimeout(() => {
-        collapseTimers.current.delete(row.id);
-        setCollapsingIds((current) => current.filter((id) => id !== row.id));
-        commitHide();
-      }, 300);
-      collapseTimers.current.set(row.id, timerId);
-      return;
+      triggerHiddenFeedback(categoryId, row.name, hadHiddenBefore);
     }
     onChangeAccess(row.id, Boolean(row.custom), next);
   };
-
-  const orderedStandardSections = [
-    ...standardSections.filter(
-      (group) =>
-        group.rows.length > 0 ||
-        (!managing &&
-          !hasFilter &&
-          group.hiddenItems.length > 0 &&
-          group.hiddenItems.some((item) => item.changed))
-    ),
-    ...standardSections.filter(
-      (group) =>
-        !managing &&
-        !hasFilter &&
-        group.rows.length === 0 &&
-        group.hiddenItems.length > 0 &&
-        !group.hiddenItems.some((item) => item.changed)
-    ),
-  ];
 
   return (
     <section
@@ -503,7 +463,7 @@ export function UserProfileAttributesPanel(
           >
             <FormattedMessage id="ScreenNav.custom-attributes" />
             <span className={styles.tabCount}>
-              {allCustomRows.filter((row) => !isRowOff(row)).length}
+              {allCustomRows.length}
             </span>
           </button>
         </div>
@@ -530,7 +490,8 @@ export function UserProfileAttributesPanel(
           onClose={() => setFilterOpen(false)}
           onGroups={setFilter}
         />
-        {activeTab === "custom" && customAttributes.length > 0 ? <div className={styles.toolbarActions}>
+        {activeTab === "custom" && customAttributes.length > 0 ? (
+          <div className={styles.toolbarActions}>
             <PrimaryButton
               size="2"
               onClick={onAddCustom}
@@ -541,40 +502,60 @@ export function UserProfileAttributesPanel(
                 </span>
               }
             />
-          </div> : null}
+          </div>
+        ) : null}
       </div>
 
-      {filter.length > 0 ? <p className={styles.filterSummary}>
-          <FormattedMessage
-            id="UserProfile.filter.selected-summary"
-            values={{
-              groups: PROFILE_GROUPS.filter((g) => filter.includes(g.id))
-                .map((g) => renderToString(g.nameId))
-                .join(", "),
-            }}
-          />
-        </p> : null}
-
-      <div
-        className={cn(styles.listFrame, managing && styles.listFrameManaging)}
-      >
-        {managing ? <div
-            className={styles.manageBar}
-            role="region"
-            aria-label={renderToString("UserProfile.manage.title")}
-          >
-            <span className={styles.manageTitle}>
-              <MixerHorizontalIcon width={15} height={15} aria-hidden="true" />
-              <FormattedMessage id="UserProfile.manage.title" />
+      <div className={styles.listFrame}>
+        {activeTab === "standard" ? (
+          <div className={styles.tableHeader}>
+            <span className={styles.tableHeaderTitle}>
+              <FormattedMessage id="ScreenNav.standard-attributes" />
             </span>
-          </div> : null}
-
+            <div className={styles.tableHeaderRight}>
+              <button
+                type="button"
+                className={styles.footerLinkButton}
+                onClick={onManageValidation}
+              >
+                <InputIcon width={14} height={14} aria-hidden="true" />
+                <FormattedMessage id="UserProfile.footer.manage-validation" />
+              </button>
+            </div>
+          </div>
+        ) : customAttributes.length > 0 ? (
+          <div className={styles.tableHeader}>
+            <span className={styles.tableHeaderTitle}>
+              <FormattedMessage id="ScreenNav.custom-attributes" />
+            </span>
+            <div className={styles.tableHeaderRight}>
+              {hiddenCollapsed && hiddenCustomItems.length > 0 ? (
+                <HiddenSummary
+                  items={hiddenCustomItems}
+                  allHidden={customRows.length === 0}
+                  feedback={
+                    hiddenFeedback?.categoryId === "custom"
+                      ? hiddenFeedback
+                      : null
+                  }
+                />
+              ) : null}
+              <button
+                type="button"
+                className={styles.footerLinkButton}
+                onClick={onEditCustomAttributes}
+              >
+                <Pencil1Icon width={14} height={14} aria-hidden="true" />
+                <FormattedMessage id="UserProfile.footer.edit-custom-attributes" />
+              </button>
+            </div>
+          </div>
+        ) : null}
         <div className={styles.scroll}>
           {activeTab === "standard" ? (
             <>
               {orderedStandardSections.map((group) => {
                 const allHiddenInGroup =
-                  !managing &&
                   !hasFilter &&
                   group.rows.length === 0 &&
                   group.hiddenItems.length > 0;
@@ -582,7 +563,8 @@ export function UserProfileAttributesPanel(
                   <div key={group.id}>
                     <div className={styles.catHead}>
                       <span>{group.label}</span>
-                      {!managing && group.hiddenItems.length > 0 ? <HiddenSummary
+                      {hiddenCollapsed && group.hiddenItems.length > 0 ? (
+                        <HiddenSummary
                           items={group.hiddenItems}
                           allHidden={allHiddenInGroup}
                           feedback={
@@ -590,36 +572,28 @@ export function UserProfileAttributesPanel(
                               ? hiddenFeedback
                               : null
                           }
-                        /> : null}
+                        />
+                      ) : null}
                     </div>
                     {group.rows.map((row) => (
                       <AttributeRow
                         key={row.id}
                         row={row}
-                        managing={managing}
-                        collapsing={collapsingIds.includes(row.id)}
-                        selected={
-                          managing
-                            ? row.id === manageHighlightId
-                            : row.id === selectedId
-                        }
+                        selected={row.id === selectedId}
                         access={getAccess(row)}
                         changed={isRowChanged(row)}
                         onSelect={() => onSelect(row.id)}
-                        onAccess={(next) => handleRowAccess(row, next)}
-                        onToggle={(on) => onToggleManaged(row.id, false, on)}
+                        onAccess={(next) => handleRowAccessChange(row, next)}
                       />
                     ))}
                   </div>
                 );
               })}
-              {standardSections.every(
-                (group) =>
-                  group.rows.length === 0 &&
-                  (managing || hasFilter || group.hiddenItems.length === 0)
-              ) ? <p className={styles.emptySearch}>
+              {orderedStandardSections.length === 0 ? (
+                <p className={styles.emptySearch}>
                   <FormattedMessage id="UserProfile.empty.search" />
-                </p> : null}
+                </p>
+              ) : null}
             </>
           ) : customAttributes.length === 0 ? (
             <div className={styles.emptyCustom}>
@@ -716,43 +690,22 @@ export function UserProfileAttributesPanel(
                 }
               />
             </div>
-          ) : customRows.length === 0 &&
-            (managing || hasFilter || hiddenCustomItems.length === 0) ? (
+          ) : customRows.length === 0 && (hasFilter || hiddenCustomItems.length === 0) ? (
             <p className={styles.emptySearch}>
               <FormattedMessage id="UserProfile.empty.custom-search" />
             </p>
           ) : (
             <div>
-              <div className={styles.catHead}>
-                <span>
-                  <FormattedMessage id="ScreenNav.custom-attributes" />
-                </span>
-                {!managing && hiddenCustomItems.length > 0 ? <HiddenSummary
-                    items={hiddenCustomItems}
-                    allHidden={Boolean(!hasFilter && customRows.length === 0)}
-                    feedback={
-                      hiddenFeedback?.categoryId === "custom"
-                        ? hiddenFeedback
-                        : null
-                    }
-                  /> : null}
-              </div>
               {customRows.map((row) => (
                 <AttributeRow
                   key={row.id}
                   row={row}
-                  managing={managing}
-                  collapsing={collapsingIds.includes(row.id)}
-                  selected={
-                    managing
-                      ? row.id === manageHighlightId
-                      : row.id === selectedId
-                  }
+                  selected={row.id === selectedId}
                   access={getAccess(row)}
                   changed={isRowChanged(row)}
+                  reorderable={!hasFilter}
                   onSelect={() => onSelect(row.id)}
-                  onAccess={(next) => handleRowAccess(row, next)}
-                  onToggle={(on) => onToggleManaged(row.id, true, on)}
+                  onAccess={(next) => handleRowAccessChange(row, next)}
                   dragging={dragId === row.id}
                   dropTarget={Boolean(overId === row.id && dragId !== row.id)}
                   onDragStart={() => setDragId(row.id)}
@@ -775,105 +728,6 @@ export function UserProfileAttributesPanel(
             </div>
           )}
         </div>
-
-        {(managing || activeTab !== "custom" || customAttributes.length > 0) ? <div className={styles.footerBar}>
-            {managing ? (
-              <>
-                <div className={styles.manageStatus} role="status">
-                  {managedChanges.length > 0 ? (
-                    <>
-                      <span>
-                        <FormattedMessage
-                          id="UserProfile.manage.changed-count"
-                          values={{ count: managedChanges.length }}
-                        />
-                      </span>
-                      {managedChanges.map((entry) => (
-                        <button
-                          key={entry.id}
-                          type="button"
-                          className={styles.manageChip}
-                          onClick={() => onHighlightManaged(entry.id)}
-                        >
-                          {entry.name}
-                        </button>
-                      ))}
-                    </>
-                  ) : (
-                    <span>
-                      <FormattedMessage id="UserProfile.manage.no-changes" />
-                    </span>
-                  )}
-                </div>
-                <span className={styles.manageActions}>
-                  <SecondaryButton
-                    size="1"
-                    onClick={onCancelManage}
-                    text={<FormattedMessage id="cancel" />}
-                  />
-                  <PrimaryButton
-                    size="1"
-                    onClick={onApplyManage}
-                    text={
-                      <FormattedMessage id="StandardAttributesConfigurationScreen.edit-attributes.dialog.apply" />
-                    }
-                  />
-                </span>
-              </>
-            ) : (
-              <>
-                <p>
-                  <FormattedMessage
-                    id={
-                      activeTab === "standard"
-                        ? "UserProfile.footer.standard-hint"
-                        : "UserProfile.footer.custom-hint"
-                    }
-                  />
-                </p>
-                <span className={styles.footerActions}>
-                  {activeTab === "standard" ? <>
-                      <button
-                        type="button"
-                        className={styles.footerLinkButton}
-                        onClick={onManageValidation}
-                      >
-                        <InputIcon width={14} height={14} aria-hidden="true" />
-                        <FormattedMessage id="UserProfile.footer.manage-validation" />
-                      </button>
-                      <span className={styles.footerSep} aria-hidden="true">
-                        |
-                      </span>
-                    </> : null}
-                  {activeTab === "custom" && customAttributes.length > 0 ? <>
-                      <button
-                        type="button"
-                        className={styles.footerLinkButton}
-                        onClick={onEditCustomAttributes}
-                      >
-                        <Pencil1Icon width={14} height={14} aria-hidden="true" />
-                        <FormattedMessage id="UserProfile.footer.edit-custom-attributes" />
-                      </button>
-                      <span className={styles.footerSep} aria-hidden="true">
-                        |
-                      </span>
-                    </> : null}
-                  <button
-                    type="button"
-                    className={styles.footerLinkButton}
-                    onClick={onStartManage}
-                  >
-                    <MixerHorizontalIcon
-                      width={14}
-                      height={14}
-                      aria-hidden="true"
-                    />
-                    <FormattedMessage id="UserProfile.footer.manage-attributes" />
-                  </button>
-                </span>
-              </>
-            )}
-          </div> : null}
       </div>
     </section>
   );
@@ -942,10 +796,12 @@ function HiddenSummary({
       <span ref={textRef}>
         {allHidden ? (
           <span className={styles.hiddenItem}>
-            {anyChanged ? <span
+            {anyChanged ? (
+              <span
                 className={styles.changedDot}
                 aria-label={renderToString("UserProfile.unsaved-dot.aria")}
-              /> : null}
+              />
+            ) : null}
             <span
               className={cn(
                 styles.hiddenCount,
@@ -970,12 +826,14 @@ function HiddenSummary({
               <span key={item.id}>
                 {index > 0 ? ", " : null}
                 <span className={styles.hiddenItem}>
-                  {item.changed ? <span
+                  {item.changed ? (
+                    <span
                       className={styles.changedDot}
                       aria-label={renderToString(
                         "UserProfile.unsaved-dot.aria"
                       )}
-                    /> : null}
+                    />
+                  ) : null}
                   {item.name === feedback?.attrName ? (
                     <mark className={styles.hiddenNameHl}>{item.name}</mark>
                   ) : (
@@ -984,27 +842,38 @@ function HiddenSummary({
                 </span>
               </span>
             ))}
-            {rest > 0 ? <FormattedMessage
+            {rest > 0 ? (
+              <FormattedMessage
                 id="UserProfile.hidden-summary.more"
                 values={{ count: rest }}
-              /> : null}
+              />
+            ) : null}
           </>
         )}
       </span>
+      <Tooltip
+        content={<FormattedMessage id="UserProfile.hidden-summary.tooltip" />}
+      >
+        <span
+          className={styles.hiddenSummaryHelp}
+          tabIndex={0}
+          aria-label={renderToString("UserProfile.hidden-summary.tooltip")}
+        >
+          <QuestionMarkCircledIcon width={14} height={14} aria-hidden="true" />
+        </span>
+      </Tooltip>
     </span>
   );
 }
 
 function AttributeRow({
   row,
-  managing,
-  collapsing,
   selected,
   access,
   changed,
+  reorderable = false,
   onSelect,
   onAccess,
-  onToggle,
   dragging = false,
   dropTarget = false,
   onDragStart,
@@ -1013,14 +882,12 @@ function AttributeRow({
   onDrop,
 }: {
   row: RowItem;
-  managing: boolean;
-  collapsing: boolean;
   selected: boolean;
   access: UserProfileAttributesAccessControl;
   changed: boolean;
+  reorderable?: boolean;
   onSelect: () => void;
   onAccess: (access: UserProfileAttributesAccessControl) => void;
-  onToggle: (on: boolean) => void;
   dragging?: boolean;
   dropTarget?: boolean;
   onDragStart?: () => void;
@@ -1030,136 +897,94 @@ function AttributeRow({
 }): React.ReactElement {
   const { renderToString } = useContext(Context);
   const required = REQUIRED_POINTERS.has(row.id);
-  const off = !required && isAllHidden(access);
-  const reorderable = Boolean(row.custom) && managing;
 
   return (
     <div
+      data-up-row={row.id}
       className={cn(
-        styles.rowCollapse,
-        collapsing && styles.rowCollapseCollapsing
+        styles.row,
+        selected && styles.rowSelected,
+        dragging && styles.rowDragging,
+        dropTarget && styles.rowDropTarget
       )}
+      onMouseDown={(event) => {
+        if (event.button === 0) onSelect();
+      }}
+      onClick={onSelect}
+      onDragOver={
+        reorderable
+          ? (event) => {
+              event.preventDefault();
+              onDragOver?.();
+            }
+          : undefined
+      }
+      onDrop={
+        reorderable
+          ? (event) => {
+              event.preventDefault();
+              onDrop?.();
+            }
+          : undefined
+      }
     >
-      <div className={styles.rowCollapseInner}>
-        <div
-          data-up-row={row.id}
-          className={cn(
-            styles.row,
-            selected && styles.rowSelected,
-            off && styles.rowOff,
-            managing && styles.rowManaging,
-            dragging && styles.rowDragging,
-            dropTarget && styles.rowDropTarget
-          )}
-          onMouseDown={
-            managing
-              ? undefined
-              : (event) => {
-                  if (event.button === 0) onSelect();
-                }
-          }
-          onClick={managing ? undefined : onSelect}
-          onDragOver={
-            reorderable
-              ? (event) => {
-                  event.preventDefault();
-                  onDragOver?.();
-                }
-              : undefined
-          }
-          onDrop={
-            reorderable
-              ? (event) => {
-                  event.preventDefault();
-                  onDrop?.();
-                }
-              : undefined
-          }
+      {reorderable ? <span
+          className={styles.dragHandle}
+          draggable={true}
+          role="button"
+          tabIndex={0}
+          aria-label={renderToString("UserProfile.reorder.aria", {
+            name: row.name,
+          })}
+          onClick={(event) => event.stopPropagation()}
+          onDragStart={(event) => {
+            event.stopPropagation();
+            event.dataTransfer.effectAllowed = "move";
+            event.dataTransfer.setData("text/plain", row.id);
+            onDragStart?.();
+          }}
+          onDragEnd={(event) => {
+            event.stopPropagation();
+            onDragEnd?.();
+          }}
         >
-          {reorderable ? <span
-              className={styles.dragHandle}
-              draggable={true}
-              role="button"
-              tabIndex={0}
-              aria-label={renderToString("UserProfile.reorder.aria", {
-                name: row.name,
-              })}
-              onClick={(event) => event.stopPropagation()}
-              onDragStart={(event) => {
-                event.stopPropagation();
-                event.dataTransfer.effectAllowed = "move";
-                event.dataTransfer.setData("text/plain", row.id);
-                onDragStart?.();
-              }}
-              onDragEnd={(event) => {
-                event.stopPropagation();
-                onDragEnd?.();
-              }}
-            >
-              <DragHandleDots2Icon width={16} height={16} />
-            </span> : null}
+          <DragHandleDots2Icon width={16} height={16} />
+        </span> : null}
 
-          <div className={styles.rowCopy}>
-            <span className={styles.rowName} title={row.name}>
-              {changed ? <span
-                  className={styles.changedDot}
-                  aria-label={renderToString("UserProfile.unsaved-dot.aria")}
-                /> : null}
-              <span className={styles.rowNameText}>{row.name}</span>
-            </span>
-            {row.description ? <span className={styles.rowDesc}>{row.description}</span> : null}
-          </div>
-
-          {!managing ? (
-            <GroupMenu
-              access={access}
-              disabled={off}
-              required={required}
-              isCustom={Boolean(row.custom)}
-              onApply={onAccess}
-            />
-          ) : (
-            <span
-              className={styles.switchWrap}
-              onClick={(event) => event.stopPropagation()}
+      <div className={styles.rowCopy}>
+        <span className={styles.rowName} title={row.name}>
+          {changed ? <span
+              className={styles.changedDot}
+              aria-label={renderToString("UserProfile.unsaved-dot.aria")}
+            /> : null}
+          <span className={styles.rowNameText}>{row.name}</span>
+          {row.standard != null ? (
+            <Code
+              size="1"
+              variant="soft"
+              color="gray"
+              className={styles.rowKeyTag}
+              title={row.claim}
             >
-              {required ? (
-                <span className={styles.alwaysOn}>
-                  <FormattedMessage id="UserProfile.manage.always-on" />
-                  <Tooltip
-                    content={renderToString(
-                      "UserProfile.manage.required-tooltip"
-                    )}
-                  >
-                    <QuestionMarkCircledIcon width={14} height={14} />
-                  </Tooltip>
-                </span>
-              ) : (
-                <Switch
-                  size="1"
-                  checked={!off}
-                  onCheckedChange={(checked) => onToggle(checked)}
-                />
-              )}
-            </span>
-          )}
-        </div>
+              {row.claim}
+            </Code>
+          ) : null}
+        </span>
+        {row.description ? <span className={styles.rowDesc}>{row.description}</span> : null}
       </div>
+
+      <GroupMenu access={access} required={required} onApply={onAccess} />
     </div>
   );
 }
 
 function GroupMenu({
   access,
-  disabled,
   required,
-  isCustom,
   onApply,
 }: {
   access: UserProfileAttributesAccessControl;
-  disabled: boolean;
   required: boolean;
-  isCustom: boolean;
   onApply: (access: UserProfileAttributesAccessControl) => void;
 }): React.ReactElement {
   const { renderToString } = useContext(Context);
@@ -1169,12 +994,9 @@ function GroupMenu({
     setOpen(false);
     setCustomOpen(false);
   };
-  const { buttonRef, menuRef, pos } = useAnchor(open, close, "end", 560);
+  const { buttonRef, menuRef, pos } = useAnchor(open, close, "end", 620);
   const groupId = profileGroupFor(access);
-  const fallbackGroupId: ProfileGroupId = isCustom ? "internal" : "full";
-  const shownGroupId: ProfileGroupId =
-    groupId === "off" ? fallbackGroupId : groupId;
-  const current = PROFILE_GROUPS.find((g) => g.id === shownGroupId)!;
+  const current = PROFILE_GROUPS.find((g) => g.id === groupId)!;
 
   return (
     <span onClick={(event) => event.stopPropagation()}>
@@ -1184,7 +1006,6 @@ function GroupMenu({
         className={styles.groupTrigger}
         aria-haspopup="menu"
         aria-expanded={open}
-        disabled={disabled}
         onClick={() => {
           setCustomOpen(false);
           setOpen((value) => !value);
@@ -1219,111 +1040,128 @@ function GroupMenu({
                   </span>
                 ))}
               </div>
-              {PROFILE_GROUPS.filter((group) => group.access != null).map(
-                (group) => {
-                  const selected = group.id === groupId;
-                  return (
+              {PROFILE_GROUPS.map((group) => {
+                if (group.access == null) {
+                  return customOpen ? (
+                    <CustomEditor
+                      key={group.id}
+                      selected={groupId === "custom"}
+                      required={required}
+                      initial={access}
+                      onCancel={() => setCustomOpen(false)}
+                      onApply={(next) => {
+                        onApply(next);
+                        close();
+                      }}
+                    />
+                  ) : (
                     <button
                       key={group.id}
                       type="button"
-                      role="menuitemradio"
-                      aria-checked={selected}
+                      role="menuitem"
                       className={cn(
                         styles.groupOption,
-                        selected && styles.groupOptionActive
+                        groupId === "custom" && styles.groupOptionActive
                       )}
                       onClick={() => {
-                        onApply({ ...group.access! });
-                        close();
+                        setCustomOpen(true);
                       }}
                     >
                       <span className={styles.checkSlot}>
-                        {selected ? <CheckIcon width={16} height={16} /> : null}
+                        {groupId === "custom" ? (
+                          <CheckIcon width={16} height={16} />
+                        ) : null}
                       </span>
                       <span className={styles.optionCopy}>
                         <span className={styles.optionTitle}>
-                          <GroupGlyph id={group.id} />
-                          <FormattedMessage id={group.nameId} />
+                          <GroupGlyph id="custom" />
+                          <FormattedMessage id="UserProfile.group.custom.name" />
                         </span>
                         <span className={styles.optionDesc}>
-                          <FormattedMessage id={group.descriptionId} />
+                          <FormattedMessage id="UserProfile.group.custom.description" />
                         </span>
                       </span>
-                      {ROLES.map((role) => (
-                        <span
-                          key={role}
-                          className={cn(
-                            styles.optionLevel,
-                            levelToneClass(group.access![role])
-                          )}
-                          data-role={renderToString(ROLE_LABEL_ID[role])}
-                        >
-                          <FormattedMessage
-                            id={LEVEL_LABEL_ID[group.access![role]]}
-                          />
+                      {groupId === "custom" ? (
+                        ROLES.map((role) => (
+                          <span
+                            key={role}
+                            className={cn(
+                              styles.optionLevel,
+                              levelToneClass(access[role])
+                            )}
+                            data-role={renderToString(ROLE_LABEL_ID[role])}
+                          >
+                            <FormattedMessage
+                              id={LEVEL_LABEL_ID[access[role]]}
+                            />
+                          </span>
+                        ))
+                      ) : (
+                        <span className={styles.youChoose}>
+                          <FormattedMessage id="UserProfile.group.custom.click-to-choose" />
                         </span>
-                      ))}
+                      )}
                     </button>
                   );
                 }
-              )}
-              {customOpen ? (
-                <CustomEditor
-                  selected={groupId === "custom"}
-                  required={required}
-                  initial={
-                    groupId === "off" ? defaultAccessFor(isCustom) : access
-                  }
-                  onCancel={() => setCustomOpen(false)}
-                  onApply={(next) => {
-                    onApply(next);
-                    close();
-                  }}
-                />
-              ) : (
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={cn(
-                    styles.groupOption,
-                    groupId === "custom" && styles.groupOptionActive
-                  )}
-                  onClick={() => {
-                    setCustomOpen(true);
-                  }}
-                >
-                  <span className={styles.checkSlot}>
-                    {groupId === "custom" ? <CheckIcon width={16} height={16} /> : null}
-                  </span>
-                  <span className={styles.optionCopy}>
-                    <span className={styles.optionTitle}>
-                      <GroupGlyph id="custom" />
-                      <FormattedMessage id="UserProfile.group.custom.name" />
+
+                const selected = group.id === groupId;
+                const optionDisabled = required && group.id === "hidden";
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={selected}
+                    disabled={optionDisabled}
+                    className={cn(
+                      styles.groupOption,
+                      selected && styles.groupOptionActive,
+                      optionDisabled && styles.groupOptionDisabled
+                    )}
+                    onClick={() => {
+                      if (optionDisabled) return;
+                      onApply({ ...group.access! });
+                      close();
+                    }}
+                  >
+                    <span className={styles.checkSlot}>
+                      {selected ? <CheckIcon width={16} height={16} /> : null}
                     </span>
-                    <span className={styles.optionDesc}>
-                      <FormattedMessage id="UserProfile.group.custom.description" />
+                    <span className={styles.optionCopy}>
+                      <span className={styles.optionTitle}>
+                        <GroupGlyph id={group.id} />
+                        <span>
+                          <FormattedMessage id={group.nameId} />
+                          {optionDisabled ? (
+                            <span className={styles.optionTitleHint}>
+                              {"・"}
+                              <FormattedMessage id="UserProfile.group.hidden.not-for-login" />
+                            </span>
+                          ) : null}
+                        </span>
+                      </span>
+                      <span className={styles.optionDesc}>
+                        <FormattedMessage id={group.descriptionId} />
+                      </span>
                     </span>
-                  </span>
-                  {groupId === "custom" ? (
-                    ROLES.map((role) => (
+                    {ROLES.map((role) => (
                       <span
                         key={role}
                         className={cn(
                           styles.optionLevel,
-                          levelToneClass(access[role])
+                          levelToneClass(group.access![role])
                         )}
                         data-role={renderToString(ROLE_LABEL_ID[role])}
                       >
-                        <FormattedMessage id={LEVEL_LABEL_ID[access[role]]} />
+                        <FormattedMessage
+                          id={LEVEL_LABEL_ID[group.access![role]]}
+                        />
                       </span>
-                    ))
-                  ) : (
-                    <span className={styles.youChoose}>
-                      <FormattedMessage id="UserProfile.group.custom.click-to-choose" />
-                    </span>
-                  )}
-                </button>
-              )}
+                    ))}
+                  </button>
+                );
+              })}
             </div>
           </div>,
           getPortalContainer()
@@ -1482,21 +1320,27 @@ function AttributeFilter({
     false
   );
   const selectedGroups = PROFILE_GROUPS.filter((g) => groups.includes(g.id));
-  const visibleGroups = PROFILE_GROUPS.filter((g) => !groups.includes(g.id));
 
   const toggleGroup = (id: ProfileGroupId) => {
-    onGroups(
-      groups.includes(id) ? groups.filter((item) => item !== id) : [...groups, id]
-    );
+    const next = groups.includes(id)
+      ? groups.filter((item) => item !== id)
+      : [...groups, id];
+    onGroups(isAllFilterGroups(next) ? [] : next);
   };
 
   const count = selectedGroups.length;
-  const triggerLabel =
-    count === 0
+  const isDefault = isDefaultFilterGroups(groups);
+  const isAll = isAllFilterGroups(groups);
+  const triggerLabel = isDefault
+    ? renderToString("UserProfile.filter.all-except-hidden")
+    : isAll || count === 0
       ? renderToString("UserProfile.filter.all")
-      : count === 1
-      ? renderToString(selectedGroups[0].nameId)
-      : renderToString("UserProfile.filter.count", { count });
+      : renderToString("UserProfile.filter.selected-summary", {
+          groups:
+            count === 1
+              ? renderToString(selectedGroups[0].nameId)
+              : renderToString("UserProfile.filter.count", { count }),
+        });
 
   return (
     <div className={styles.filter} ref={ignoreRef}>
@@ -1510,11 +1354,14 @@ function AttributeFilter({
         onClick={onToggle}
       >
         <span
-          className={cn(styles.filterLabel, count === 0 && styles.isPlaceholder)}
+          className={cn(
+            styles.filterLabel,
+            (isDefault || isAll || count === 0) && styles.isPlaceholder
+          )}
         >
           {triggerLabel}
         </span>
-        {count > 0 ? (
+        {!isDefault ? (
           <span
             className={styles.filterClear}
             role="button"
@@ -1522,13 +1369,13 @@ function AttributeFilter({
             aria-label={renderToString("UserProfile.filter.clear")}
             onClick={(event) => {
               event.stopPropagation();
-              onGroups([]);
+              onGroups(DEFAULT_FILTER_GROUPS);
             }}
             onKeyDown={(event) => {
               if (event.key !== "Enter" && event.key !== " ") return;
               event.preventDefault();
               event.stopPropagation();
-              onGroups([]);
+              onGroups(DEFAULT_FILTER_GROUPS);
             }}
           >
             <Cross2Icon width={15} height={15} />
@@ -1544,45 +1391,30 @@ function AttributeFilter({
             role="menu"
             style={{ top: pos.top, left: pos.left, width: pos.width }}
           >
-            {selectedGroups.length > 0 ? <div className={styles.filterSelected}>
-                <div className={styles.filterKicker}>
-                  <FormattedMessage id="UserProfile.filter.selected-kicker" />
-                </div>
-                {selectedGroups.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="menuitemcheckbox"
-                    aria-checked={true}
-                    className={cn(styles.filterLeaf, styles.filterLeafSelected)}
-                    onClick={() => toggleGroup(item.id)}
-                  >
-                    <span className={styles.filterBox} aria-hidden="true">
-                      <CheckIcon width={12} height={12} />
-                    </span>
-                    <GroupGlyph id={item.id} />
-                    <span>
-                      <FormattedMessage id={item.nameId} />
-                    </span>
-                  </button>
-                ))}
-              </div> : null}
-            {visibleGroups.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={false}
-                className={styles.filterLeaf}
-                onClick={() => toggleGroup(item.id)}
-              >
-                <span className={styles.filterBox} aria-hidden="true" />
-                <GroupGlyph id={item.id} />
-                <span>
-                  <FormattedMessage id={item.nameId} />
-                </span>
-              </button>
-            ))}
+            {PROFILE_GROUPS.map((item) => {
+              const checked = groups.includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={checked}
+                  className={cn(
+                    styles.filterLeaf,
+                    checked && styles.filterLeafSelected
+                  )}
+                  onClick={() => toggleGroup(item.id)}
+                >
+                  <span className={styles.filterBox} aria-hidden="true">
+                    {checked ? <CheckIcon width={12} height={12} /> : null}
+                  </span>
+                  <GroupGlyph id={item.id} />
+                  <span>
+                    <FormattedMessage id={item.nameId} />
+                  </span>
+                </button>
+              );
+            })}
           </div>,
           getPortalContainer()
         ) : null}

@@ -3,6 +3,7 @@ import cn from "classnames";
 import { Select, Text, TextField as RadixTextField } from "@radix-ui/themes";
 import { PlusIcon } from "@radix-ui/react-icons";
 import { Context, FormattedMessage } from "./intl";
+import { SettingsSectionCard } from "./components/v2/SettingsSectionCard/SettingsSectionCard";
 import { TextField } from "./components/v2/TextField/TextField";
 import { PrimaryButton } from "./components/v2/Button/PrimaryButton/PrimaryButton";
 import {
@@ -134,10 +135,9 @@ function EnumOption({ draft, onChangeDraft }: EnumOptionProps) {
   );
 
   return (
-    <section className={styles.panel}>
-      <Text as="p" size="3" weight="bold">
-        <FormattedMessage id="EditCustomAttributeForm.label.options" />
-      </Text>
+    <SettingsSectionCard
+      title={<FormattedMessage id="EditCustomAttributeForm.label.options" />}
+    >
       <div className={styles.enumContainer}>
         {/* Existing enum values */}
         {draft.enum.length > 0 ? (
@@ -188,7 +188,7 @@ function EnumOption({ draft, onChangeDraft }: EnumOptionProps) {
           </div>
         </div>
       </div>
-    </section>
+    </SettingsSectionCard>
   );
 }
 
@@ -259,10 +259,12 @@ const EditCustomAttributeForm: React.VFC<EditCustomAttributeFormProps> =
 
     return (
       <div className={cn(styles.tableWrapper, className)}>
-        <section className={styles.panel}>
-          <Text as="p" size="3" weight="bold">
+        <SettingsSectionCard
+          title={
             <FormattedMessage id="EditCustomAttributeForm.section.details" />
-          </Text>
+          }
+          contentClassName={styles.fields}
+        >
           <div className={styles.fieldBlock}>
             <Text as="p" size="2" className={styles.fieldLabel}>
               <FormattedMessage id="EditCustomAttributeForm.label.attribute-name" />
@@ -316,7 +318,7 @@ const EditCustomAttributeForm: React.VFC<EditCustomAttributeFormProps> =
               </Select.Content>
             </Select.Root>
           </div>
-        </section>
+        </SettingsSectionCard>
 
         {draft.type === "number" || draft.type === "integer" ? (
           <ValidationSection>

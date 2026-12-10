@@ -27,23 +27,12 @@
   gap: 2px;
 }
 
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--gray-a5);
-  border-radius: var(--radius-3);
-}
-
-.sectionHeader {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
 .sectionTitle {
-  display: flex;
+  display: inline-flex;
   gap: var(--space-2);
   align-items: baseline;
+}
+
+.sectionContent {
+  gap: var(--space-4);
 }

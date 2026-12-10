@@ -25,6 +25,7 @@ export type ProfileGroupId =
   | "admin-controlled"
   | "internal"
   | "protected"
+  | "hidden"
   | "custom";
 
 export interface ProfileGroup {
@@ -90,6 +91,12 @@ export const PROFILE_GROUPS: ProfileGroup[] = [
     nameId: "UserProfile.group.custom.name",
     descriptionId: "UserProfile.group.custom.description",
   },
+  {
+    id: "hidden",
+    nameId: "UserProfile.group.hidden.name",
+    descriptionId: "UserProfile.group.hidden.description",
+    access: ALL_HIDDEN_ACCESS,
+  },
 ];
 
 export const REQUIRED_POINTERS = new Set([
@@ -128,12 +135,27 @@ export function isAllHidden(
   );
 }
 
+export const DEFAULT_FILTER_GROUPS: ProfileGroupId[] = PROFILE_GROUPS.filter(
+  (group) => group.id !== "hidden"
+).map((group) => group.id);
+
+export function isDefaultFilterGroups(groups: ProfileGroupId[]): boolean {
+  return (
+    groups.length === DEFAULT_FILTER_GROUPS.length &&
+    DEFAULT_FILTER_GROUPS.every((id) => groups.includes(id))
+  );
+}
+
+export function isAllFilterGroups(groups: ProfileGroupId[]): boolean {
+  return (
+    groups.length === PROFILE_GROUPS.length &&
+    PROFILE_GROUPS.every((group) => groups.includes(group.id))
+  );
+}
+
 export function profileGroupFor(
   access: UserProfileAttributesAccessControl
-): ProfileGroupId | "off" {
-  if (isAllHidden(access)) {
-    return "off";
-  }
+): ProfileGroupId {
   const preset = PROFILE_GROUPS.find(
     (group) => group.access != null && sameAccess(group.access, access)
   );
