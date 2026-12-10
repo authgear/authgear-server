@@ -256,7 +256,7 @@ When a FAIL item involves a breaking change that is unavoidable or the cost of m
 
 After presenting the output, offer these follow-up actions:
 
-1. **Write implementation plan** — "Should I write an implementation plan to `docs/plans/<feature>.md`?" (following the structure of `docs/plans/fraud-protection-implementation.md`)
+1. **Write implementation plan** — "Should I write an implementation plan?" (with the `write-implementation-plan` skill)
 2. **Document tech debt** — "Should I document any API debt identified to `docs/tech-debts-api.md`?" (create the file if it doesn't exist, using a simple markdown table: `| Area | Issue | Severity | Notes |`)
 
 If the user says yes to either, perform the action immediately.
