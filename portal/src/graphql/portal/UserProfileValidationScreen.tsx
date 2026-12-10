@@ -2,6 +2,7 @@ import React, { useCallback, useContext, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import cn from "classnames";
 import { produce } from "immer";
+import { Text } from "@radix-ui/themes";
 import { ChevronLeftIcon } from "@radix-ui/react-icons";
 import { Context, FormattedMessage } from "../../intl";
 import FormContainer from "../../FormContainer";
@@ -22,6 +23,7 @@ import {
   PortalAPIAppConfig,
   StandardAttributesValidationConfig,
 } from "../../types";
+import { SettingsSectionCard } from "../../components/v2/SettingsSectionCard/SettingsSectionCard";
 import { StringConstraintsFields } from "../../StringConstraintsFields";
 import {
   ADDRESS_VALIDATION_POINTERS,
@@ -255,60 +257,56 @@ function UserProfileValidationScreenContent({
               ))}
             </nav>
 
-            <section className={styles.panel}>
-              <div className={styles.panelHead}>
+            <SettingsSectionCard
+              title={
+                <FormattedMessage
+                  id="UserProfile.validation.card.title"
+                  values={{ name: renderToString(activeField.nameId) }}
+                />
+              }
+              contentClassName={styles.panelFields}
+            >
+              <Text as="p" size="2" color="gray">
+                <FormattedMessage id="StringConstraintsFields.scope" />
+              </Text>
+              {isAddress ? (
                 <div
-                  role="heading"
-                  aria-level={2}
-                  className={styles.panelHeading}
+                  className={styles.tabs}
+                  role="tablist"
+                  aria-label={renderToString(
+                    "UserProfile.validation.address-part.aria"
+                  )}
                 >
-                  <FormattedMessage
-                    id="UserProfile.validation.card.title"
-                    values={{ name: renderToString(activeField.nameId) }}
-                  />
-                </div>
-                  <p>
-                    <FormattedMessage id="StringConstraintsFields.description" />
-                  </p>
-                </div>
-                <div className={styles.panelBody}>
-                  {isAddress ? <div
-                      className={styles.tabs}
-                      role="tablist"
-                      aria-label={renderToString(
-                        "UserProfile.validation.address-part.aria"
-                      )}
+                  {ADDRESS_VALIDATION_POINTERS.map((part) => (
+                    <button
+                      key={part}
+                      type="button"
+                      role="tab"
+                      className={styles.tab}
+                      aria-selected={addressPart === part}
+                      onClick={() => setAddressPart(part)}
                     >
-                      {ADDRESS_VALIDATION_POINTERS.map((part) => (
-                        <button
-                          key={part}
-                          type="button"
-                          role="tab"
-                          className={styles.tab}
-                          aria-selected={addressPart === part}
-                          onClick={() => setAddressPart(part)}
-                        >
-                          <FormattedMessage id={ADDRESS_PART_LABEL_IDS[part]} />
-                        </button>
-                      ))}
-                    </div> : null}
-                  <StringConstraintsFields
-                    key={activeValidationPointer}
-                    parentJSONPointer={(() => {
-                      const idx = form.state.validation.findIndex(
-                        (v) => v.pointer === activeValidationPointer
-                      );
-                      return idx >= 0
-                        ? `/user_profile/standard_attributes/validation/${idx}`
-                        : "";
-                    })()}
-                    draft={currentDraft}
-                    onChange={handleChangeDraft}
-                    patternMessage={currentMessage}
-                    onPatternMessageChange={handleChangeMessage}
-                  />
+                      <FormattedMessage id={ADDRESS_PART_LABEL_IDS[part]} />
+                    </button>
+                  ))}
                 </div>
-              </section>
+              ) : null}
+              <StringConstraintsFields
+                key={activeValidationPointer}
+                parentJSONPointer={(() => {
+                  const idx = form.state.validation.findIndex(
+                    (v) => v.pointer === activeValidationPointer
+                  );
+                  return idx >= 0
+                    ? `/user_profile/standard_attributes/validation/${idx}`
+                    : "";
+                })()}
+                draft={currentDraft}
+                onChange={handleChangeDraft}
+                patternMessage={currentMessage}
+                onPatternMessageChange={handleChangeMessage}
+              />
+            </SettingsSectionCard>
           </div>
         </div>
       </div>

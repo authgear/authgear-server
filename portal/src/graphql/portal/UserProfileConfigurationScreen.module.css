@@ -124,12 +124,15 @@
 }
 
 @media (max-width: 640px) {
-  .form,
+  .form {
+    height: calc(100dvh - var(--screen-header-height, 48px));
+    flex: none;
+    overflow: hidden;
+  }
   .page,
   .split {
-    height: auto;
-    flex: 1 0 auto;
-    overflow: visible;
+    min-height: 0;
+    overflow: hidden;
   }
   .pageHead {
     flex-direction: column;

@@ -1,6 +1,7 @@
 import React, { useContext, useMemo } from "react";
 import { CheckboxCards, Text } from "@radix-ui/themes";
 import { Context, FormattedMessage } from "./intl";
+import { SettingsSectionCard } from "./components/v2/SettingsSectionCard/SettingsSectionCard";
 import { TextField } from "./components/v2/TextField/TextField";
 import { checkNonNegativeIntegerInput } from "./util/input";
 import {
@@ -291,21 +292,21 @@ export function ValidationSection({
   children: React.ReactNode;
 }): React.ReactElement {
   return (
-    <section className={styles.section}>
-      <div className={styles.sectionHeader}>
-        <div className={styles.sectionTitle}>
-          <Text size="3" weight="bold">
-            <FormattedMessage id="StringConstraintsFields.title" />
-          </Text>
-          <Text size="2" color="gray">
+    <SettingsSectionCard
+      title={
+        <span className={styles.sectionTitle}>
+          <FormattedMessage id="StringConstraintsFields.title" />
+          <Text as="span" size="2" color="gray" weight="regular">
             <FormattedMessage id="StringConstraintsFields.optional" />
           </Text>
-        </div>
-        <Text as="p" size="1" color="gray">
-          <FormattedMessage id="StringConstraintsFields.scope" />
-        </Text>
-      </div>
+        </span>
+      }
+      contentClassName={styles.sectionContent}
+    >
+      <Text as="p" size="2" color="gray">
+        <FormattedMessage id="StringConstraintsFields.scope" />
+      </Text>
       {children}
-    </section>
+    </SettingsSectionCard>
   );
 }

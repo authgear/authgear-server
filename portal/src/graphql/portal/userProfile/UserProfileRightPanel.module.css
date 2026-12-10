@@ -156,6 +156,12 @@
   font-size: 13px;
 }
 
+.adminCard,
+.profileCard {
+  display: flex;
+  flex-direction: column;
+}
+
 .userinfo {
   border: 0;
   background: transparent;
@@ -478,6 +484,49 @@
   text-align: center;
 }
 
+.hiddenBlock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-top: auto;
+  padding: 12px 16px 14px;
+  border-top: 1px dashed var(--gray-a5);
+}
+
+.hiddenBlockLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--gray-11);
+  flex: none;
+}
+
+.hiddenBadge {
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.hiddenBadge:hover {
+  background-color: var(--gray-a4);
+}
+
+.hiddenBadge:focus-visible {
+  outline: 2px solid var(--accent-8);
+  outline-offset: 1px;
+}
+
+.hiddenBadgeSelected,
+.hiddenBadgeSelected:hover {
+  border-color: var(--accent-8);
+  background-color: var(--accent-a3);
+  color: var(--accent-11);
+}
+
 .detailHead {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -623,7 +672,7 @@
 }
 
 .summaryCat td {
-  background: var(--gray-a3);
+  background: var(--gray-a2);
   color: var(--gray-11);
   font-size: 11px;
   font-weight: 600;
@@ -644,6 +693,7 @@
 
 .summaryRowOff .summaryName,
 .summaryRowOff .summaryGroup,
+.summaryRowOff .summaryRole,
 .summaryRowOff .summaryLevel,
 .summaryRowOff .summaryLevelText {
   color: var(--gray-9);
@@ -669,6 +719,12 @@
   margin-top: 2px;
   font-size: 11px;
   color: var(--gray-11);
+}
+
+.summaryGroup svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
 }
 
 .summaryLevel {
@@ -736,9 +792,7 @@
     justify-content: space-between;
     gap: 12px;
     min-width: 0;
-    margin-bottom: 4px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--gray-a4);
+    margin-bottom: 6px;
   }
   .summaryTable tr.summaryRow .summaryName {
     flex: 1 1 0;
@@ -748,6 +802,12 @@
     margin-top: 0;
     flex: none;
     white-space: nowrap;
+    font-size: inherit;
+    font-weight: 500;
+    color: var(--gray-12);
+  }
+  .summaryTable tr.summaryRowOff .summaryGroup {
+    color: var(--gray-9);
   }
   .summaryTable tr.summaryRow td.summaryLevel {
     display: flex;

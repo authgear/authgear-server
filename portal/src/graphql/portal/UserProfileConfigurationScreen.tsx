@@ -1,9 +1,7 @@
 import React, {
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -34,9 +32,11 @@ import {
 } from "./userProfile/UserProfileUnsavedBar";
 import {
   ALL_HIDDEN_ACCESS,
+  DEFAULT_FILTER_GROUPS,
+  ProfileGroupId,
   STANDARD_ATTRIBUTES,
   UserProfileRole,
-  defaultAccessFor,
+  isAllFilterGroups,
   isAllHidden,
   sameAccess,
 } from "./userProfile/model";
@@ -115,77 +115,66 @@ function UserProfileConfigurationScreenContent({
   const [selectedId, setSelectedId] = useState<string>(
     initialSelectedParam || STANDARD_ATTRIBUTES[0].pointer
   );
+  const [selectionSeq, setSelectionSeq] = useState(0);
   const [previewRole, setPreviewRole] = useState<UserProfileRole>("portal_ui");
   const [showResult, setShowResult] = useState(false);
-
-  const [managing, setManaging] = useState(false);
-  const [manageDraft, setManageDraft] = useState<FormState | null>(null);
-  const [manageBaseline, setManageBaseline] = useState<Record<
-    string,
-    boolean
-  > | null>(null);
-  const [manageHighlightId, setManageHighlightId] = useState("");
-  const manageHighlightTimer = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (manageHighlightTimer.current !== null) {
-        window.clearTimeout(manageHighlightTimer.current);
-      }
-    };
-  }, []);
-
-  const clearManageHighlight = useCallback(() => {
-    if (manageHighlightTimer.current !== null) {
-      window.clearTimeout(manageHighlightTimer.current);
-      manageHighlightTimer.current = null;
-    }
-    setManageHighlightId("");
-  }, []);
-
-  const triggerManageHighlight = useCallback((id: string) => {
-    if (manageHighlightTimer.current !== null) {
-      window.clearTimeout(manageHighlightTimer.current);
-    }
-    setManageHighlightId(id);
-    manageHighlightTimer.current = window.setTimeout(() => {
-      manageHighlightTimer.current = null;
-      setManageHighlightId("");
-    }, 3000);
-  }, []);
+  const [filterGroups, setFilterGroups] = useState<ProfileGroupId[]>(
+    () => DEFAULT_FILTER_GROUPS
+  );
 
   const selectAttribute = useCallback(
     (id: string) => {
       setSelectedId(id);
-      if (STANDARD_ATTRIBUTES.some((item) => item.pointer === id)) {
+      setSelectionSeq((n) => n + 1);
+      const isStandard = STANDARD_ATTRIBUTES.some(
+        (item) => item.pointer === id
+      );
+      if (isStandard) {
         setActiveTab("standard");
       } else if (state.customAttributes.some((attr) => attr.id === id)) {
         setActiveTab("custom");
       }
+      const access = isStandard
+        ? (state.standardAccess[id] ?? ALL_HIDDEN_ACCESS)
+        : state.customAttributes.find((attr) => attr.id === id)?.access_control;
+      if (access && isAllHidden(access)) {
+        setFilterGroups((prev) => {
+          if (prev.length === 0 || prev.includes("hidden")) {
+            return prev;
+          }
+          const next: ProfileGroupId[] = [...prev, "hidden"];
+          return isAllFilterGroups(next) ? [] : next;
+        });
+      }
     },
-    [state.customAttributes]
+    [state.customAttributes, state.standardAccess]
   );
 
   const handleTabChange = useCallback(
     (next: "standard" | "custom") => {
       setActiveTab(next);
-      if (managing) return;
       if (next === "custom") {
-        const firstCustom = state.customAttributes.find(
-          (attr) => !isAllHidden(attr.access_control)
-        );
-        if (firstCustom) setSelectedId(firstCustom.id);
-      } else if (!STANDARD_ATTRIBUTES.some((item) => item.pointer === selectedId)) {
-        const firstStd = STANDARD_ATTRIBUTES.find(
-          (item) =>
-            !isAllHidden(
-              state.standardAccess[item.pointer] ?? ALL_HIDDEN_ACCESS
-            )
-        );
-        if (firstStd) setSelectedId(firstStd.pointer);
+        if (state.customAttributes.length > 0) {
+          const firstCustom =
+            state.customAttributes.find(
+              (attr) => !isAllHidden(attr.access_control)
+            ) ?? state.customAttributes[0];
+          setSelectedId(firstCustom.id);
+        }
+      } else if (
+        !STANDARD_ATTRIBUTES.some((item) => item.pointer === selectedId)
+      ) {
+        const firstStd =
+          STANDARD_ATTRIBUTES.find(
+            (item) =>
+              !isAllHidden(
+                state.standardAccess[item.pointer] ?? ALL_HIDDEN_ACCESS
+              )
+          ) ?? STANDARD_ATTRIBUTES[0];
+        setSelectedId(firstStd.pointer);
       }
     },
-    [managing, state.customAttributes, state.standardAccess, selectedId]
+    [state.customAttributes, state.standardAccess, selectedId]
   );
 
   const handleChangeAccess = useCallback(
@@ -215,156 +204,20 @@ function UserProfileConfigurationScreenContent({
     [setState]
   );
 
-  const handleToggleManaged = useCallback(
-    (id: string, isCustom: boolean, enabled: boolean) => {
-      triggerManageHighlight(id);
-      const nextAccess = enabled
-        ? defaultAccessFor(isCustom)
-        : { ...ALL_HIDDEN_ACCESS };
-      setManageDraft((prev) => {
-        if (!prev) return prev;
-        if (!isCustom) {
-          return {
-            ...prev,
-            standardAccess: {
-              ...prev.standardAccess,
-              [id]: { ...nextAccess },
-            },
-          };
-        }
-        return {
-          ...prev,
-          customAttributes: prev.customAttributes.map((attr) =>
-            attr.id === id
-              ? { ...attr, access_control: { ...nextAccess } }
-              : attr
-          ),
-        };
+  const handleReorderCustom = useCallback(
+    (fromId: string, toId: string) => {
+      setState((prev) => {
+        const fromIdx = prev.customAttributes.findIndex((a) => a.id === fromId);
+        const toIdx = prev.customAttributes.findIndex((a) => a.id === toId);
+        if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return prev;
+        const nextList = prev.customAttributes.slice();
+        const [moved] = nextList.splice(fromIdx, 1);
+        nextList.splice(toIdx, 0, moved);
+        return { ...prev, customAttributes: nextList };
       });
     },
-    [triggerManageHighlight]
+    [setState]
   );
-
-  const handleReorderCustom = useCallback((fromId: string, toId: string) => {
-    setManageDraft((prev) => {
-      if (!prev) return prev;
-      const fromIdx = prev.customAttributes.findIndex((a) => a.id === fromId);
-      const toIdx = prev.customAttributes.findIndex((a) => a.id === toId);
-      if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return prev;
-      const nextList = prev.customAttributes.slice();
-      const [moved] = nextList.splice(fromIdx, 1);
-      nextList.splice(toIdx, 0, moved);
-      return { ...prev, customAttributes: nextList };
-    });
-  }, []);
-
-  const handleStartManage = useCallback(() => {
-    const baseline: Record<string, boolean> = {};
-    for (const item of STANDARD_ATTRIBUTES) {
-      baseline[item.pointer] = !isAllHidden(
-        state.standardAccess[item.pointer] ?? ALL_HIDDEN_ACCESS
-      );
-    }
-    for (const attr of state.customAttributes) {
-      baseline[attr.id] = !isAllHidden(attr.access_control);
-    }
-    setManageDraft({
-      standardAccess: Object.fromEntries(
-        Object.entries(state.standardAccess).map(([k, v]) => [k, { ...v }])
-      ),
-      customAttributes: state.customAttributes.map((a) => ({
-        ...a,
-        access_control: { ...a.access_control },
-      })),
-    });
-    clearManageHighlight();
-    setManageBaseline(baseline);
-    setManaging(true);
-  }, [state, clearManageHighlight]);
-
-  const handleApplyManage = useCallback(() => {
-    const draft = manageDraft;
-    const baseline = manageBaseline;
-    clearManageHighlight();
-    setManageDraft(null);
-    setManageBaseline(null);
-    setManaging(false);
-    if (!draft || !baseline) return;
-
-    const toggledStandard = new Map<
-      string,
-      UserProfileAttributesAccessControl
-    >();
-    for (const item of STANDARD_ATTRIBUTES) {
-      const nextAccess =
-        draft.standardAccess[item.pointer] ?? ALL_HIDDEN_ACCESS;
-      const nowOn = !isAllHidden(nextAccess);
-      if (nowOn !== (baseline[item.pointer] !== false)) {
-        toggledStandard.set(item.pointer, { ...nextAccess });
-      }
-    }
-
-    const toggledCustom = new Map<string, UserProfileAttributesAccessControl>();
-    for (const attr of draft.customAttributes) {
-      const nowOn = !isAllHidden(attr.access_control);
-      if (nowOn !== (baseline[attr.id] !== false)) {
-        toggledCustom.set(attr.id, { ...attr.access_control });
-      }
-    }
-
-    const draftOrder = draft.customAttributes.map((a) => a.id);
-    const orderChanged =
-      draftOrder.length === state.customAttributes.length &&
-      draftOrder.some((id, idx) => state.customAttributes[idx]?.id !== id);
-
-    if (
-      toggledStandard.size === 0 &&
-      toggledCustom.size === 0 &&
-      !orderChanged
-    ) {
-      return;
-    }
-
-    void form.saveOnly((base) => {
-      const nextStandardAccess = { ...base.standardAccess };
-      for (const [pointer, access] of toggledStandard) {
-        nextStandardAccess[pointer] = { ...access };
-      }
-      const byId = new Map(base.customAttributes.map((a) => [a.id, a]));
-      const ordered = orderChanged
-        ? draftOrder
-            .map((id) => byId.get(id))
-            .filter(
-              (a): a is CustomAttributesAttributeConfig => a != null
-            )
-        : base.customAttributes;
-      const nextCustomAttributes = ordered.map((attr) => {
-        const nextAccess = toggledCustom.get(attr.id);
-        return nextAccess
-          ? { ...attr, access_control: { ...nextAccess } }
-          : attr;
-      });
-      return {
-        standardAccess: nextStandardAccess,
-        customAttributes: nextCustomAttributes,
-      };
-    });
-  }, [
-    manageDraft,
-    manageBaseline,
-    state.customAttributes,
-    clearManageHighlight,
-    form,
-  ]);
-
-  const handleCancelManage = useCallback(() => {
-    clearManageHighlight();
-    setManageDraft(null);
-    setManageBaseline(null);
-    setManaging(false);
-  }, [clearManageHighlight]);
-
-  const displayState = managing && manageDraft ? manageDraft : state;
 
   const unsavedChips = useMemo<UnsavedAttributeChip[]>(() => {
     const chips: UnsavedAttributeChip[] = [];
@@ -380,17 +233,23 @@ function UserProfileConfigurationScreenContent({
       }
     }
     const savedCustomById = new Map(
-      initialState.customAttributes.map((attr) => [attr.id, attr])
+      initialState.customAttributes.map((attr, index) => [
+        attr.id,
+        { attr, index },
+      ])
     );
-    for (const attr of state.customAttributes) {
+    state.customAttributes.forEach((attr, index) => {
       const saved = savedCustomById.get(attr.id);
-      if (!saved || !sameAccess(attr.access_control, saved.access_control)) {
+      if (
+        saved?.index !== index ||
+        !sameAccess(attr.access_control, saved.attr.access_control)
+      ) {
         chips.push({
           id: attr.id,
           name: parseJSONPointer(attr.pointer)[0] ?? attr.pointer,
         });
       }
-    }
+    });
     return chips;
   }, [state, initialState, renderToString]);
 
@@ -442,20 +301,14 @@ function UserProfileConfigurationScreenContent({
             onTabChange={handleTabChange}
             selectedId={selectedId}
             onSelect={selectAttribute}
-            standardAccess={displayState.standardAccess}
+            standardAccess={state.standardAccess}
             savedStandardAccess={initialState.standardAccess}
-            customAttributes={displayState.customAttributes}
+            customAttributes={state.customAttributes}
             savedCustomAttributes={initialState.customAttributes}
-            managing={managing}
-            manageBaseline={manageBaseline}
-            manageHighlightId={manageHighlightId}
+            filterGroups={filterGroups}
+            onFilterGroupsChange={setFilterGroups}
             onChangeAccess={handleChangeAccess}
-            onToggleManaged={handleToggleManaged}
             onReorderCustom={handleReorderCustom}
-            onStartManage={handleStartManage}
-            onApplyManage={handleApplyManage}
-            onCancelManage={handleCancelManage}
-            onHighlightManaged={triggerManageHighlight}
             onAddCustom={() => {
               void navigate(`${baseURL}/custom-attributes/add`);
             }}
@@ -469,17 +322,18 @@ function UserProfileConfigurationScreenContent({
           <UserProfileRightPanel
             role={previewRole}
             onRoleChange={setPreviewRole}
-            selectedId={managing ? manageHighlightId : selectedId}
+            selectedId={selectedId}
+            selectionSeq={selectionSeq}
             onSelect={selectAttribute}
-            standardAccess={displayState.standardAccess}
-            customAttributes={displayState.customAttributes}
-            showHidden={managing}
+            standardAccess={state.standardAccess}
+            customAttributes={state.customAttributes}
+            filterGroups={filterGroups}
           />
         </div>
       </div>
 
       <UserProfileUnsavedBar
-        visible={Boolean(isDirty && !managing)}
+        visible={Boolean(isDirty)}
         chips={unsavedChips}
         onSelectChip={selectAttribute}
         canSave={canSave}

@@ -1,6 +1,7 @@
 import React, { Fragment, useContext, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import cn from "classnames";
+import { Code } from "@radix-ui/themes";
 import {
   ChevronDownIcon,
   ChevronLeftIcon,
@@ -25,6 +26,7 @@ import {
   END_USER_CATEGORIES,
   LEVEL_LABEL_ID,
   PROFILE_GROUPS,
+  ProfileGroupId,
   ROLE_LABEL_ID,
   ROLES,
   SAMPLE_STANDARD_VALUES,
@@ -37,6 +39,7 @@ import {
   UserProfileRole,
   customClaimFormat,
   isAllHidden,
+  isDefaultFilterGroups,
   profileGroupFor,
 } from "./model";
 import styles from "./UserProfileRightPanel.module.css";
@@ -47,14 +50,26 @@ function summaryLevelToneClass(level: AccessControlLevelString): string {
   return styles.levelNone;
 }
 
+function matchesFilterGroups(
+  access: UserProfileAttributesAccessControl,
+  filterGroups: ProfileGroupId[]
+): boolean {
+  return (
+    filterGroups.length === 0 ||
+    isDefaultFilterGroups(filterGroups) ||
+    filterGroups.includes(profileGroupFor(access))
+  );
+}
+
 export interface UserProfileRightPanelProps {
   role: UserProfileRole;
   onRoleChange: (role: UserProfileRole) => void;
   selectedId: string;
+  selectionSeq?: number;
   onSelect: (id: string) => void;
   standardAccess: Record<string, UserProfileAttributesAccessControl>;
   customAttributes: CustomAttributesAttributeConfig[];
-  showHidden?: boolean;
+  filterGroups: ProfileGroupId[];
 }
 
 export function UserProfileRightPanel(
@@ -64,10 +79,11 @@ export function UserProfileRightPanel(
     role,
     onRoleChange,
     selectedId,
+    selectionSeq = 0,
     onSelect,
     standardAccess,
     customAttributes,
-    showHidden = false,
+    filterGroups,
   } = props;
   const { renderToString } = useContext(Context);
   const [tab, setTab] = useState<"preview" | "summary">("preview");
@@ -105,9 +121,11 @@ export function UserProfileRightPanel(
             role={role}
             onRoleChange={onRoleChange}
             selectedId={selectedId}
+            selectionSeq={selectionSeq}
             onSelect={onSelect}
             standardAccess={standardAccess}
             customAttributes={customAttributes}
+            filterGroups={filterGroups}
           />
         ) : (
           <AccessOverviewTable
@@ -115,7 +133,7 @@ export function UserProfileRightPanel(
             onSelect={onSelect}
             standardAccess={standardAccess}
             customAttributes={customAttributes}
-            showHidden={showHidden}
+            filterGroups={filterGroups}
           />
         )}
       </aside>
@@ -123,59 +141,115 @@ export function UserProfileRightPanel(
   );
 }
 
+function resolveEndUserCategory(
+  selectedId: string,
+  standardAccess: Record<string, UserProfileAttributesAccessControl>,
+  customAttributes: CustomAttributesAttributeConfig[],
+  filterGroups: ProfileGroupId[]
+): string | null {
+  if (!selectedId || selectedId === "/picture") {
+    return null;
+  }
+  const matchedCategory = END_USER_CATEGORIES.find((cat) =>
+    cat.pointers.includes(selectedId)
+  );
+  if (matchedCategory) {
+    const access = standardAccess[selectedId];
+    if (
+      access.end_user !== "hidden" &&
+      matchesFilterGroups(access, filterGroups)
+    ) {
+      return matchedCategory.id;
+    }
+    return null;
+  }
+  const matchedCustom = customAttributes.find((attr) => attr.id === selectedId);
+  if (
+    matchedCustom &&
+    matchedCustom.access_control.end_user !== "hidden" &&
+    matchesFilterGroups(matchedCustom.access_control, filterGroups)
+  ) {
+    return `custom:${matchedCustom.id}`;
+  }
+  return null;
+}
+
 function RolePreview({
   role,
   onRoleChange,
   selectedId,
+  selectionSeq,
   onSelect,
   standardAccess,
   customAttributes,
+  filterGroups,
 }: {
   role: UserProfileRole;
   onRoleChange: (role: UserProfileRole) => void;
   selectedId: string;
+  selectionSeq: number;
   onSelect: (id: string) => void;
   standardAccess: Record<string, UserProfileAttributesAccessControl>;
   customAttributes: CustomAttributesAttributeConfig[];
+  filterGroups: ProfileGroupId[];
 }): React.ReactElement {
   const { appID } = useParams() as { appID: string };
   const { renderToString } = useContext(Context);
-  const [categoryId, setCategoryId] = useState<string | null>(null);
-  const [prevSelectedId, setPrevSelectedId] = useState<string>(selectedId);
+  const [categoryId, setCategoryId] = useState<string | null>(() =>
+    resolveEndUserCategory(
+      selectedId,
+      standardAccess,
+      customAttributes,
+      filterGroups
+    )
+  );
+  const [prevSyncKey, setPrevSyncKey] = useState<string>(
+    `${selectedId}:${selectionSeq}:${role}`
+  );
 
-  if (prevSelectedId !== selectedId) {
-    setPrevSelectedId(selectedId);
-    if (!selectedId || selectedId === "/picture") {
-      setCategoryId(null);
-    } else {
-      const matchedCategory = END_USER_CATEGORIES.find((cat) =>
-        cat.pointers.includes(selectedId)
-      );
-      if (matchedCategory) {
-        if (standardAccess[selectedId].end_user !== "hidden") {
-          setCategoryId(matchedCategory.id);
-        } else {
-          setCategoryId(null);
-        }
-      } else {
-        const matchedCustom = customAttributes.find(
-          (attr) => attr.id === selectedId
-        );
-        if (matchedCustom && matchedCustom.access_control.end_user !== "hidden") {
-          setCategoryId(`custom:${matchedCustom.id}`);
-        } else {
-          setCategoryId(null);
-        }
-      }
-    }
+  const syncKey = `${selectedId}:${selectionSeq}:${role}`;
+  if (prevSyncKey !== syncKey) {
+    setPrevSyncKey(syncKey);
+    setCategoryId(
+      resolveEndUserCategory(
+        selectedId,
+        standardAccess,
+        customAttributes,
+        filterGroups
+      )
+    );
   }
+
+  const effectiveCategoryId = (() => {
+    if (categoryId == null) return null;
+    if (categoryId.startsWith("custom:")) {
+      const id = categoryId.slice("custom:".length);
+      const attr = customAttributes.find((item) => item.id === id);
+      if (
+        !attr ||
+        attr.access_control.end_user === "hidden" ||
+        !matchesFilterGroups(attr.access_control, filterGroups)
+      ) {
+        return null;
+      }
+      return categoryId;
+    }
+    return categoryId;
+  })();
 
   useEffect(() => {
     if (!selectedId) return;
-    document
-      .querySelector(`[data-up-preview="${CSS.escape(selectedId)}"]`)
-      ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [selectedId, role, categoryId]);
+    const target = document.querySelector(
+      `[data-up-preview="${CSS.escape(selectedId)}"]`
+    );
+    if (!target) return;
+    const hiddenBlock = target.closest("[data-up-hidden-block]");
+    if (hiddenBlock) {
+      hiddenBlock.scrollIntoView({ block: "end", behavior: "smooth" });
+    } else {
+      target.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }, [selectedId, selectionSeq, role, effectiveCategoryId]);
 
   const usersURL = `/project/${appID}/users`;
 
@@ -243,29 +317,81 @@ function RolePreview({
             onSelect={onSelect}
             standardAccess={standardAccess}
             customAttributes={customAttributes}
+            filterGroups={filterGroups}
           /> : null}
         {role === "bearer" ? <TokenBearerPreview
             selectedId={selectedId}
             onSelect={onSelect}
             standardAccess={standardAccess}
             customAttributes={customAttributes}
+            filterGroups={filterGroups}
           /> : null}
-        {role === "end_user" && categoryId == null ? <EndUserListPreview
+        {role === "end_user" && effectiveCategoryId == null ? <EndUserListPreview
             selectedId={selectedId}
             onSelect={onSelect}
             onOpen={setCategoryId}
             standardAccess={standardAccess}
             customAttributes={customAttributes}
+            filterGroups={filterGroups}
           /> : null}
-        {role === "end_user" && categoryId != null ? <EndUserDetailPreview
+        {role === "end_user" && effectiveCategoryId != null ? <EndUserDetailPreview
             selectedId={selectedId}
             onSelect={onSelect}
-            categoryId={categoryId}
+            categoryId={effectiveCategoryId}
             onBack={() => setCategoryId(null)}
             standardAccess={standardAccess}
             customAttributes={customAttributes}
+            filterGroups={filterGroups}
           /> : null}
       </div>
+    </div>
+  );
+}
+
+function HiddenPreviewBlock({
+  items,
+  selectedId,
+  onSelect,
+}: {
+  items: { id: string; name: string }[];
+  selectedId: string;
+  onSelect: (id: string) => void;
+}): React.ReactElement | null {
+  if (items.length === 0) return null;
+
+  return (
+    <div className={styles.hiddenBlock} data-up-hidden-block="true">
+      <span className={styles.hiddenBlockLabel}>
+        <EyeNoneIcon width={14} height={14} aria-hidden="true" />
+        <FormattedMessage
+          id="UserProfile.preview.hidden-count"
+          values={{ count: items.length }}
+        />
+      </span>
+      {items.map((item) => {
+        const selected = item.id === selectedId;
+        return (
+          <Code
+            key={item.id}
+            size="1"
+            variant="soft"
+            color={selected ? "indigo" : "gray"}
+            asChild={true}
+          >
+            <button
+              type="button"
+              data-up-preview={item.id}
+              className={cn(
+                styles.hiddenBadge,
+                selected && styles.hiddenBadgeSelected
+              )}
+              onClick={() => onSelect(item.id)}
+            >
+              {item.name}
+            </button>
+          </Code>
+        );
+      })}
     </div>
   );
 }
@@ -275,21 +401,47 @@ function PortalAdminPreview({
   onSelect,
   standardAccess,
   customAttributes,
+  filterGroups,
 }: {
   selectedId: string;
   onSelect: (id: string) => void;
   standardAccess: Record<string, UserProfileAttributesAccessControl>;
   customAttributes: CustomAttributesAttributeConfig[];
+  filterGroups: ProfileGroupId[];
 }): React.ReactElement {
   const { renderToString } = useContext(Context);
   const [copied, setCopied] = useState(false);
 
   const visibleStandard = STANDARD_ATTRIBUTES.filter(
-    (item) => standardAccess[item.pointer].portal_ui !== "hidden"
+    (item) =>
+      standardAccess[item.pointer].portal_ui !== "hidden" &&
+      matchesFilterGroups(standardAccess[item.pointer], filterGroups)
   );
   const visibleCustom = customAttributes.filter(
-    (attr) => attr.access_control.portal_ui !== "hidden"
+    (attr) =>
+      attr.access_control.portal_ui !== "hidden" &&
+      matchesFilterGroups(attr.access_control, filterGroups)
   );
+  const hiddenItems: { id: string; name: string }[] = [
+    ...STANDARD_ATTRIBUTES.filter(
+      (item) =>
+        standardAccess[item.pointer].portal_ui === "hidden" &&
+        matchesFilterGroups(standardAccess[item.pointer], filterGroups)
+    ).map((item) => ({
+      id: item.pointer,
+      name: item.claim,
+    })),
+    ...customAttributes
+      .filter(
+        (attr) =>
+          attr.access_control.portal_ui === "hidden" &&
+          matchesFilterGroups(attr.access_control, filterGroups)
+      )
+      .map((attr) => ({
+        id: attr.id,
+        name: parseJSONPointer(attr.pointer)[0] ?? attr.pointer,
+      })),
+  ];
 
   return (
     <div className={styles.adminCard}>
@@ -418,9 +570,20 @@ function PortalAdminPreview({
         })}
 
         {visibleStandard.length === 0 && visibleCustom.length === 0 ? <p className={styles.profileEmpty}>
-            <FormattedMessage id="UserProfile.preview.portal.empty" />
+            <FormattedMessage
+              id={
+                filterGroups.length > 0
+                  ? "UserProfile.empty.search"
+                  : "UserProfile.preview.portal.empty"
+              }
+            />
           </p> : null}
       </div>
+      <HiddenPreviewBlock
+        items={hiddenItems}
+        selectedId={selectedId}
+        onSelect={onSelect}
+      />
     </div>
   );
 }
@@ -430,43 +593,48 @@ function TokenBearerPreview({
   onSelect,
   standardAccess,
   customAttributes,
+  filterGroups,
 }: {
   selectedId: string;
   onSelect: (id: string) => void;
   standardAccess: Record<string, UserProfileAttributesAccessControl>;
   customAttributes: CustomAttributesAttributeConfig[];
+  filterGroups: ProfileGroupId[];
 }): React.ReactElement {
   const { renderToString } = useContext(Context);
 
-  const standardRows = STANDARD_ATTRIBUTES.map((item) => {
+  const standardRows = STANDARD_ATTRIBUTES.filter((item) =>
+    matchesFilterGroups(
+      standardAccess[item.pointer] ?? ALL_HIDDEN_ACCESS,
+      filterGroups
+    )
+  ).map((item) => {
     const access = standardAccess[item.pointer] ?? ALL_HIDDEN_ACCESS;
-    const enabled = !isAllHidden(access);
     return {
       id: item.pointer,
       claim: item.claim,
       format: item.format,
       label: renderToString(item.nameId),
-      enabled,
-      hidden: !enabled || access.bearer === "hidden",
+      hidden: access.bearer === "hidden",
     };
   });
 
-  const customRows = customAttributes.map((attr) => {
-    const name = parseJSONPointer(attr.pointer)[0] ?? attr.pointer;
-    const enabled = !isAllHidden(attr.access_control);
-    return {
-      id: attr.id,
-      claim: name,
-      format: customClaimFormat(attr.type),
-      label: name,
-      enabled,
-      hidden: !enabled || attr.access_control.bearer === "hidden",
-    };
-  });
+  const customRows = customAttributes
+    .filter((attr) => matchesFilterGroups(attr.access_control, filterGroups))
+    .map((attr) => {
+      const name = parseJSONPointer(attr.pointer)[0] ?? attr.pointer;
+      return {
+        id: attr.id,
+        claim: name,
+        format: customClaimFormat(attr.type),
+        label: name,
+        hidden: attr.access_control.bearer === "hidden",
+      };
+    });
 
   const rows = [...standardRows, ...customRows];
-  const visible = rows.filter((row) => row.enabled && !row.hidden);
-  const hidden = rows.filter((row) => row.enabled && row.hidden);
+  const visible = rows.filter((row) => !row.hidden);
+  const hidden = rows.filter((row) => row.hidden);
 
   const entries: { id?: string; claim: string; format: string }[] = [
     { claim: "sub", format: "String" },
@@ -477,6 +645,21 @@ function TokenBearerPreview({
     })),
     { claim: "updated_at", format: "Number" },
   ];
+
+  if (filterGroups.length > 0 && visible.length === 0 && hidden.length === 0) {
+    return (
+      <div className={styles.userinfo}>
+        <div className={styles.userinfoCard}>
+          <div className={styles.userinfoTitle}>
+            <FormattedMessage id="UserProfile.preview.app.userinfo" />
+          </div>
+          <p className={styles.profileEmpty}>
+            <FormattedMessage id="UserProfile.empty.search" />
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.userinfo}>
@@ -560,20 +743,26 @@ function EndUserListPreview({
   onOpen,
   standardAccess,
   customAttributes,
+  filterGroups,
 }: {
   selectedId: string;
   onSelect: (id: string) => void;
   onOpen: (id: string) => void;
   standardAccess: Record<string, UserProfileAttributesAccessControl>;
   customAttributes: CustomAttributesAttributeConfig[];
+  filterGroups: ProfileGroupId[];
 }): React.ReactElement {
   const { renderToString } = useContext(Context);
   const pictureLevel = standardAccess["/picture"].end_user;
-  const pictureOn = pictureLevel !== "hidden";
+  const pictureOn =
+    pictureLevel !== "hidden" &&
+    matchesFilterGroups(standardAccess["/picture"], filterGroups);
 
   const rows = END_USER_CATEGORIES.flatMap((category) => {
     const visible = category.pointers.filter(
-      (p) => standardAccess[p].end_user !== "hidden"
+      (p) =>
+        standardAccess[p].end_user !== "hidden" &&
+        matchesFilterGroups(standardAccess[p], filterGroups)
     );
     if (visible.length === 0) return [];
     const summaryPointer = visible.includes(category.summaryPointer)
@@ -591,8 +780,30 @@ function EndUserListPreview({
   });
 
   const visibleCustom = customAttributes.filter(
-    (attr) => attr.access_control.end_user !== "hidden"
+    (attr) =>
+      attr.access_control.end_user !== "hidden" &&
+      matchesFilterGroups(attr.access_control, filterGroups)
   );
+  const hiddenItems: { id: string; name: string }[] = [
+    ...STANDARD_ATTRIBUTES.filter(
+      (item) =>
+        standardAccess[item.pointer].end_user === "hidden" &&
+        matchesFilterGroups(standardAccess[item.pointer], filterGroups)
+    ).map((item) => ({
+      id: item.pointer,
+      name: item.claim,
+    })),
+    ...customAttributes
+      .filter(
+        (attr) =>
+          attr.access_control.end_user === "hidden" &&
+          matchesFilterGroups(attr.access_control, filterGroups)
+      )
+      .map((attr) => ({
+        id: attr.id,
+        name: parseJSONPointer(attr.pointer)[0] ?? attr.pointer,
+      })),
+  ];
 
   return (
     <div className={styles.profileCard}>
@@ -671,8 +882,19 @@ function EndUserListPreview({
       })}
 
       {rows.length === 0 && visibleCustom.length === 0 ? <p className={styles.profileEmpty}>
-          <FormattedMessage id="UserProfile.preview.end-user.empty" />
+          <FormattedMessage
+            id={
+              filterGroups.length > 0
+                ? "UserProfile.empty.search"
+                : "UserProfile.preview.end-user.empty"
+            }
+          />
         </p> : null}
+      <HiddenPreviewBlock
+        items={hiddenItems}
+        selectedId={selectedId}
+        onSelect={onSelect}
+      />
     </div>
   );
 }
@@ -684,6 +906,7 @@ function EndUserDetailPreview({
   onBack,
   standardAccess,
   customAttributes,
+  filterGroups,
 }: {
   selectedId: string;
   onSelect: (id: string) => void;
@@ -691,11 +914,17 @@ function EndUserDetailPreview({
   onBack: () => void;
   standardAccess: Record<string, UserProfileAttributesAccessControl>;
   customAttributes: CustomAttributesAttributeConfig[];
+  filterGroups: ProfileGroupId[];
 }): React.ReactElement | null {
   if (categoryId.startsWith("custom:")) {
     const id = categoryId.slice("custom:".length);
     const attr = customAttributes.find((item) => item.id === id);
-    if (!attr || attr.access_control.end_user === "hidden") return null;
+    if (
+      !attr ||
+      attr.access_control.end_user === "hidden" ||
+      !matchesFilterGroups(attr.access_control, filterGroups)
+    )
+      return null;
     const name = parseJSONPointer(attr.pointer)[0] ?? attr.pointer;
     const locked = attr.access_control.end_user !== "readwrite";
     return (
@@ -732,7 +961,11 @@ function EndUserDetailPreview({
   const category = END_USER_CATEGORIES.find((item) => item.id === categoryId);
   if (!category) return null;
   const visible = category.pointers
-    .filter((p) => standardAccess[p].end_user !== "hidden")
+    .filter(
+      (p) =>
+        standardAccess[p].end_user !== "hidden" &&
+        matchesFilterGroups(standardAccess[p], filterGroups)
+    )
     .map((p) => STANDARD_ATTRIBUTE_BY_POINTER[p]);
 
   return (
@@ -863,13 +1096,13 @@ function AccessOverviewTable({
   onSelect,
   standardAccess,
   customAttributes,
-  showHidden,
+  filterGroups,
 }: {
   selectedId: string;
   onSelect: (id: string) => void;
   standardAccess: Record<string, UserProfileAttributesAccessControl>;
   customAttributes: CustomAttributesAttributeConfig[];
-  showHidden: boolean;
+  filterGroups: ProfileGroupId[];
 }): React.ReactElement {
   const { renderToString } = useContext(Context);
   const selectedRef = useRef<HTMLTableRowElement>(null);
@@ -882,23 +1115,26 @@ function AccessOverviewTable({
     ...STANDARD_SECTIONS.map((section) => ({
       id: section.id,
       label: renderToString(section.labelId),
-      rows: STANDARD_ATTRIBUTES.filter((item) => item.section === section.id)
-        .filter(
-          (item) =>
-            showHidden ||
-            !isAllHidden(standardAccess[item.pointer] ?? ALL_HIDDEN_ACCESS)
-        )
-        .map((item) => ({
-          id: item.pointer,
-          name: renderToString(item.nameId),
-          access: standardAccess[item.pointer] ?? ALL_HIDDEN_ACCESS,
-        })),
+      rows: STANDARD_ATTRIBUTES.filter(
+        (item) =>
+          item.section === section.id &&
+          matchesFilterGroups(
+            standardAccess[item.pointer] ?? ALL_HIDDEN_ACCESS,
+            filterGroups
+          )
+      ).map((item) => ({
+        id: item.pointer,
+        name: renderToString(item.nameId),
+        access: standardAccess[item.pointer] ?? ALL_HIDDEN_ACCESS,
+      })),
     })),
     {
       id: "custom",
       label: renderToString("ScreenNav.custom-attributes"),
       rows: customAttributes
-        .filter((attr) => showHidden || !isAllHidden(attr.access_control))
+        .filter((attr) =>
+          matchesFilterGroups(attr.access_control, filterGroups)
+        )
         .map((attr) => ({
           id: attr.id,
           name: parseJSONPointer(attr.pointer)[0] ?? attr.pointer,
@@ -932,10 +1168,9 @@ function AccessOverviewTable({
                 {section.rows.map((row) => {
                   const off = isAllHidden(row.access);
                   const groupId = profileGroupFor(row.access);
-                  const group =
-                    groupId === "off"
-                      ? null
-                      : PROFILE_GROUPS.find((item) => item.id === groupId);
+                  const group = PROFILE_GROUPS.find(
+                    (item) => item.id === groupId
+                  );
                   const selected = row.id === selectedId;
                   return (
                     <tr
@@ -951,16 +1186,7 @@ function AccessOverviewTable({
                       <td className={styles.summaryAttr}>
                         <div className={styles.summaryName}>{row.name}</div>
                         <div className={styles.summaryGroup}>
-                          {off ? (
-                            <>
-                              <EyeNoneIcon
-                                width={13}
-                                height={13}
-                                aria-hidden="true"
-                              />
-                              <FormattedMessage id="user-profile.access-control-level.hidden" />
-                            </>
-                          ) : group ? (
+                          {group ? (
                             <>
                               <GroupGlyph id={group.id} />
                               <FormattedMessage id={group.nameId} />
@@ -995,6 +1221,11 @@ function AccessOverviewTable({
             ))}
           </tbody>
         </table>
+        {sections.length === 0 ? (
+          <p className={styles.profileEmpty}>
+            <FormattedMessage id="UserProfile.empty.search" />
+          </p>
+        ) : null}
       </div>
     </div>
   );
