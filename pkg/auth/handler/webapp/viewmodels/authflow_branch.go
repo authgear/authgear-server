@@ -181,7 +181,11 @@ func newAuthflowBranchViewModelStepCreateAuthenticator(screen *webapp.AuthflowSc
 	}
 
 	addChannelBranch := func(idx int, o declarative.CreateAuthenticatorOptionForOutput) {
-		for _, channel := range o.Channels {
+		for i, channel := range o.Channels {
+			// Another phone or email is offered once, via its first channel.
+			if idx != takenBranchIndex && i > 0 {
+				continue
+			}
 			branch := AuthflowBranch{
 				Authentication:   o.Authentication,
 				Index:            idx,

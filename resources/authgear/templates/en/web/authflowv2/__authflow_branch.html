@@ -114,18 +114,10 @@
               {{- end }}
               {{ include "v2.component.authflow-branch.default.setup-oob-otp-without-verification" (dict "target" .MaskedClaimValue) }}
             {{ else }}
-              {{- if eq .Channel "sms" }}
-                {{- if not $textButtons }}
-                <span class="material-icons secondary-btn__icon--material">phone_iphone</span>
-                {{- end }}
-                {{ include "v2.component.authflow-branch.default.setup-phone-otp-sms-instead" nil }}
+              {{- if not $textButtons }}
+              <span class="material-icons secondary-btn__icon--material">phone_iphone</span>
               {{- end }}
-              {{- if eq .Channel "whatsapp" }}
-                {{- if not $textButtons }}
-                <span class="sso-icon whatsapp-icon secondary-btn__icon--sso-icon"></span>
-                {{- end }}
-                {{ include "v2.component.authflow-branch.default.setup-phone-otp-whatsapp-instead" nil }}
-              {{- end }}
+              {{ include "v2.component.authflow-branch.default.setup-phone-otp-instead" nil }}
             {{- end }}
           {{- end }}
           {{- if eq .Authentication "secondary_oob_otp_sms" }}
@@ -135,18 +127,10 @@
               {{- end }}
               {{ include "v2.component.authflow-branch.default.setup-oob-otp-without-verification" (dict "target" .MaskedClaimValue) }}
             {{ else }}
-              {{- if eq .Channel "sms" }}
-                {{- if not $textButtons }}
-                <span class="material-icons secondary-btn__icon--material">phone_iphone</span>
-                {{- end }}
-                {{ include "v2.component.authflow-branch.default.setup-phone-otp-sms-instead" nil }}
+              {{- if not $textButtons }}
+              <span class="material-icons secondary-btn__icon--material">phone_iphone</span>
               {{- end }}
-              {{- if eq .Channel "whatsapp" }}
-                {{- if not $textButtons }}
-                <span class="sso-icon whatsapp-icon secondary-btn__icon--sso-icon"></span>
-                {{- end }}
-                {{ include "v2.component.authflow-branch.default.setup-phone-otp-whatsapp-instead" nil }}
-              {{- end }}
+              {{ include "v2.component.authflow-branch.default.setup-phone-otp-instead" nil }}
             {{- end }}
           {{- end }}
         {{- end }}
