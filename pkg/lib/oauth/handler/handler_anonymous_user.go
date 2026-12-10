@@ -185,17 +185,17 @@ func (h *AnonymousUserHandler) signupAnonymousUserWithRefreshTokenSessionType(
 			return nil, ErrLoggedInAsNormalUser
 		}
 
-		session, ok := grant.ToSession(currentRefreshTokenHash)
+		rt, ok := grant.ResolveRefreshToken(currentRefreshTokenHash)
 		if !ok {
-			panic(fmt.Errorf("unexpected: failed to resolve offline grant session"))
+			panic(fmt.Errorf("unexpected: failed to resolve refresh token"))
 		}
 
 		// As in the refresh_token grant, resource can only repeat the one the
 		// refresh token is bound to, and scope is ignored.
-		if resource != "" && resource != session.ResourceURI {
+		if resource != "" && resource != rt.ResourceURI {
 			return nil, apierrors.NewInvalid("resource must be a subset of the resource originally authorized")
 		}
-		issuedScopes, err := resourceScopesForIssuance(ctx, h.ResourceAccessPolicyService, client, session.ResourceURI, session.Scopes)
+		issuedScopes, err := resourceScopesForIssuance(ctx, h.ResourceAccessPolicyService, client, rt.ResourceURI, rt.Scopes)
 		if err != nil {
 			return nil, oauthErrorToAPIError(err)
 		}
@@ -206,8 +206,8 @@ func (h *AnonymousUserHandler) signupAnonymousUserWithRefreshTokenSessionType(
 			AuthorizationID:         authz.ID,
 			AuthenticationInfo:      grant.GetAuthenticationInfo(),
 			SessionLike:             grant,
-			InitialRefreshTokenHash: session.InitialTokenHash,
-			ResourceURI:             session.ResourceURI,
+			InitialRefreshTokenHash: rt.InitialTokenHash,
+			ResourceURI:             rt.ResourceURI,
 		}
 		result1, err := h.TokenService.PrepareUserAccessGrantByRefreshToken(ctx, PrepareUserAccessGrantByRefreshTokenOptions{
 			PrepareUserAccessGrantOptions: prepareUserAccessGrantOptions,

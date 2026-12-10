@@ -850,7 +850,13 @@ func (tc *TestCase) executeStep(
 		}
 		clientID = strings.TrimSpace(clientID)
 
-		token, err := cmd.GenerateRefreshToken(userID, clientID)
+		resourceURI, ok := renderTemplateString(t, cmd, prevSteps, step.GenerateRefreshTokenResource)
+		if !ok {
+			return nil, state, false
+		}
+		resourceURI = strings.TrimSpace(resourceURI)
+
+		token, err := cmd.GenerateRefreshToken(userID, clientID, resourceURI, step.GenerateRefreshTokenScope)
 		if err != nil {
 			t.Errorf("failed to generate refresh token in '%s': %v\n", step.Name, err)
 			return nil, state, false

@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
-	"strings"
 
 	"github.com/authgear/authgear-server/pkg/lib/authn/stdattrs"
 	"github.com/authgear/authgear-server/pkg/lib/config"
 	"github.com/authgear/authgear-server/pkg/lib/oauth/protocol"
 	"github.com/authgear/authgear-server/pkg/lib/session"
+	"github.com/authgear/authgear-server/pkg/lib/session/idpsession"
 )
 
 const FullAccessScope = "https://authgear.com/scopes/full-access"
@@ -107,25 +107,43 @@ func SessionScopes(s session.ResolvedSession) []string {
 		return []string{FullAccessScope, PreAuthenticatedURLScope}
 	case session.TypeOfflineGrant:
 		ss := s.(*OfflineGrantSession)
-		return ss.Scopes
+		return ss.RefreshToken().Scopes
 	default:
 		panic("oauth: unexpected session type")
 	}
 }
 
-// RequireScope allow request to pass if session contains one of the required scopes.
-// If there is no required scopes, only validity of session is checked.
-func RequireScope(scopes ...string) func(http.Handler) http.Handler {
-	requiredScopes := map[string]struct{}{}
-	for _, s := range scopes {
-		requiredScopes[s] = struct{}{}
+// AccessTokenScopes returns the scopes of the credential s was resolved from.
+// Unlike SessionScopes, an offline grant reports the scopes of the access
+// token, not of its refresh token. An IDP session reports full access: it is
+// resolved from its cookie, or from an access token that only a first-party
+// client with full access can obtain (see idpsession.IDPSession.GetTokenType).
+func AccessTokenScopes(s session.ResolvedSession) []string {
+	switch s := s.(type) {
+	case *idpsession.IDPSession:
+		return []string{FullAccessScope, PreAuthenticatedURLScope}
+	case *OfflineGrantSession:
+		return s.AccessTokenScopes()
+	default:
+		return nil
 	}
-	scope := strings.Join(scopes, " ")
+}
 
+// userInfoScopes are the scopes that allow calling /oauth2/userinfo.
+var userInfoScopes = map[string]struct{}{
+	ScopeOpenID:       {},
+	FullAccessScope:   {},
+	FullUserInfoScope: {},
+}
+
+// RequireUserInfoScope lets a request through to /oauth2/userinfo when its
+// credential has openid, full access or full userinfo.
+// See docs/specs/oidc.md § UserInfo Endpoint.
+func RequireUserInfoScope() func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 			session := session.GetSession(r.Context())
-			status, errResp := checkAuthz(session, requiredScopes, scope)
+			status, errResp := checkAuthz(session, AccessTokenScopes(session), userInfoScopes, ScopeOpenID)
 			if errResp != nil {
 				h := errResp.ToWWWAuthenticateHeader()
 				rw.Header().Add("WWW-Authenticate", h)
@@ -142,30 +160,22 @@ func RequireScope(scopes ...string) func(http.Handler) http.Handler {
 	}
 }
 
-func checkAuthz(session session.ResolvedSession, requiredScopes map[string]struct{}, scope string) (int, protocol.ErrorResponse) {
+// checkAuthz passes when session is valid and scopes contain one of
+// acceptedScopes. scope is reported to the client when it does not.
+func checkAuthz(session session.ResolvedSession, scopes []string, acceptedScopes map[string]struct{}, scope string) (int, protocol.ErrorResponse) {
 	if session == nil {
 		return http.StatusUnauthorized, protocol.NewErrorResponse("invalid_grant", "invalid session")
 	}
 
-	// Check scopes only if there are required scopes.
-	if len(requiredScopes) > 0 {
-		sessionScopes := SessionScopes(session)
-		pass := false
-		for _, s := range sessionScopes {
-			if _, ok := requiredScopes[s]; ok {
-				pass = true
-				break
-			}
-		}
-
-		if !pass {
-			resp := protocol.NewErrorResponse("insufficient_scope", "required scope not granted")
-			resp["scope"] = scope
-			return http.StatusForbidden, resp
+	for _, s := range scopes {
+		if _, ok := acceptedScopes[s]; ok {
+			return http.StatusOK, nil
 		}
 	}
 
-	return http.StatusOK, nil
+	resp := protocol.NewErrorResponse("insufficient_scope", "required scope not granted")
+	resp["scope"] = scope
+	return http.StatusForbidden, resp
 }
 
 func ContainsAllScopes(scopes []string, shouldContainsScopes []string) bool {
@@ -241,8 +251,9 @@ func ValidateScopesByClientConfig(scopes []string, knownResourceScopes []string)
 	if slices.Contains(scopes, PreAuthenticatedURLScope) && !slices.Contains(scopes, DeviceSSOScope) {
 		return protocol.NewError("invalid_scope", "device_sso must be requested when using pre-authenticated url")
 	}
-	if !slices.Contains(scopes, ScopeOpenID) {
-		return protocol.NewError("invalid_scope", "must request 'openid' scope")
+	// The device secret is bound to the ID token, which only openid issues.
+	if slices.Contains(scopes, DeviceSSOScope) && !slices.Contains(scopes, ScopeOpenID) {
+		return protocol.NewError("invalid_scope", "openid must be requested when using device_sso")
 	}
 	return nil
 }

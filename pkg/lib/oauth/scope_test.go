@@ -1,11 +1,15 @@
 package oauth
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	. "github.com/smartystreets/goconvey/convey"
 
 	"github.com/authgear/authgear-server/pkg/lib/config"
+	"github.com/authgear/authgear-server/pkg/lib/session"
+	"github.com/authgear/authgear-server/pkg/lib/session/idpsession"
 )
 
 func TestValidateScopesByClientConfig(t *testing.T) {
@@ -40,9 +44,14 @@ func TestValidateScopesByClientConfig(t *testing.T) {
 			So(err, ShouldBeError, "unknown scope: read:orders")
 		})
 
-		Convey("missing openid is invalid_scope", func() {
-			err := ValidateScopesByClientConfig([]string{"profile"}, nil)
-			So(err, ShouldBeError, "must request 'openid' scope")
+		Convey("openid is not required", func() {
+			So(ValidateScopesByClientConfig([]string{"profile"}, nil), ShouldBeNil)
+			So(ValidateScopesByClientConfig([]string{"read:orders"}, []string{"read:orders"}), ShouldBeNil)
+		})
+
+		Convey("device_sso without openid is invalid_scope", func() {
+			err := ValidateScopesByClientConfig([]string{DeviceSSOScope}, nil)
+			So(err, ShouldBeError, "openid must be requested when using device_sso")
 		})
 
 		Convey("pre-authenticated-url without device_sso is invalid_scope", func() {
@@ -255,6 +264,58 @@ func TestIsResourceScope(t *testing.T) {
 
 		Convey("true for a resource-specific scope", func() {
 			So(IsResourceScope("read:orders"), ShouldBeTrue)
+		})
+	})
+}
+
+func TestRequireUserInfoScope(t *testing.T) {
+	Convey("RequireUserInfoScope", t, func() {
+		serve := func(s session.ResolvedSession) *httptest.ResponseRecorder {
+			h := RequireUserInfoScope()(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
+				rw.WriteHeader(http.StatusOK)
+			}))
+			r := httptest.NewRequest("GET", "/oauth2/userinfo", nil)
+			if s != nil {
+				r = r.WithContext(session.WithSession(r.Context(), s))
+			}
+			rw := httptest.NewRecorder()
+			h.ServeHTTP(rw, r)
+			return rw
+		}
+		// The check must use the access token's scopes, not the refresh token's.
+		accessToken := func(refreshTokenScopes []string, accessTokenScopes ...string) *OfflineGrantSession {
+			rt := &ResolvedRefreshToken{
+				OfflineGrant:             &OfflineGrant{},
+				OfflineGrantRefreshToken: OfflineGrantRefreshToken{Scopes: refreshTokenScopes},
+			}
+			return NewAccessTokenSession(rt, &AccessGrant{Scopes: accessTokenScopes}, session.TokenTypeJWT)
+		}
+
+		Convey("rejects a request without a session", func() {
+			So(serve(nil).Code, ShouldEqual, http.StatusUnauthorized)
+		})
+
+		Convey("accepts an access token with openid, full-access or full-userinfo", func() {
+			for _, scope := range []string{ScopeOpenID, FullAccessScope, FullUserInfoScope} {
+				So(serve(accessToken(nil, scope)).Code, ShouldEqual, http.StatusOK)
+			}
+		})
+
+		Convey("rejects an access token without them, whatever its refresh token has", func() {
+			for _, s := range []*OfflineGrantSession{
+				accessToken(nil, "read:orders"),
+				accessToken([]string{ScopeOpenID}, "read:orders"),
+				accessToken([]string{ScopeOpenID}),
+			} {
+				rw := serve(s)
+				So(rw.Code, ShouldEqual, http.StatusForbidden)
+				So(rw.Header().Get("WWW-Authenticate"), ShouldContainSubstring, `error="insufficient_scope"`)
+				So(rw.Header().Get("WWW-Authenticate"), ShouldContainSubstring, `scope="openid"`)
+			}
+		})
+
+		Convey("accepts an IDP session", func() {
+			So(serve(&idpsession.IDPSession{}).Code, ShouldEqual, http.StatusOK)
 		})
 	})
 }

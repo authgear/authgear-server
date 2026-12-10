@@ -53,6 +53,8 @@ The URI of a Resource must satisfy the following:
 - It must not have a fragment component.
 - It must not have a userinfo component.
 
+The [Portal MCP](./portal-mcp.md#registering-the-mcp-resource) Resource is the one exception: it is registered by a command, not through the Admin API or the portal, and is not checked against these requirements.
+
 ## Scope Requirements
 
 Scopes are defined per-Resource. A scope value must:
@@ -176,7 +178,7 @@ When a client requests a token with `resource=<uri>`, the issued access token ha
 - `aud = [<resource_uri>]` — the audience is set to the requested resource URI only. The Authgear project endpoint is **not** included.
 - `scope` — includes both resource-specific scopes and any OIDC scopes (e.g. `openid`, `profile`, `email`) that were requested and granted.
 
-The userinfo endpoint accepts tokens where `scope` contains OIDC scopes (e.g. `openid`, `profile`, `email`), regardless of whether the Authgear project endpoint is present in `aud`. This allows clients that specify `resource` to still call userinfo if the token contains the appropriate OIDC scopes.
+A client that specifies `resource` can still call the userinfo endpoint, subject to the token's `scope`. See [OIDC — UserInfo Endpoint](./oidc.md#userinfo-endpoint).
 
 When multiple `resource` values are requested (first-party clients only; **not yet implemented**, see [Access Token Audience Binding — Implementation Status](./access-token-audience-binding.md#implementation-status)), `aud` includes all requested resource URIs and a `scope_by_aud` claim maps which scopes apply to which audience. When scopes are ambiguous across resources, the token is downscoped to the intersection. See [M2M spec](./m2m.md) for details on downscoping.
 

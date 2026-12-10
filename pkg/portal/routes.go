@@ -56,6 +56,13 @@ func NewRouter(p *deps.RootProvider) http.Handler {
 		securityMiddleware,
 		httproute.MiddlewareFunc(httputil.NoStore),
 	)
+	// The MCP handler authenticates with its own access tokens and sets the
+	// session itself, so the session info middleware is left out.
+	mcpChain := httproute.Chain(
+		rootChain,
+		securityMiddleware,
+		httproute.MiddlewareFunc(httputil.NoStore),
+	)
 	notFoundChain := httproute.Chain(
 		securityMiddleware,
 	)
@@ -64,6 +71,7 @@ func NewRouter(p *deps.RootProvider) http.Handler {
 	graphqlRoute := httproute.Route{Middleware: graphqlChain}
 	adminAPIRoute := httproute.Route{Middleware: adminAPIChain}
 	incomingWebhookRoute := httproute.Route{Middleware: incomingWebhookChain}
+	mcpRoute := httproute.Route{Middleware: mcpChain}
 	notFoundRoute := httproute.Route{Middleware: notFoundChain}
 
 	router.Add(transport.ConfigureSystemConfigRoute(systemConfigJSONRoute), p.Handler(newSystemConfigHandler))
@@ -73,6 +81,10 @@ func NewRouter(p *deps.RootProvider) http.Handler {
 	router.Add(transport.ConfigureAdminAPIRoute(adminAPIRoute), p.Handler(newAdminAPIHandler))
 
 	router.Add(transport.ConfigureStripeWebhookRoute(incomingWebhookRoute), p.Handler(newStripeWebhookHandler))
+
+	router.Add(transport.ConfigureMCPRoute(mcpRoute), p.Handler(newMCPHandler))
+
+	router.Add(transport.ConfigureMCPProtectedResourceMetadataRoute(mcpRoute), p.Handler(newMCPProtectedResourceMetadataHandler))
 
 	router.Add(transport.ConfigureOsanoRoute(notFoundRoute), p.Handler(newOsanoHandler))
 

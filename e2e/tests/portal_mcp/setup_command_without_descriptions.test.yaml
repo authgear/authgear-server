@@ -1,0 +1,40 @@
+name: authgear-portal internal mcp setup adds the scope descriptions to an MCP resource registered without them
+before:
+  - type: custom_sql
+    custom_sql:
+      path: setup_command_without_descriptions.sql
+steps:
+  - name: run
+    action: run_cli
+    run_cli_binary: authgear-portal
+    run_cli_args:
+      - internal
+      - mcp
+      - setup
+      - --app-id
+      - "{{ .AppID }}"
+      - --portal-origin
+      - http://localhost:4004
+    run_cli_output:
+      exit_code: "0"
+      stdout: '"resource http://localhost:4004/api/mcp: noop\nscope projects:read: updated\nscope projects:write: updated\ncimd: updated\n"'
+
+  - name: descriptions_set
+    action: query
+    query: |
+      SELECT s.scope, s.description
+      FROM _auth_resource_scope s
+      WHERE s.app_id = '{{ .AppID }}'
+      ORDER BY s.scope
+    query_output:
+      rows: |
+        [
+          {
+            "scope": "projects:read",
+            "description": "View your Authgear projects and their configuration"
+          },
+          {
+            "scope": "projects:write",
+            "description": "Change the configuration of your Authgear projects"
+          }
+        ]

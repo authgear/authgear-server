@@ -126,6 +126,27 @@ func (s *Store) GetDatabaseSourceByAppID(ctx context.Context, appID string) (*Da
 	return dbs, nil
 }
 
+// GetDatabaseSourceByAppIDForUpdate locks the row until the transaction ends.
+func (s *Store) GetDatabaseSourceByAppIDForUpdate(ctx context.Context, appID string) (*DatabaseSource, error) {
+	builder := s.selectConfigSourceQuery()
+	builder = builder.Where("app_id = ?", appID).Suffix("FOR UPDATE")
+
+	scanner, err := s.SQLExecutor.QueryRowWith(ctx, builder)
+	if err != nil {
+		return nil, errors.Join(errors.New("failed to query database source by app id"), err)
+	}
+
+	dbs, err := s.scanConfigSource(scanner)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrAppNotFound
+		}
+		return nil, errors.Join(errors.New("failed to scan while querying database source by app id"), err)
+	}
+
+	return dbs, nil
+}
+
 func (s *Store) CreateDatabaseSource(ctx context.Context, dbs *DatabaseSource) error {
 	data, err := json.Marshal(dbs.Data)
 	if err != nil {

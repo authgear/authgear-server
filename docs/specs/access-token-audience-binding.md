@@ -250,7 +250,7 @@ When `resource` is specified, `aud` contains **only** the requested resource URI
 }
 ```
 
-The userinfo endpoint accepts tokens where `scope` contains OIDC scopes (e.g. `openid`, `profile`, `email`), regardless of the `aud` claim. Resource servers should validate `aud` contains their own URI and `scope` contains the required resource-specific scopes. A resource-bound token issued to a **third-party** client is additionally never accepted by the `/resolve` endpoint (see [Authgear's decision](#authgears-decision)) — for such a client, only the resource server it names in `aud` should accept it.
+The userinfo endpoint does not check `aud`; see [OIDC — UserInfo Endpoint](./oidc.md#userinfo-endpoint). Resource servers should validate `aud` contains their own URI and `scope` contains the required resource-specific scopes. A resource-bound token issued to a **third-party** client is additionally never accepted by the `/resolve` endpoint (see [Authgear's decision](#authgears-decision)) — for such a client, only the resource server it names in `aud` should accept it.
 
 ### Default — first-party client
 

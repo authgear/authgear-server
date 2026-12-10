@@ -511,7 +511,7 @@ func (s *Service) dispatchUserAuthenticatedEvent(ctx context.Context, userID str
 		case *idpsession.IDPSession:
 			sessionModel = rs.ToAPIModel()
 		case *oauth.OfflineGrantSession:
-			sessionModel = rs.OfflineGrant.ToAPIModel()
+			sessionModel = rs.OfflineGrant().ToAPIModel()
 		default:
 			panic(fmt.Errorf("unexpected session type: %T", resolvedSession))
 		}
@@ -949,7 +949,7 @@ func (s *Service) recordSessionParticipant(
 
 	switch resolvedSession := resolvedSession.(type) {
 	case *oauth.OfflineGrantSession:
-		_, err := s.OfflineGrantSessionProvider.AddSAMLServiceProviderParticipant(ctx, resolvedSession.OfflineGrant, sp.GetID())
+		_, err := s.OfflineGrantSessionProvider.AddSAMLServiceProviderParticipant(ctx, resolvedSession.OfflineGrant(), sp.GetID())
 		if err != nil {
 			return err
 		}

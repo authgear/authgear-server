@@ -1,0 +1,122 @@
+name: The audit log entry of an MCP update names a DCR client by its client_id and client_name
+# See tools.test.yaml for why the token is refreshed at localhost:4000.
+app_id: e2e-portal
+authgear.yaml:
+  override: |
+    http:
+      public_origin: "http://localhost:4000"
+before:
+  - type: custom_sql
+    custom_sql:
+      path: fixture.sql
+  - type: custom_sql
+    custom_sql:
+      path: audit_log_dcr_client.sql
+steps:
+  - name: generate_token
+    action: generate_refresh_token
+    generate_refresh_token_user_id: "00000000-0000-0000-0000-00000000c001"
+    generate_refresh_token_client_id: dcrc_portal_mcp_audit_log_test
+    generate_refresh_token_resource: http://localhost:4004/api/mcp
+    generate_refresh_token_scope:
+      - offline_access
+      - projects:read
+      - projects:write
+
+  - name: get_access_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4000/oauth2/token
+    http_request_form_urlencoded_body:
+      grant_type: refresh_token
+      refresh_token: "{{ .steps.generate_token.result.refresh_token }}"
+      client_id: dcrc_portal_mcp_audit_log_test
+    http_output:
+      http_status: 200
+      access_token_claims: |
+        {
+          "aud": ["http://localhost:4004/api/mcp"],
+          "client_id": "dcrc_portal_mcp_audit_log_test"
+        }
+
+  - name: get_project_config
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": { "name": "get_project_config", "arguments": { "project_id": "e2e-portal" } }
+      }
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "result": {
+            "structuredContent": {
+              "config": "[[string]]",
+              "checksum": "[[string]]"
+            }
+          }
+        }
+
+  - name: update_project_config
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://localhost:4004/api/mcp
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.get_access_token.result.http_json_body.access_token }}"
+      Content-Type: application/json
+      Accept: "application/json, text/event-stream"
+    http_request_body: |
+      {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+          "name": "update_project_config",
+          "arguments": {
+            "project_id": "e2e-portal",
+            "config": {{ toJson .steps.get_project_config.result.http_json_body.result.structuredContent.config }},
+            "checksum": "{{ .steps.get_project_config.result.http_json_body.result.structuredContent.checksum }}"
+          }
+        }
+      }
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "result": {
+            "isError": "[[never]]",
+            "structuredContent": {
+              "checksum": "[[string]]"
+            }
+          }
+        }
+
+  - name: audit_log_names_the_client
+    action: audit_query
+    audit_query: |
+      SELECT data->'context'->'audit_context'->>'actor_user_id' AS actor_user_id,
+        data->'context'->'audit_context'->>'actor_client_name' AS actor_client_name,
+        data->'context'->>'client_id' AS client_id
+      FROM _audit_log
+      WHERE app_id = 'e2e-portal'
+        AND activity_type = 'project.app.updated'
+        AND data->'context'->'audit_context'->>'actor_client_id' = 'dcrc_portal_mcp_audit_log_test'
+      LIMIT 1
+    audit_query_output:
+      rows: |
+        [
+          {
+            "actor_user_id": "00000000-0000-0000-0000-00000000c001",
+            "actor_client_name": "Example DCR MCP Client",
+            "client_id": "[[null]]"
+          }
+        ]

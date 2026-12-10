@@ -158,13 +158,17 @@ func TestResolveHandlerThirdPartyOpaqueTokenGate(t *testing.T) {
 			OAuthClientResolver: clientResolver,
 		}
 
-		offlineGrantSession := func(clientID string) *oauth.OfflineGrantSession {
-			return &oauth.OfflineGrantSession{
+		offlineGrantSession := func(clientID string, tokenType session.TokenType) *oauth.OfflineGrantSession {
+			rt := &oauth.ResolvedRefreshToken{
 				OfflineGrant: &oauth.OfflineGrant{
 					Attrs: session.Attrs{UserID: "user-id"},
 				},
-				ClientID: clientID,
+				OfflineGrantRefreshToken: oauth.OfflineGrantRefreshToken{ClientID: clientID},
 			}
+			if tokenType == session.TokenTypeAppSession {
+				return oauth.NewAppSessionTokenSession(rt)
+			}
+			return oauth.NewAccessTokenSession(rt, &oauth.AccessGrant{}, tokenType)
 		}
 
 		expectUserInfoOnce := func(ctx context.Context) {
@@ -178,8 +182,7 @@ func TestResolveHandlerThirdPartyOpaqueTokenGate(t *testing.T) {
 		}
 
 		Convey("third-party client, opaque token: invalid", func() {
-			s := offlineGrantSession("third-party-client")
-			s.TokenType = session.TokenTypeOpaque
+			s := offlineGrantSession("third-party-client", session.TokenTypeOpaque)
 			r, _ := http.NewRequest("POST", "/", nil)
 			r = r.WithContext(session.WithSession(r.Context(), s))
 
@@ -194,8 +197,7 @@ func TestResolveHandlerThirdPartyOpaqueTokenGate(t *testing.T) {
 		})
 
 		Convey("third-party client, resource-bound JWT: invalid", func() {
-			s := offlineGrantSession("third-party-client")
-			s.TokenType = session.TokenTypeJWT
+			s := offlineGrantSession("third-party-client", session.TokenTypeJWT)
 			r, _ := http.NewRequest("POST", "/", nil)
 			r = r.WithContext(session.WithSession(r.Context(), s))
 
@@ -210,8 +212,7 @@ func TestResolveHandlerThirdPartyOpaqueTokenGate(t *testing.T) {
 		})
 
 		Convey("first-party client, JWT (project-endpoint default or resource-bound): succeeds, unchanged", func() {
-			s := offlineGrantSession("first-party-client")
-			s.TokenType = session.TokenTypeJWT
+			s := offlineGrantSession("first-party-client", session.TokenTypeJWT)
 			r, _ := http.NewRequest("POST", "/", nil)
 			r = r.WithContext(session.WithSession(r.Context(), s))
 			expectUserInfoOnce(r.Context())
@@ -225,8 +226,7 @@ func TestResolveHandlerThirdPartyOpaqueTokenGate(t *testing.T) {
 		})
 
 		Convey("first-party client, opaque token: succeeds, unchanged", func() {
-			s := offlineGrantSession("first-party-client")
-			s.TokenType = session.TokenTypeOpaque
+			s := offlineGrantSession("first-party-client", session.TokenTypeOpaque)
 			r, _ := http.NewRequest("POST", "/", nil)
 			r = r.WithContext(session.WithSession(r.Context(), s))
 			expectUserInfoOnce(r.Context())
@@ -240,8 +240,7 @@ func TestResolveHandlerThirdPartyOpaqueTokenGate(t *testing.T) {
 		})
 
 		Convey("third-party client, app session token cookie: invalid, even though this combination cannot occur in practice", func() {
-			s := offlineGrantSession("third-party-client")
-			s.TokenType = session.TokenTypeAppSession
+			s := offlineGrantSession("third-party-client", session.TokenTypeAppSession)
 			r, _ := http.NewRequest("POST", "/", nil)
 			r = r.WithContext(session.WithSession(r.Context(), s))
 
@@ -256,8 +255,7 @@ func TestResolveHandlerThirdPartyOpaqueTokenGate(t *testing.T) {
 		})
 
 		Convey("first-party client, app session token cookie: succeeds, unchanged", func() {
-			s := offlineGrantSession("first-party-client")
-			s.TokenType = session.TokenTypeAppSession
+			s := offlineGrantSession("first-party-client", session.TokenTypeAppSession)
 			r, _ := http.NewRequest("POST", "/", nil)
 			r = r.WithContext(session.WithSession(r.Context(), s))
 			expectUserInfoOnce(r.Context())

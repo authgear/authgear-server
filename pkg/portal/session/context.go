@@ -33,3 +33,18 @@ func GetValidSessionInfo(ctx context.Context) *model.SessionInfo {
 	}
 	return val.SessionInfo
 }
+
+type actorClientIDContextKeyType struct{}
+
+var actorClientIDContextKey = actorClientIDContextKeyType{}
+
+// WithActorClientID records the OAuth client of the portal's Authgear project
+// that acts for the session's user, such as an MCP client.
+func WithActorClientID(ctx context.Context, clientID string) context.Context {
+	return context.WithValue(ctx, actorClientIDContextKey, clientID)
+}
+
+func GetActorClientID(ctx context.Context) string {
+	clientID, _ := ctx.Value(actorClientIDContextKey).(string)
+	return clientID
+}

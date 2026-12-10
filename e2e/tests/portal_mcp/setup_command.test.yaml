@@ -1,0 +1,87 @@
+name: authgear-portal internal mcp setup registers the MCP resource and enables CIMD, and is safe to re-run
+steps:
+  - name: first_run
+    action: run_cli
+    run_cli_binary: authgear-portal
+    run_cli_args:
+      - internal
+      - mcp
+      - setup
+      - --app-id
+      - "{{ .AppID }}"
+      - --portal-origin
+      - http://localhost:4004
+    run_cli_output:
+      exit_code: "0"
+      stdout: '"resource http://localhost:4004/api/mcp: created\nscope projects:read: created\nscope projects:write: created\ncimd: updated\n"'
+
+  - name: resource_registered
+    action: query
+    query: |
+      SELECT r.uri, s.scope, s.description, r.access_policy AS resource_policy, s.access_policy AS scope_policy
+      FROM _auth_resource r
+      JOIN _auth_resource_scope s ON s.resource_id = r.id
+      WHERE r.app_id = '{{ .AppID }}'
+      ORDER BY s.scope
+    query_output:
+      rows: |
+        [
+          {
+            "uri": "http://localhost:4004/api/mcp",
+            "scope": "projects:read",
+            "description": "View your Authgear projects and their configuration",
+            "resource_policy": {
+              "allow_static_first_party_client_access": true,
+              "allow_static_third_party_client_access": true,
+              "allow_dynamic_first_party_client_access": true,
+              "allow_dynamic_third_party_client_access": true
+            },
+            "scope_policy": {
+              "allow_static_first_party_client_access": true,
+              "allow_static_third_party_client_access": true,
+              "allow_dynamic_first_party_client_access": true,
+              "allow_dynamic_third_party_client_access": true
+            }
+          },
+          {
+            "uri": "http://localhost:4004/api/mcp",
+            "scope": "projects:write",
+            "description": "Change the configuration of your Authgear projects",
+            "resource_policy": "[[object]]",
+            "scope_policy": {
+              "allow_static_first_party_client_access": true,
+              "allow_static_third_party_client_access": true,
+              "allow_dynamic_first_party_client_access": true,
+              "allow_dynamic_third_party_client_access": true
+            }
+          }
+        ]
+
+  - name: cimd_enabled
+    action: query
+    query: |
+      SELECT convert_from(decode(data->>'authgear.yaml', 'base64'), 'UTF8') LIKE '%client_id_metadata_document:%enabled: true%' AS cimd_enabled
+      FROM _portal_config_source
+      WHERE app_id = '{{ .AppID }}'
+    query_output:
+      rows: |
+        [
+          {
+            "cimd_enabled": true
+          }
+        ]
+
+  - name: second_run_is_noop
+    action: run_cli
+    run_cli_binary: authgear-portal
+    run_cli_args:
+      - internal
+      - mcp
+      - setup
+      - --app-id
+      - "{{ .AppID }}"
+      - --portal-origin
+      - http://localhost:4004
+    run_cli_output:
+      exit_code: "0"
+      stdout: '"resource http://localhost:4004/api/mcp: noop\nscope projects:read: noop\nscope projects:write: noop\ncimd: noop\n"'

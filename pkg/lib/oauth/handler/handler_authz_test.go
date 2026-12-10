@@ -419,12 +419,12 @@ func TestAuthorizationHandler(t *testing.T) {
 				resp := handle(ctx, protocol.AuthorizationRequest{
 					"client_id":             "client-id",
 					"response_type":         "code",
-					"scope":                 "email",
+					"scope":                 "openid unknown",
 					"code_challenge_method": "S256",
 					"code_challenge":        "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
 				})
 				So(resp.Body.String(), ShouldEqual, redirectHTML(
-					"https://example.com/?error=invalid_scope&error_description=must+request+%27openid%27+scope",
+					"https://example.com/?error=invalid_scope&error_description=unknown+scope%3A+unknown",
 				))
 			})
 			Convey("request authentication", func() {
@@ -606,10 +606,10 @@ func TestAuthorizationHandler(t *testing.T) {
 				resp := handle(ctx, protocol.AuthorizationRequest{
 					"client_id":     "client-id",
 					"response_type": "none",
-					"scope":         "email",
+					"scope":         "openid unknown",
 				})
 				So(resp.Body.String(), ShouldEqual, redirectHTML(
-					"https://example.com/?error=invalid_scope&error_description=must+request+%27openid%27+scope",
+					"https://example.com/?error=invalid_scope&error_description=unknown+scope%3A+unknown",
 				))
 			})
 			Convey("request authentication", func() {

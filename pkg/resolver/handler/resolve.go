@@ -111,9 +111,8 @@ func (h *ResolveHandler) resolve(ctx context.Context, r *http.Request) (*model.S
 					return &model.SessionInfo{IsValid: false}, nil
 				}
 			default:
-				// Every path that hands out an OfflineGrantSession as a
-				// ResolvedSession sets TokenType; an unset value means a new
-				// resolution path was added without setting it. Fail closed.
+				// The OfflineGrantSession constructors always set TokenType;
+				// an unknown value means a new one was added. Fail closed.
 				return &model.SessionInfo{IsValid: false}, nil
 			}
 		default:

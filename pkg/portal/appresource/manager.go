@@ -150,7 +150,7 @@ func (m *Manager) ApplyUpdates0(ctx context.Context, appID string, updates []Upd
 	}
 
 	if string(cfg.AppConfig.ID) != appID {
-		return nil, fmt.Errorf("invalid resource '%s': incorrect app ID", configsource.AuthgearYAML)
+		return nil, IncorrectAppID.New(fmt.Sprintf("invalid resource '%s': incorrect app ID", configsource.AuthgearYAML))
 	}
 
 	// Clean up orphaned resources if authgear.yaml is updated.

@@ -60,7 +60,7 @@ A scope marked **No** is dropped from the grant rather than rejected; see [Scope
 
 | Scope | Granted | Notes |
 |---|---|---|
-| `openid` | Yes | Required |
+| `openid` | Yes | Issues an ID token; required at the userinfo endpoint |
 | `profile` | Yes | |
 | `email` | Yes | |
 | `phone` | Yes | |

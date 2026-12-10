@@ -108,6 +108,11 @@ log "Registering localhost as custom domain for accounts app (safe to re-run)...
   --apex-domain="localhost" \
   --domain="localhost" 2>&1 || true
 
+# ── 5b. Portal MCP resource ───────────────────────────────────────────────────
+log "Registering the portal MCP resource and enabling CIMD (safe to re-run)..."
+"${GO_RUN[@]}" ./cmd/portal internal mcp setup \
+  --portal-origin "http://localhost:8000"
+
 # ── 6. MinIO buckets ──────────────────────────────────────────────────────────
 log "Waiting for MinIO to be ready..."
 for i in $(seq 1 60); do
