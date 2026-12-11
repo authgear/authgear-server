@@ -142,7 +142,22 @@ jobs:
       if: ${{ !cancelled() }}
 
   authgear-e2e:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        # The versions of e2e/docker-compose.yaml.
+        # Keep this name as is: it is the name of the check.
+        - name: authgear-e2e
+          redis_image_tag: ""
+        # The oldest versions we support of the services e2e runs against.
+        # To test another service, such as Postgres, make its version
+        # configurable in e2e/docker-compose.yaml, then set it here.
+        - name: authgear-e2e-compatibility
+          # Azure Cache for Redis supports 6.0 only.
+          redis_image_tag: "6.0.20"
     steps:
     - uses: actions/checkout@v4
     - uses: ./.github/actions/docker-buildx-create
@@ -168,6 +183,7 @@ jobs:
       if: ${{ !cancelled() }}
       env:
         COMPOSE_INTERACTIVE_NO_CLI: 1
+        REDIS_IMAGE_TAG: ${{ matrix.redis_image_tag }}
 
   k6:
     runs-on: ubuntu-24.04
