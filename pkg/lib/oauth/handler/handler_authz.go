@@ -148,6 +148,10 @@ type AuthorizationHandlerCIMDService interface {
 
 var AuthorizationHandlerLogger = slogutil.NewLogger("oauth-authz")
 
+type AuthorizationHandlerRateLimiter interface {
+	Allow(ctx context.Context, spec ratelimit.BucketSpec) (*ratelimit.FailedReservation, error)
+}
+
 type AuthorizationHandler struct {
 	AppID                 config.AppID
 	Config                *config.OAuthConfig
@@ -177,6 +181,9 @@ type AuthorizationHandler struct {
 	AuthorizationHandlerAccessTokenEncoding AuthorizationHandlerAccessTokenEncoding
 	ResourceScopeService                    ResourceAccessPolicyService
 	CIMDService                             AuthorizationHandlerCIMDService
+	RateLimiter                             AuthorizationHandlerRateLimiter
+
+	RemoteIP httputil.RemoteIP
 }
 
 // validateResource returns the resource-specific scopes the client is
@@ -192,11 +199,17 @@ type AuthorizationHandler struct {
 // (doHandleConsentRequest, which must not render the consent screen inside
 // a write transaction).
 func (h *AuthorizationHandler) validateResource(ctx context.Context, client *config.OAuthClientConfig, r protocol.AuthorizationRequest) (resourceID string, knownScopes []string, grantedScopes []string, err error) {
+	return validateAuthorizationResource(ctx, h.Database, h.IDTokenIssuer.Iss(), h.ResourceScopeService, client, r)
+}
+
+// validateAuthorizationResource is validateResource without a handler, so
+// other handlers share it.
+func validateAuthorizationResource(ctx context.Context, db AuthorizationHandlerDatabase, issuer string, svc ResourceAccessPolicyService, client *config.OAuthClientConfig, r protocol.AuthorizationRequest) (resourceID string, knownScopes []string, grantedScopes []string, err error) {
 	resourceURI := r.Resource()
 	if resourceURI == "" {
 		return "", nil, nil, nil
 	}
-	if strings.HasPrefix(resourceURI, h.IDTokenIssuer.Iss()) {
+	if strings.HasPrefix(resourceURI, issuer) {
 		return "", nil, nil, protocol.NewError("invalid_target", "resource URI must not be a prefixed by authgear endpoint")
 	}
 
@@ -204,13 +217,13 @@ func (h *AuthorizationHandler) validateResource(ctx context.Context, client *con
 	var known, allowed []string
 	read := func(ctx context.Context) error {
 		var err error
-		resource, known, allowed, err = resourceScopes(ctx, h.ResourceScopeService, client, resourceURI)
+		resource, known, allowed, err = resourceScopes(ctx, svc, client, resourceURI)
 		return err
 	}
-	if h.Database.IsInTx(ctx) {
+	if db.IsInTx(ctx) {
 		err = read(ctx)
 	} else {
-		err = h.Database.ReadOnly(ctx, read)
+		err = db.ReadOnly(ctx, read)
 	}
 	if err != nil {
 		return "", nil, nil, err
@@ -458,6 +471,12 @@ func (h *AuthorizationHandler) prepareConsentRequest(ctx context.Context, req *h
 			err = protocol.NewError("invalid_request", "oauth session expired")
 		}
 		return ctx, nil, err
+	}
+
+	// A code for a pushed request can only come from its Authentication Flow,
+	// which enforces PKCE and has no redirect_uri.
+	if entry.T.FromPushedAuthorizationRequest {
+		return ctx, nil, protocol.NewError("invalid_request", "this authorization request is finished by its authentication flow")
 	}
 
 	r := entry.T.AuthorizationRequest
@@ -1040,6 +1059,11 @@ func (h *AuthorizationHandler) ValidateRequestWithoutTx(
 	ctx context.Context,
 	r protocol.AuthorizationRequest,
 ) (context.Context, *AuthorizationParams, *AuthorizationResultError) {
+	// Rate limit first, so a limited request does no CIMD fetch.
+	if err := h.checkAuthorizeRateLimit(ctx, r); err != nil {
+		return ctx, nil, err
+	}
+
 	// CIMD resolution runs BEFORE resolveClient and outside any
 	// transaction. It is a no-op unless client_id is a CIMD candidate, in
 	// which case it may perform one outbound HTTP request and persist the
@@ -1093,6 +1117,29 @@ func (h *AuthorizationHandler) ValidateRequestWithoutTx(
 		Client:      client,
 		RedirectURI: redirectURI,
 	}, nil
+}
+
+func (h *AuthorizationHandler) checkAuthorizeRateLimit(ctx context.Context, r protocol.AuthorizationRequest) *AuthorizationResultError {
+	failedReservation, err := h.RateLimiter.Allow(ctx, NewBucketSpecOAuthAuthorizePerIP(string(h.RemoteIP)))
+	if err == nil {
+		err = failedReservation.Error()
+	}
+	if err == nil {
+		return nil
+	}
+	if apierrors.IsKind(err, ratelimit.RateLimited) {
+		return &AuthorizationResultError{
+			ResponseMode: r.ResponseMode(),
+			Response:     protocol.NewErrorResponse("x_rate_limited", "rate limit exceeded, please try again later."),
+		}
+	}
+	logger := AuthorizationHandlerLogger.GetLogger(ctx)
+	logger.WithError(err).Error(ctx, "failed to check authorize rate limit")
+	return &AuthorizationResultError{
+		ResponseMode:  r.ResponseMode(),
+		Response:      protocol.NewErrorResponse("server_error", "internal server error"),
+		InternalError: true,
+	}
 }
 
 // cimdResolutionError maps a cimd.Service failure onto an authorization

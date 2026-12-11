@@ -43,6 +43,19 @@ var ErrStepNotFound = apierrors.NotFound.WithReason("AuthenticationFlowStepNotFo
 var ErrUnknownFlow = apierrors.BadRequest.WithReason("AuthenticationFlowUnknownFlow").New("unknown flow")
 
 var ErrDifferentUserID = apierrors.BadRequest.WithReason("AuthenticationFlowDifferentUserID").New("different user ID")
+
+// ErrOAuthRequestURIInvalid does not say whether the request_uri was
+// malformed, unknown, expired or used: the client restarts with /oauth2/par in every case.
+var ErrOAuthRequestURIInvalid = apierrors.BadRequest.WithReason("AuthenticationFlowInvalidOAuthRequestURI").New("invalid oauth request_uri")
+
+var ErrOAuthSessionExpired = apierrors.BadRequest.WithReason("AuthenticationFlowOAuthSessionExpired").New("oauth session expired")
+
+// ErrOAuthRequestInvalid is a Kind so that the OAuth error can be attached as info.
+var ErrOAuthRequestInvalid = apierrors.BadRequest.WithReason("AuthenticationFlowInvalidOAuthRequest")
+
+// ErrNoAuthenticationInfo is a server bug, so it is not an API error.
+var ErrNoAuthenticationInfo = errors.New("authentication flow finished without authentication info")
+
 var ErrNoUserID = apierrors.BadRequest.WithReason("AuthenticationFlowNoUserID").New("no user ID")
 
 // ErrorSwitchFlow is a special error for switching flow.

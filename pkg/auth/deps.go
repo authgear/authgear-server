@@ -47,6 +47,7 @@ import (
 	"github.com/authgear/authgear-server/pkg/lib/oauth/oauthsession"
 	"github.com/authgear/authgear-server/pkg/lib/oauth/oidc"
 	oidchandler "github.com/authgear/authgear-server/pkg/lib/oauth/oidc/handler"
+	"github.com/authgear/authgear-server/pkg/lib/oauth/par"
 	"github.com/authgear/authgear-server/pkg/lib/oauthclient"
 	"github.com/authgear/authgear-server/pkg/lib/presign"
 	"github.com/authgear/authgear-server/pkg/lib/ratelimit"
@@ -163,6 +164,9 @@ var DependencySet = wire.NewSet(
 	wire.Bind(new(handleroauth.ProtocolTokenHandler), new(*oauthhandler.TokenHandler)),
 	wire.Bind(new(handleroauth.ProtocolRevokeHandler), new(*oauthhandler.RevokeHandler)),
 	wire.Bind(new(handleroauth.ProtocolRegistrationHandler), new(*oauthhandler.RegistrationHandler)),
+	wire.Bind(new(authenticationflow.OAuthCodeIssuer), new(*oauthhandler.AuthenticationFlowCodeService)),
+	wire.Bind(new(handleroauth.ProtocolPushedAuthorizationRequestHandler), new(*oauthhandler.PushedAuthorizationRequestHandler)),
+	wire.Bind(new(oauthhandler.PushedAuthorizationRequestStore), new(*par.StoreRedis)),
 	wire.Bind(new(handleroauth.ProtocolEndSessionHandler), new(*oidchandler.EndSessionHandler)),
 	wire.Bind(new(handleroauth.ProtocolUserInfoProvider), new(*oidc.IDTokenIssuer)),
 	wire.Bind(new(handleroauth.JWSSource), new(*oidc.IDTokenIssuer)),
@@ -180,6 +184,8 @@ var DependencySet = wire.NewSet(
 	handlerapi.DependencySet,
 	wire.Bind(new(handlerapi.TurboResponseWriter), new(*handlerwebapp.ResponseWriter)),
 	wire.Bind(new(handlerapi.AnonymousUserHandler), new(*oauthhandler.AnonymousUserHandler)),
+	wire.Bind(new(handlerapi.AuthenticationFlowV1PushedAuthorizationRequestStore), new(*par.StoreRedis)),
+	wire.Bind(new(handlerapi.AuthenticationFlowV1OAuthClientResolver), new(*oauthclient.Resolver)),
 	wire.Bind(new(handlerapi.AnonymousUserSignupAPIHandlerAccessTokenEncoding), new(*oauth.AccessTokenEncoding)),
 	wire.Bind(new(handlerapi.PromotionCodeIssuer), new(*oauthhandler.AnonymousUserHandler)),
 	wire.Bind(new(handlerapi.RateLimiter), new(*ratelimit.Limiter)),

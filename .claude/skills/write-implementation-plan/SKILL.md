@@ -1,6 +1,6 @@
 ---
 name: write-implementation-plan
-description: Draft or update detailed implementation plans for authgear-server specs, design changes, and docs/plans files. Use when Codex needs to turn a spec or outdated plan into a concrete implementation plan with exact files, exact methods, runtime call flow, compatibility requirements, test coverage, and atomic commit steps.
+description: Draft or update detailed implementation plans for authgear-server specs and design changes. Use when Codex needs to turn a spec or outdated plan into a concrete implementation plan with exact files, exact methods, runtime call flow, compatibility requirements, test coverage, and atomic commit steps.
 ---
 
 # Write Implementation Plan
@@ -148,21 +148,6 @@ If dependency wiring changes, require generated wiring updates in the same commi
 - if e2e coverage is needed, include a dedicated e2e commit and list the cases that must be covered
 - **for unit tests**: Identify the test style (Convey BDD vs standard testing.T) by inspecting existing `*_test.go` files in the same package — use the add-go-test skill for guidance and always match the local style
 - **for e2e tests**: Use YAML-driven test format (not Go code) — use the write-e2e-test skill for patterns
-
-## Output Location
-
-Always write the plan to `docs/plans/{feature}/{date}-{part}-{name}.md`:
-
-- `{feature}` — a short kebab-case slug for the feature (its own directory, shared by every part of its plan).
-- `{date}` — `YYYY-MM-DD`, the date the plan is written.
-- `{part}` — a two-digit part number (`01`, `02`, ...) when the plan is split into parts (e.g. config, runtime, e2e); omit if the plan is a single file.
-- `{name}` — a short kebab-case slug for the part/plan itself.
-
-Example: a three-part plan for an "audit log streaming" feature written on
-2026-09-18 goes in `docs/plans/audit-log-streaming/2026-09-18-01-config.md`,
-`docs/plans/audit-log-streaming/2026-09-18-02-runtime.md`,
-`docs/plans/audit-log-streaming/2026-09-18-03-e2e.md`. Never write a plan to
-any other location (repo root, `docs/` directly, next to the spec, etc.).
 
 ## Output Shape
 

@@ -1,0 +1,147 @@
+name: PAR - public client
+steps:
+  - action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: e2e
+      response_type: code
+      scope: openid
+      code_challenge: E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
+      code_challenge_method: S256
+    http_output:
+      http_status: 201
+      json_body: |
+        {
+          "request_uri": "[[string]]",
+          "expires_in": 60
+        }
+---
+name: PAR - confidential client with its secret
+steps:
+  - action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: e2econfidential
+      response_type: code
+      scope: openid
+      code_challenge: E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
+      code_challenge_method: S256
+      client_secret: e2esecret
+    http_output:
+      http_status: 201
+      json_body: |
+        {
+          "request_uri": "[[string]]",
+          "expires_in": 60
+        }
+---
+name: PAR - confidential client without its secret
+steps:
+  - action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: e2econfidential
+      response_type: code
+      scope: openid
+      code_challenge: E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
+      code_challenge_method: S256
+    http_output:
+      http_status: 400
+      json_body: |
+        {
+          "error": "invalid_client"
+        }
+---
+name: PAR - third-party client is rejected
+steps:
+  - action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: e2ethirdparty
+      response_type: code
+      scope: openid
+      code_challenge: E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
+      code_challenge_method: S256
+    http_output:
+      http_status: 400
+      json_body: |
+        {
+          "error": "unauthorized_client"
+        }
+---
+name: PAR - m2m client is rejected
+steps:
+  - action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: e2em2mclient
+      response_type: code
+      scope: openid
+      code_challenge: E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
+      code_challenge_method: S256
+      client_secret: e2esecret
+    http_output:
+      http_status: 400
+      json_body: |
+        {
+          "error": "unauthorized_client"
+        }
+---
+name: PAR - redirect_uri must not be present
+steps:
+  - action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: e2e
+      response_type: code
+      scope: openid
+      code_challenge: E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
+      code_challenge_method: S256
+      redirect_uri: http://localhost:4000
+    http_output:
+      http_status: 400
+      json_body: |
+        {
+          "error": "invalid_request"
+        }
+---
+name: PAR - PKCE is required
+steps:
+  - action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: e2e
+      response_type: code
+      scope: openid
+    http_output:
+      http_status: 400
+      json_body: |
+        {
+          "error": "invalid_request"
+        }
+---
+name: PAR - prompt=none is rejected
+steps:
+  - action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: e2e
+      response_type: code
+      scope: openid
+      code_challenge: E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
+      code_challenge_method: S256
+      prompt: none
+    http_output:
+      http_status: 400
+      json_body: |
+        {
+          "error": "invalid_request"
+        }

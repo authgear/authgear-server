@@ -22,6 +22,7 @@ import (
 	"github.com/authgear/authgear-server/pkg/lib/infra/db"
 	"github.com/authgear/authgear-server/pkg/lib/oauth"
 	"github.com/authgear/authgear-server/pkg/lib/oauth/handler"
+	"github.com/authgear/authgear-server/pkg/lib/oauth/oauthsession"
 	"github.com/authgear/authgear-server/pkg/lib/oauth/oidc"
 	"github.com/authgear/authgear-server/pkg/lib/oauth/protocol"
 	"github.com/authgear/authgear-server/pkg/lib/ratelimit"
@@ -87,6 +88,7 @@ func TestAuthorizationHandler(t *testing.T) {
 		}
 		preAuthenticatedURLTokenService := NewMockAuthorizationHandlerPreAuthenticatedURLTokenService(ctrl)
 		idTokenIssuer := NewMockIDTokenIssuer(ctrl)
+		idTokenIssuer.EXPECT().Iss().AnyTimes().Return("https://app.authgear.example.com")
 		accessTokenEncoding := NewMockAuthorizationHandlerAccessTokenEncoding(ctrl)
 		// cimdEnsureFn defaults to a no-op (nil): every existing test in this
 		// file uses a static-shaped client_id, so CIMD resolution is always
@@ -102,6 +104,14 @@ func TestAuthorizationHandler(t *testing.T) {
 		cimdService.EXPECT().EnsureClientResolved(gomock.Any(), gomock.Any()).AnyTimes().DoAndReturn(
 			func(ctx context.Context, clientID string) error {
 				return cimdEnsureFn(ctx, clientID)
+			})
+
+		// Allows by default. A test sets rateLimitFn to reject.
+		rateLimitFn := func() (*ratelimit.FailedReservation, error) { return nil, nil }
+		rateLimiter := NewMockAuthorizationHandlerRateLimiter(ctrl)
+		rateLimiter.EXPECT().Allow(gomock.Any(), gomock.Any()).AnyTimes().DoAndReturn(
+			func(ctx context.Context, spec ratelimit.BucketSpec) (*ratelimit.FailedReservation, error) {
+				return rateLimitFn()
 			})
 
 		appID := config.AppID("app-id")
@@ -130,6 +140,7 @@ func TestAuthorizationHandler(t *testing.T) {
 			IDTokenIssuer:                           idTokenIssuer,
 			AuthorizationHandlerAccessTokenEncoding: accessTokenEncoding,
 			CIMDService:                             cimdService,
+			RateLimiter:                             rateLimiter,
 		}
 		handle := func(ctx context.Context, r protocol.AuthorizationRequest) *httptest.ResponseRecorder {
 			ctx, params, errResult := h.ValidateRequestWithoutTx(ctx, r)
@@ -249,6 +260,57 @@ func TestAuthorizationHandler(t *testing.T) {
 				So(resp.Body.String(), ShouldEqual, redirectHTML(
 					"https://example.com/?error=unsupported_response_type&error_description=response_type%3A+token+is+not+supported",
 				))
+			})
+		})
+
+		Convey("consent of a pushed authorization request", func() {
+			authInfoResolver := NewMockAuthenticationInfoResolver(ctrl)
+			authInfoResolver.EXPECT().GetAuthenticationInfoID(gomock.Any()).AnyTimes().Return("auth-info-id", true)
+			h.AuthenticationInfoResolver = authInfoResolver
+			authenticationInfoService.Entry = &authenticationinfo.Entry{OAuthSessionID: "oauth-session-id"}
+			oauthSessionService.Entry = &oauthsession.Entry{
+				ID: "oauth-session-id",
+				T: oauthsession.T{
+					AuthorizationRequest:           protocol.AuthorizationRequest{"client_id": "client-id"},
+					FromPushedAuthorizationRequest: true,
+				},
+			}
+
+			req, _ := http.NewRequest("GET", "/oauth2/consent", nil)
+			result, _ := h.HandleConsentWithoutUserConsent(context.Background(), req)
+			resp := httptest.NewRecorder()
+			result.WriteResponse(resp, req)
+			So(resp.Body.String(), ShouldContainSubstring, "error: invalid_request")
+			So(resp.Body.String(), ShouldContainSubstring, "finished by its authentication flow")
+		})
+
+		Convey("rate limit", func() {
+			Convey("a limited request fails with x_rate_limited without resolving CIMD", func() {
+				rateLimitFn = func() (*ratelimit.FailedReservation, error) {
+					return nil, ratelimit.ErrRateLimited(ratelimit.RateLimitOAuthAuthorizePerIP, ratelimit.RateLimitGroupOAuthAuthorize, ratelimit.OAuthAuthorizePerIP)
+				}
+				cimdEnsureFn = func(ctx context.Context, clientID string) error {
+					panic("EnsureClientResolved must not be called")
+				}
+
+				resp := handle(context.Background(), protocol.AuthorizationRequest{
+					"client_id": "client-id",
+				})
+				So(resp.Result().StatusCode, ShouldEqual, 400)
+				So(resp.Body.String(), ShouldContainSubstring, "error: x_rate_limited")
+			})
+
+			Convey("another limiter error is an internal error", func() {
+				rateLimitFn = func() (*ratelimit.FailedReservation, error) {
+					return nil, errors.New("redis down")
+				}
+
+				_, _, errResult := h.ValidateRequestWithoutTx(context.Background(), protocol.AuthorizationRequest{
+					"client_id": "client-id",
+				})
+				So(errResult, ShouldNotBeNil)
+				So(errResult.IsInternalError(), ShouldBeTrue)
+				So(errResult.Response["error"], ShouldEqual, "server_error")
 			})
 		})
 

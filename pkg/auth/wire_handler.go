@@ -95,6 +95,13 @@ func newOAuthRegisterHandler(p *deps.RequestProvider) http.Handler {
 	))
 }
 
+func newOAuthPushedAuthorizationRequestHandler(p *deps.RequestProvider) http.Handler {
+	panic(wire.Build(
+		DependencySet,
+		wire.Bind(new(http.Handler), new(*handleroauth.PushedAuthorizationRequestHandler)),
+	))
+}
+
 func newOAuthMetadataHandler(p *deps.RequestProvider) http.Handler {
 	panic(wire.Build(
 		DependencySet,

@@ -16,6 +16,7 @@ import (
 	oauthsession "github.com/authgear/authgear-server/pkg/lib/oauth/oauthsession"
 	oidc "github.com/authgear/authgear-server/pkg/lib/oauth/oidc"
 	protocol "github.com/authgear/authgear-server/pkg/lib/oauth/protocol"
+	ratelimit "github.com/authgear/authgear-server/pkg/lib/ratelimit"
 	httputil "github.com/authgear/authgear-server/pkg/util/httputil"
 	gomock "github.com/golang/mock/gomock"
 )
@@ -616,4 +617,42 @@ func (m *MockAuthorizationHandlerCIMDService) EnsureClientResolved(ctx context.C
 func (mr *MockAuthorizationHandlerCIMDServiceMockRecorder) EnsureClientResolved(ctx, clientID interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EnsureClientResolved", reflect.TypeOf((*MockAuthorizationHandlerCIMDService)(nil).EnsureClientResolved), ctx, clientID)
+}
+
+// MockAuthorizationHandlerRateLimiter is a mock of AuthorizationHandlerRateLimiter interface.
+type MockAuthorizationHandlerRateLimiter struct {
+	ctrl     *gomock.Controller
+	recorder *MockAuthorizationHandlerRateLimiterMockRecorder
+}
+
+// MockAuthorizationHandlerRateLimiterMockRecorder is the mock recorder for MockAuthorizationHandlerRateLimiter.
+type MockAuthorizationHandlerRateLimiterMockRecorder struct {
+	mock *MockAuthorizationHandlerRateLimiter
+}
+
+// NewMockAuthorizationHandlerRateLimiter creates a new mock instance.
+func NewMockAuthorizationHandlerRateLimiter(ctrl *gomock.Controller) *MockAuthorizationHandlerRateLimiter {
+	mock := &MockAuthorizationHandlerRateLimiter{ctrl: ctrl}
+	mock.recorder = &MockAuthorizationHandlerRateLimiterMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockAuthorizationHandlerRateLimiter) EXPECT() *MockAuthorizationHandlerRateLimiterMockRecorder {
+	return m.recorder
+}
+
+// Allow mocks base method.
+func (m *MockAuthorizationHandlerRateLimiter) Allow(ctx context.Context, spec ratelimit.BucketSpec) (*ratelimit.FailedReservation, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Allow", ctx, spec)
+	ret0, _ := ret[0].(*ratelimit.FailedReservation)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Allow indicates an expected call of Allow.
+func (mr *MockAuthorizationHandlerRateLimiterMockRecorder) Allow(ctx, spec interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Allow", reflect.TypeOf((*MockAuthorizationHandlerRateLimiter)(nil).Allow), ctx, spec)
 }

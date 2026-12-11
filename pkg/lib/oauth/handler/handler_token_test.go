@@ -669,6 +669,142 @@ func TestTokenHandler(t *testing.T) {
 				So(body, ShouldNotContainKey, "refresh_token")
 			})
 
+			// A code from an Authentication Flow has no redirect URI and always
+			// has a PKCE challenge. See docs/specs/oidc.md § Code from an Authentication Flow.
+			Convey("code from an Authentication Flow", func() {
+				req, _ := http.NewRequest("POST", "/token", nil)
+				clientResolver.ClientConfigs["app-id"] = &config.OAuthClientConfig{
+					ClientID:        "app-id",
+					ApplicationType: config.OAuthClientApplicationTypeNative,
+				}
+				clientResolver.ClientConfigs["confidential"] = &config.OAuthClientConfig{
+					ClientID:        "confidential",
+					ApplicationType: config.OAuthClientApplicationTypeConfidential,
+				}
+				secret, err := jwk.FromRaw([]byte("the-secret"))
+				So(err, ShouldBeNil)
+				keySet := jwk.NewSet()
+				_ = keySet.AddKey(secret)
+				h.OAuthClientCredentials = &config.OAuthClientCredentials{
+					Items: []config.OAuthClientCredentialsItem{{
+						ClientID:                     "confidential",
+						OAuthClientCredentialsKeySet: config.OAuthClientCredentialsKeySet{Set: keySet},
+					}},
+				}
+
+				verifier := pkce.GenerateS256Verifier()
+				newCodeGrant := func(clientID string) *oauth.CodeGrant {
+					return &oauth.CodeGrant{
+						AppID:           appID,
+						AuthorizationID: "authz-id",
+						AuthenticationInfo: authenticationinfo.T{
+							UserID: "user-id",
+						},
+						RedirectURI: "",
+						AuthorizationRequest: protocol.AuthorizationRequest{
+							"client_id":             clientID,
+							"scope":                 "some_scope",
+							"code_challenge":        verifier.Challenge(),
+							"code_challenge_method": "S256",
+						},
+						ExpireAt: clock.NowUTC().Add(time.Hour),
+					}
+				}
+				expectIPRateLimit := func() {
+					rateLimiter.EXPECT().Allow(gomock.Any(), ratelimit.BucketSpec{
+						Name:           ratelimit.OAuthTokenPerIP,
+						RateLimitName:  ratelimit.RateLimitOAuthTokenGeneralPerIP,
+						RateLimitGroup: ratelimit.RateLimitGroupOAuthTokenGeneral,
+						Arguments:      []string{"1.2.3.4"},
+						Period:         time.Minute,
+						Burst:          120,
+						Enabled:        true,
+					}).Return(nil, nil)
+				}
+				newRequest := func(clientID string) protocol.TokenRequest {
+					r := protocol.TokenRequest{}
+					r["grant_type"] = []string{"authorization_code"}
+					r["client_id"] = []string{clientID}
+					r["code"] = []string{"the-code"}
+					return r
+				}
+				codeHash := oauth.HashToken("the-code")
+
+				Convey("exchanges with the verifier and no redirect_uri", func() {
+					codeGrant := newCodeGrant("app-id")
+					codeGrants.EXPECT().GetCodeGrant(gomock.Any(), codeHash).Return(codeGrant, nil)
+					codeGrants.EXPECT().ConsumeCodeGrant(gomock.Any(), codeGrant).Return(nil)
+					uiInfoResolver.EXPECT().ResolveForAuthorizationEndpoint(gomock.Any(), gomock.Any(), gomock.Any()).
+						Return(&oidc.UIInfo{}, nil, nil)
+					authorizations.EXPECT().GetByID(gomock.Any(), "authz-id").Return(&oauth.Authorization{
+						ID:                "authz-id",
+						ClientID:          "app-id",
+						UserID:            "user-id",
+						ScopesByResources: map[string][]string{oauth.AuthorizationProjectScopesKey: {"some_scope"}},
+					}, nil)
+					expectIPRateLimit()
+					rateLimiter.EXPECT().Allow(gomock.Any(), ratelimit.BucketSpec{
+						Name:           ratelimit.OAuthTokenPerUser,
+						RateLimitName:  ratelimit.RateLimitOAuthTokenGeneralPerUser,
+						RateLimitGroup: ratelimit.RateLimitGroupOAuthTokenGeneral,
+						Arguments:      []string{"user-id"},
+						Period:         time.Minute,
+						Burst:          60,
+						Enabled:        true,
+					}).Return(nil, nil)
+					tokenService.EXPECT().IssueOfflineGrant(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+						Return(&oauth.OfflineGrant{ID: "offline-grant-id", Attrs: *session.NewAttrs("user-id")}, "", nil)
+					tokenService.EXPECT().PrepareUserAccessGrantByRefreshToken(gomock.Any(), gomock.Any()).
+						Return(&handler.PrepareUserAccessGrantByRefreshTokenResult{}, nil)
+					accessTokenEncoding.EXPECT().MakeUserAccessTokenFromPreparationResult(gomock.Any(), gomock.Any()).
+						Return(&oauth.IssueAccessGrantResult{Token: "access-token", TokenType: "Bearer", ExpiresIn: 300}, nil)
+
+					r := newRequest("app-id")
+					r["code_verifier"] = []string{verifier.CodeVerifier}
+					res := handle(context.Background(), req, r)
+					So(res.Result().StatusCode, ShouldEqual, 200)
+
+					var body map[string]any
+					So(json.Unmarshal(res.Body.Bytes(), &body), ShouldBeNil)
+					So(body["access_token"], ShouldEqual, "access-token")
+				})
+
+				Convey("rejects a redirect_uri", func() {
+					codeGrants.EXPECT().GetCodeGrant(gomock.Any(), codeHash).Return(newCodeGrant("app-id"), nil)
+					codeGrants.EXPECT().ConsumeCodeGrant(gomock.Any(), gomock.Any()).Times(0)
+					uiInfoResolver.EXPECT().ResolveForAuthorizationEndpoint(gomock.Any(), gomock.Any(), gomock.Any()).
+						Return(&oidc.UIInfo{}, nil, nil)
+					expectIPRateLimit()
+
+					r := newRequest("app-id")
+					r["code_verifier"] = []string{verifier.CodeVerifier}
+					r["redirect_uri"] = []string{"https://example.com/"}
+					res := handle(context.Background(), req, r)
+					So(res.Result().StatusCode, ShouldEqual, 400)
+
+					var body map[string]any
+					So(json.Unmarshal(res.Body.Bytes(), &body), ShouldBeNil)
+					So(body["error"], ShouldEqual, "invalid_request")
+				})
+
+				Convey("a confidential client still needs the verifier", func() {
+					codeGrants.EXPECT().GetCodeGrant(gomock.Any(), codeHash).Return(newCodeGrant("confidential"), nil)
+					codeGrants.EXPECT().ConsumeCodeGrant(gomock.Any(), gomock.Any()).Times(0)
+					uiInfoResolver.EXPECT().ResolveForAuthorizationEndpoint(gomock.Any(), gomock.Any(), gomock.Any()).
+						Return(&oidc.UIInfo{}, nil, nil)
+					expectIPRateLimit()
+
+					r := newRequest("confidential")
+					r["client_secret"] = []string{"the-secret"}
+					res := handle(context.Background(), req, r)
+					So(res.Result().StatusCode, ShouldEqual, 400)
+
+					var body map[string]any
+					So(json.Unmarshal(res.Body.Bytes(), &body), ShouldBeNil)
+					So(body["error"], ShouldEqual, "invalid_grant")
+				})
+			})
+
 			// Revocation: the access policy is re-read on every issuance,
 			// not only when the authorization code is exchanged. See
 			// docs/specs/api-resource.md § Revocation.

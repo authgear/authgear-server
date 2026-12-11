@@ -1,0 +1,167 @@
+name: PAR - create a login flow with a request_uri
+steps:
+  - name: pkce
+    action: generate_pkce
+
+  - name: push
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: e2e
+      response_type: code
+      scope: openid
+      code_challenge: "{{ .steps.pkce.result.code_challenge }}"
+      code_challenge_method: S256
+    http_output:
+      http_status: 201
+
+  - name: create
+    action: create
+    input: |
+      {
+        "type": "login",
+        "name": "default",
+        "oauth": {
+          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}"
+        }
+      }
+    output:
+      result: |
+        {
+          "state_token": "[[string]]",
+          "type": "login",
+          "name": "default",
+          "action": {
+            "type": "identify"
+          }
+        }
+
+  # A request_uri can be used once.
+  - action: create
+    input: |
+      {
+        "type": "login",
+        "name": "default",
+        "oauth": {
+          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}"
+        }
+      }
+    output:
+      error: |
+        {
+          "reason": "AuthenticationFlowInvalidOAuthRequestURI"
+        }
+---
+name: PAR - an unknown request_uri
+steps:
+  - action: create
+    input: |
+      {
+        "type": "login",
+        "name": "default",
+        "oauth": {
+          "request_uri": "urn:ietf:params:oauth:request_uri:unknown"
+        }
+      }
+    output:
+      error: |
+        {
+          "reason": "AuthenticationFlowInvalidOAuthRequestURI"
+        }
+---
+name: PAR - oauth and url_query are mutually exclusive
+steps:
+  - action: create
+    input: |
+      {
+        "type": "login",
+        "name": "default",
+        "url_query": "client_id=e2e",
+        "oauth": {
+          "request_uri": "urn:ietf:params:oauth:request_uri:unknown"
+        }
+      }
+    output:
+      error: |
+        {
+          "reason": "ValidationFailed"
+        }
+---
+name: PAR - account_recovery cannot take an authorization request
+steps:
+  - action: create
+    input: |
+      {
+        "type": "account_recovery",
+        "name": "default",
+        "oauth": {
+          "request_uri": "urn:ietf:params:oauth:request_uri:unknown"
+        }
+      }
+    output:
+      error: |
+        {
+          "reason": "ValidationFailed"
+        }
+---
+name: PAR - the client's flow allowlist applies
+authgear.yaml:
+  override: |
+    identity:
+      oauth:
+        providers:
+          - alias: google
+            client_id: "google"
+            type: google
+    authentication_flow:
+      login_flows:
+      - name: oauth_only
+        steps:
+        - type: identify
+          one_of:
+          - identification: oauth
+    oauth:
+      clients:
+      - client_id: par_allowlist_app
+        name: PAR allowlist app
+        x_application_type: native
+        grant_types:
+        - authorization_code
+        redirect_uris:
+        - http://localhost/after-authentication
+        x_authentication_flow_allowlist:
+          flows:
+          - type: login
+            name: oauth_only
+steps:
+  - name: pkce
+    action: generate_pkce
+
+  - name: push
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: par_allowlist_app
+      response_type: code
+      scope: openid
+      code_challenge: "{{ .steps.pkce.result.code_challenge }}"
+      code_challenge_method: S256
+    http_output:
+      http_status: 201
+
+  - action: create
+    input: |
+      {
+        "type": "login",
+        "name": "default",
+        "oauth": {
+          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}"
+        }
+      }
+    output:
+      error: |
+        {
+          "reason": "AuthenticationFlowNotAllowed"
+        }
