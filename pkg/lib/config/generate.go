@@ -70,6 +70,9 @@ func GenerateOAuthConfigFromOptions(opts *GenerateOAuthClientConfigOptions) (*OA
 		ApplicationType:     opts.ApplicationType,
 		RedirectURIs:        []string{opts.RedirectURI},
 		IssueJWTAccessToken: true,
+		// Same defaults as the portal uses when creating a client.
+		GrantTypes_do_not_use_directly: []string{"authorization_code", "refresh_token"},
+		ResponseTypes:                  []string{"code", "none"},
 	}
 
 	if opts.PostLogoutRedirectURI != "" {
