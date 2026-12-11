@@ -43,7 +43,7 @@
     </a>
   </div>
 
-  {{ template "authflowv2/__authflow_branch.html" . }}
+  {{ template "authflowv2/__authflow_branch.html" (merge (dict "BranchButtonVariant" "text") .) }}
 
   </div>
 {{ end }}

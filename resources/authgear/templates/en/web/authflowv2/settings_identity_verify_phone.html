@@ -20,12 +20,8 @@
 
 <div class="settings-content settings-content-form flex-1-0-auto">
     <div class="screen-title-description">
-      <h2 class="screen-description">
-        {{ if eq $.Channel "whatsapp" }}
-          {{ include "v2.page.settings-mfa-enter-oob-otp.auth-whatsapp.subtitle" . }}
-        {{ else }}
-          {{ include "v2.page.settings-mfa-enter-oob-otp.auth-email-or-sms.subtitle" . }}
-        {{ end }}
+      <h2 class="screen-description otp-description">
+        {{ template "authflowv2/__otp_destination.html" . }}
       </h2>
     </div>
     <div>
@@ -59,58 +55,36 @@
           "SubmitEvent" "authgear.button.submit_verification_code"
           "ResendEvent" "authgear.button.resend_verification_code"
           "ErrorMessage" $otp_error_message
+          "BeforeSubmitTemplate" "authflowv2/__settings_identity_verify_phone_fallback.html"
+          "BeforeSubmitData" .
         )
       }}
     </div>
-
-    {{- if gt (len $.Channels) 1 }}
-    {{ template "authflowv2/__divider.html" . }}
-    {{- end }}
-
-    <div class="settings-content-form-fields">
-      {{ range $.Channels }}
-        {{ if not (eq . $.Channel) }}
-          {{ $actionUrl := "/settings/identity/add_phone?q_login_id_key=phone" }}
-          {{ if $.IdentityID }}
-            {{ $actionUrl = "/settings/identity/change_phone?q_login_id_key=phone" }}
-          {{ end }}
-
-          <form
-            action="{{ $actionUrl }}"
-            method="post"
-            novalidate
-            data-restore-form="false"
-            data-controller="turbo-form"
-            data-action="submit->turbo-form#submitForm"
-          >
-
-            <input type="hidden" name="x_login_id" value="{{ $.LoginID }}">
-            <input type="hidden" name="x_identity_id" value="{{ $.IdentityID }}">
-            <input type="hidden" name="x_channel" value="{{ . }}">
-
-            <button
-              class="secondary-btn w-full"
-              type="submit"
-              name="x_action"
-              value=""
-            >
-              <div class="secondary-btn__alternative-option-content--no-badge">
-                {{- if eq . "sms" }}
-                  <span class="material-icons secondary-btn__icon--material">phone_iphone</span>
-                  {{ include "v2.page.settings-identity-verify-phone.default.setup-phone-otp-sms-instead" nil }}
-                {{- end }}
-                {{- if eq . "whatsapp" }}
-                  <span class="sso-icon whatsapp-icon secondary-btn__icon--sso-icon"></span>
-                  {{ include "v2.page.settings-identity-verify-phone.default.setup-phone-otp-whatsapp-instead" nil }}
-                {{- end }}
-              </div>
-            </button>
-          </form>
-        {{ end }}
-      {{ end }}
-    </div>
 </div>
 
+{{ end }}
+
+{{ define "authflowv2/__settings_identity_verify_phone_fallback.html" }}
+  {{ if $.FallbackChannel }}
+    {{ $actionUrl := "/settings/identity/add_phone?q_login_id_key=phone" }}
+    {{ if $.IdentityID }}
+      {{ $actionUrl = "/settings/identity/change_phone?q_login_id_key=phone" }}
+    {{ end }}
+    <form
+      class="otp-sms-fallback-slot"
+      action="{{ $actionUrl }}"
+      method="post"
+      novalidate
+      data-restore-form="false"
+      data-controller="turbo-form"
+      data-action="submit->turbo-form#submitForm"
+    >
+      <input type="hidden" name="x_login_id" value="{{ $.LoginID }}">
+      <input type="hidden" name="x_identity_id" value="{{ $.IdentityID }}">
+      <input type="hidden" name="x_channel" value="{{ $.FallbackChannel }}">
+      {{ template "authflowv2/__otp_sms_fallback_notice.html" $ }}
+    </form>
+  {{ end }}
 {{ end }}
 
 {{ define "__settings_identity_verify_phone_inline_breakable.html" }}

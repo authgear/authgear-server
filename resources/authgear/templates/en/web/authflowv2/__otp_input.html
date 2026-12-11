@@ -16,6 +16,8 @@
       "SubmitEvent" "submit"
       "ResendEvent" "resend"
       "Disabled" false
+      "BeforeSubmitTemplate" "authflowv2/__my_page_extra.html"
+      "BeforeSubmitData" .
     )
   }}
 -->
@@ -83,6 +85,10 @@
         {{ $.ResendButtonLabel }}
       </button>
     </form>
+  {{ end }}
+
+  {{ with $.BeforeSubmitTemplate }}
+    {{ include . $.BeforeSubmitData }}
   {{ end }}
 
   <button

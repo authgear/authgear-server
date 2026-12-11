@@ -54,12 +54,12 @@ func ConfigureAuthflowV2SettingsIdentityVerifyPhoneRoute(route httproute.Route) 
 }
 
 type AuthflowV2SettingsIdentityVerifyPhoneViewModel struct {
-	Channels   []model.AuthenticatorOOBChannel
-	Channel    model.AuthenticatorOOBChannel
-	LoginIDKey string
-	LoginID    string
-	IdentityID string
-	Token      string
+	Channel         model.AuthenticatorOOBChannel
+	FallbackChannel model.AuthenticatorOOBChannel
+	LoginIDKey      string
+	LoginID         string
+	IdentityID      string
+	Token           string
 
 	CodeLength                     int
 	MaskedClaimValue               string
@@ -110,12 +110,12 @@ func (h *AuthflowV2SettingsIdentityVerifyPhoneHandler) GetData(ctx context.Conte
 	}
 
 	vm := AuthflowV2SettingsIdentityVerifyPhoneViewModel{
-		Channels:   channels,
-		Channel:    channel,
-		LoginIDKey: loginIDKey,
-		LoginID:    token.Identity.PhoneNumber,
-		IdentityID: token.Identity.IdentityID,
-		Token:      tokenString,
+		Channel:         channel,
+		FallbackChannel: viewmodels.FallbackChannel(channel, channels),
+		LoginIDKey:      loginIDKey,
+		LoginID:         token.Identity.PhoneNumber,
+		IdentityID:      token.Identity.IdentityID,
+		Token:           tokenString,
 
 		CodeLength:       6,
 		MaskedClaimValue: phone.Mask(token.Identity.PhoneNumber),

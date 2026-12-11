@@ -1,0 +1,23 @@
+{{ define "authflowv2/__otp_sms_fallback_notice.html" }}
+<div class="otp-sms-fallback" data-controller="otp-sms-fallback">
+  <div class="otp-sms-fallback__clip">
+    <div class="otp-sms-fallback__body">
+      <div class="otp-sms-fallback__notice" role="status" aria-live="polite">
+        <svg class="otp-sms-fallback__icon" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+          <circle cx="9" cy="9" r="7.6" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path d="M9 8.2V12.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          <circle cx="9" cy="5.6" r="1" fill="currentColor" />
+        </svg>
+        <div class="otp-sms-fallback__copy">
+          <p class="otp-sms-fallback__title">
+            {{ include "v2.page.enter-oob-otp.whatsapp-fallback.title" nil }}
+          </p>
+          <button class="link-btn otp-sms-fallback__action" type="submit">
+            {{ include "v2.page.enter-oob-otp.whatsapp-fallback.action" nil }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{{ end }}
