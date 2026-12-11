@@ -104,22 +104,25 @@ func deriveForgotPasswordAlternatives(
 	phoneLoginIDEnabled bool) []*AuthFlowV2ForgotPasswordAlternative {
 
 	alternatives := []*AuthFlowV2ForgotPasswordAlternative{}
+	makeAlternativeURL := func(inputType ForgotPasswordLoginIDInputType) string {
+		query := url.Values{"q_login_id_input_type": {string(inputType)}}
+		if uiLocales := r.URL.Query().Get("ui_locales"); uiLocales != "" {
+			query.Set("ui_locales", uiLocales)
+		}
+		return webapp.MakeURL(r.URL, "", query).String()
+	}
 
 	if loginIDInputType != ForgotPasswordLoginIDInputTypeEmail && emailLoginIDEnabled {
 		alternatives = append(alternatives, &AuthFlowV2ForgotPasswordAlternative{
 			AlternativeType: AuthFlowV2ForgotPasswordAlternativeTypeEmail,
-			Href: webapp.MakeURL(r.URL, "", url.Values{
-				"q_login_id_input_type": []string{string(ForgotPasswordLoginIDInputTypeEmail)},
-			}).String(),
+			Href:            makeAlternativeURL(ForgotPasswordLoginIDInputTypeEmail),
 		})
 	}
 
 	if loginIDInputType != ForgotPasswordLoginIDInputTypePhone && phoneLoginIDEnabled {
 		alternatives = append(alternatives, &AuthFlowV2ForgotPasswordAlternative{
 			AlternativeType: AuthFlowV2ForgotPasswordAlternativeTypePhone,
-			Href: webapp.MakeURL(r.URL, "", url.Values{
-				"q_login_id_input_type": []string{string(ForgotPasswordLoginIDInputTypePhone)},
-			}).String(),
+			Href:            makeAlternativeURL(ForgotPasswordLoginIDInputTypePhone),
 		})
 	}
 
