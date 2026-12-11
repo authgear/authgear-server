@@ -141,39 +141,6 @@ export function UserProfileRightPanel(
   );
 }
 
-function resolveEndUserCategory(
-  selectedId: string,
-  standardAccess: Record<string, UserProfileAttributesAccessControl>,
-  customAttributes: CustomAttributesAttributeConfig[],
-  filterGroups: ProfileGroupId[]
-): string | null {
-  if (!selectedId || selectedId === "/picture") {
-    return null;
-  }
-  const matchedCategory = END_USER_CATEGORIES.find((cat) =>
-    cat.pointers.includes(selectedId)
-  );
-  if (matchedCategory) {
-    const access = standardAccess[selectedId];
-    if (
-      access.end_user !== "hidden" &&
-      matchesFilterGroups(access, filterGroups)
-    ) {
-      return matchedCategory.id;
-    }
-    return null;
-  }
-  const matchedCustom = customAttributes.find((attr) => attr.id === selectedId);
-  if (
-    matchedCustom &&
-    matchedCustom.access_control.end_user !== "hidden" &&
-    matchesFilterGroups(matchedCustom.access_control, filterGroups)
-  ) {
-    return `custom:${matchedCustom.id}`;
-  }
-  return null;
-}
-
 function RolePreview({
   role,
   onRoleChange,
@@ -195,29 +162,12 @@ function RolePreview({
 }): React.ReactElement {
   const { appID } = useParams() as { appID: string };
   const { renderToString } = useContext(Context);
-  const [categoryId, setCategoryId] = useState<string | null>(() =>
-    resolveEndUserCategory(
-      selectedId,
-      standardAccess,
-      customAttributes,
-      filterGroups
-    )
-  );
-  const [prevSyncKey, setPrevSyncKey] = useState<string>(
-    `${selectedId}:${selectionSeq}:${role}`
-  );
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [prevRole, setPrevRole] = useState<UserProfileRole>(role);
 
-  const syncKey = `${selectedId}:${selectionSeq}:${role}`;
-  if (prevSyncKey !== syncKey) {
-    setPrevSyncKey(syncKey);
-    setCategoryId(
-      resolveEndUserCategory(
-        selectedId,
-        standardAccess,
-        customAttributes,
-        filterGroups
-      )
-    );
+  if (prevRole !== role) {
+    setPrevRole(role);
+    setCategoryId(null);
   }
 
   const effectiveCategoryId = (() => {
