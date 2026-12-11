@@ -393,6 +393,7 @@
   "v2.component.authflow-branch.default.setup-email-otp-link-instead": "Thiết lập email",
   "v2.component.authflow-branch.default.setup-oob-otp-without-verification": "Đăng nhập bằng mật khẩu một lần qua {target} lần tới",
   "v2.component.authflow-branch.default.setup-password-instead": "Thiết lập mật khẩu",
+  "v2.component.authflow-branch.default.setup-phone-otp-instead": "Nhận mã qua điện thoại",
   "v2.component.authflow-branch.default.setup-phone-otp-sms-instead": "Thiết lập số điện thoại",
   "v2.component.authflow-branch.default.setup-phone-otp-whatsapp-instead": "Thiết lập WhatsApp",
   "v2.component.authflow-branch.default.setup-secondary-password-instead": "Thiết lập mật khẩu",

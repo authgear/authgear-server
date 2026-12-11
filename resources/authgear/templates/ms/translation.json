@@ -393,6 +393,7 @@
   "v2.component.authflow-branch.default.setup-email-otp-link-instead": "Tetapkan e-mel",
   "v2.component.authflow-branch.default.setup-oob-otp-without-verification": "Log masuk dengan kata laluan sekali guna melalui {target} pada kali seterusnya",
   "v2.component.authflow-branch.default.setup-password-instead": "Tetapkan kata laluan",
+  "v2.component.authflow-branch.default.setup-phone-otp-instead": "Dapatkan kod melalui telefon",
   "v2.component.authflow-branch.default.setup-phone-otp-sms-instead": "Tetapkan telefon",
   "v2.component.authflow-branch.default.setup-phone-otp-whatsapp-instead": "Tetapkan WhatsApp",
   "v2.component.authflow-branch.default.setup-secondary-password-instead": "Tetapkan kata laluan",

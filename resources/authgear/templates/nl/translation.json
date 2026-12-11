@@ -393,6 +393,7 @@
   "v2.component.authflow-branch.default.setup-email-otp-link-instead": "Stel e-mail in",
   "v2.component.authflow-branch.default.setup-oob-otp-without-verification": "Log de volgende keer in met een eenmalig wachtwoord via {target}",
   "v2.component.authflow-branch.default.setup-password-instead": "Stel wachtwoord in",
+  "v2.component.authflow-branch.default.setup-phone-otp-instead": "Code via telefoon ontvangen",
   "v2.component.authflow-branch.default.setup-phone-otp-sms-instead": "Stel telefoon in",
   "v2.component.authflow-branch.default.setup-phone-otp-whatsapp-instead": "Stel WhatsApp in",
   "v2.component.authflow-branch.default.setup-secondary-password-instead": "Stel wachtwoord in",

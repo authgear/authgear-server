@@ -393,6 +393,7 @@
   "v2.component.authflow-branch.default.setup-email-otp-link-instead": "Buat email",
   "v2.component.authflow-branch.default.setup-oob-otp-without-verification": "Masuk dengan kata sandi sekali pakai melalui {target} lain kali",
   "v2.component.authflow-branch.default.setup-password-instead": "Buat kata sandi",
+  "v2.component.authflow-branch.default.setup-phone-otp-instead": "Dapatkan kode melalui telepon",
   "v2.component.authflow-branch.default.setup-phone-otp-sms-instead": "Buat telepon",
   "v2.component.authflow-branch.default.setup-phone-otp-whatsapp-instead": "Buat WhatsApp",
   "v2.component.authflow-branch.default.setup-secondary-password-instead": "Buat kata sandi",

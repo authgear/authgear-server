@@ -393,6 +393,7 @@
   "v2.component.authflow-branch.default.setup-email-otp-link-instead": "Mag-set up ng email",
   "v2.component.authflow-branch.default.setup-oob-otp-without-verification": "Mag-sign in gamit ang one-time password sa pamamagitan ng {target} sa susunod",
   "v2.component.authflow-branch.default.setup-password-instead": "Mag-set up ng password",
+  "v2.component.authflow-branch.default.setup-phone-otp-instead": "Kunin ang code sa pamamagitan ng phone",
   "v2.component.authflow-branch.default.setup-phone-otp-sms-instead": "Mag-set up ng phone",
   "v2.component.authflow-branch.default.setup-phone-otp-whatsapp-instead": "Mag-set up ng WhatsApp",
   "v2.component.authflow-branch.default.setup-secondary-password-instead": "Mag-set up ng password",

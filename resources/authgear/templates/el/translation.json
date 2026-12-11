@@ -393,6 +393,7 @@
   "v2.component.authflow-branch.default.setup-email-otp-link-instead": "Ρύθμιση email",
   "v2.component.authflow-branch.default.setup-oob-otp-without-verification": "Συνδεθείτε με κωδικό μίας χρήσης μέσω {target} την επόμενη φορά",
   "v2.component.authflow-branch.default.setup-password-instead": "Ρύθμιση κωδικού πρόσβασης",
+  "v2.component.authflow-branch.default.setup-phone-otp-instead": "Λήψη κωδικού μέσω τηλεφώνου",
   "v2.component.authflow-branch.default.setup-phone-otp-sms-instead": "Ρύθμιση τηλεφώνου",
   "v2.component.authflow-branch.default.setup-phone-otp-whatsapp-instead": "Ρύθμιση WhatsApp",
   "v2.component.authflow-branch.default.setup-secondary-password-instead": "Ρύθμιση κωδικού πρόσβασης",

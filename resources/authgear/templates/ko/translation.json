@@ -393,6 +393,7 @@
   "v2.component.authflow-branch.default.setup-email-otp-link-instead": "이메일 설정",
   "v2.component.authflow-branch.default.setup-oob-otp-without-verification": "다음에는 {target}을 통해 일회용 비밀번호로 로그인하세요",
   "v2.component.authflow-branch.default.setup-password-instead": "비밀번호 설정",
+  "v2.component.authflow-branch.default.setup-phone-otp-instead": "전화로 코드 받기",
   "v2.component.authflow-branch.default.setup-phone-otp-sms-instead": "전화번호 설정",
   "v2.component.authflow-branch.default.setup-phone-otp-whatsapp-instead": "WhatsApp 설정",
   "v2.component.authflow-branch.default.setup-secondary-password-instead": "비밀번호 설정",

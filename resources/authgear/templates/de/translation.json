@@ -393,6 +393,7 @@
   "v2.component.authflow-branch.default.setup-email-otp-link-instead": "Richten Sie E-Mail ein",
   "v2.component.authflow-branch.default.setup-oob-otp-without-verification": "Melden Sie sich das nächste Mal mit einem Einmal-Passwort über {target} an",
   "v2.component.authflow-branch.default.setup-password-instead": "Richten Sie ein Passwort ein",
+  "v2.component.authflow-branch.default.setup-phone-otp-instead": "Code per Telefon erhalten",
   "v2.component.authflow-branch.default.setup-phone-otp-sms-instead": "Richten Sie Telefon ein",
   "v2.component.authflow-branch.default.setup-phone-otp-whatsapp-instead": "Richten Sie WhatsApp ein",
   "v2.component.authflow-branch.default.setup-secondary-password-instead": "Richten Sie ein Passwort ein",

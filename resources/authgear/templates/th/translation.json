@@ -393,6 +393,7 @@
   "v2.component.authflow-branch.default.setup-email-otp-link-instead": "ตั้งอีเมล",
   "v2.component.authflow-branch.default.setup-oob-otp-without-verification": "ลงชื่อเข้าใช้ด้วยรหัสผ่านใช้ครั้งเดียวผ่าน {target} ในครั้งถัดไป",
   "v2.component.authflow-branch.default.setup-password-instead": "ตั้งรหัสผ่าน",
+  "v2.component.authflow-branch.default.setup-phone-otp-instead": "รับรหัสทางโทรศัพท์",
   "v2.component.authflow-branch.default.setup-phone-otp-sms-instead": "ตั้งโทรศัพท์",
   "v2.component.authflow-branch.default.setup-phone-otp-whatsapp-instead": "ตั้ง WhatsApp",
   "v2.component.authflow-branch.default.setup-secondary-password-instead": "ตั้งรหัสผ่าน",

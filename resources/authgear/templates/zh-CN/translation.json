@@ -393,6 +393,7 @@
   "v2.component.authflow-branch.default.setup-email-otp-link-instead": "设置电子邮件",
   "v2.component.authflow-branch.default.setup-oob-otp-without-verification": "下次通过{target}使用一次性密码登录",
   "v2.component.authflow-branch.default.setup-password-instead": "设置密码",
+  "v2.component.authflow-branch.default.setup-phone-otp-instead": "通过手机获取验证码",
   "v2.component.authflow-branch.default.setup-phone-otp-sms-instead": "设置手机",
   "v2.component.authflow-branch.default.setup-phone-otp-whatsapp-instead": "设置WhatsApp",
   "v2.component.authflow-branch.default.setup-secondary-password-instead": "设置密码",

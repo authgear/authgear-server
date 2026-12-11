@@ -393,6 +393,7 @@
   "v2.component.authflow-branch.default.setup-email-otp-link-instead": "メールを設定する",
   "v2.component.authflow-branch.default.setup-oob-otp-without-verification": "次回は{target}経由の使い捨てパスワードでサインインしてください",
   "v2.component.authflow-branch.default.setup-password-instead": "パスワードを設定する",
+  "v2.component.authflow-branch.default.setup-phone-otp-instead": "電話でコードを受け取る",
   "v2.component.authflow-branch.default.setup-phone-otp-sms-instead": "電話番号を設定する",
   "v2.component.authflow-branch.default.setup-phone-otp-whatsapp-instead": "WhatsAppを設定する",
   "v2.component.authflow-branch.default.setup-secondary-password-instead": "パスワードを設定する",
