@@ -1,0 +1,409 @@
+name: Admin API role and group mutations send role and group events to webhooks
+# Each mutation is its own request, so the delivered events are ordered by seq.
+authgear.yaml:
+  override: |
+    hook:
+      non_blocking_handlers:
+      - events:
+        - role.user.added
+        - role.user.removed
+        - group.user.added
+        - group.user.removed
+        - group.role.added
+        - group.role.removed
+        - role.updated
+        - role.deleted
+        - group.updated
+        - group.deleted
+        url: 'http://127.0.0.1:2626/[[.AppID]]/role-group'
+before:
+  - type: custom_sql
+    custom_sql:
+      path: role_group_events.sql
+steps:
+  # Duplicate user IDs are sent once.
+  - name: add_role_to_users
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          addRoleToUsers(input: {
+            roleKey: "reader",
+            userIDs: [
+              "{{ nodeID "User" (printf "%s-user-a" .AppID) }}",
+              "{{ nodeID "User" (printf "%s-user-a" .AppID) }}",
+              "{{ nodeID "User" (printf "%s-user-b" .AppID) }}"
+            ]
+          }) { role { key } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "addRoleToUsers": { "role": { "key": "reader" } } } }
+
+  # A request that names no users still sends the event.
+  - name: add_role_to_no_users
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          addRoleToUsers(input: { roleKey: "reader", userIDs: [] }) { role { key } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "addRoleToUsers": { "role": { "key": "reader" } } } }
+
+  - name: add_user_to_roles
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          addUserToRoles(input: {
+            userID: "{{ nodeID "User" (printf "%s-user-a" .AppID) }}",
+            roleKeys: ["writer"]
+          }) { user { id } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "addUserToRoles": { "user": { "id": "[[string]]" } } } }
+
+  - name: remove_role_from_users
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          removeRoleFromUsers(input: {
+            roleKey: "reader",
+            userIDs: ["{{ nodeID "User" (printf "%s-user-b" .AppID) }}"]
+          }) { role { key } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "removeRoleFromUsers": { "role": { "key": "reader" } } } }
+
+  - name: remove_user_from_roles
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          removeUserFromRoles(input: {
+            userID: "{{ nodeID "User" (printf "%s-user-a" .AppID) }}",
+            roleKeys: ["writer"]
+          }) { user { id } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "removeUserFromRoles": { "user": { "id": "[[string]]" } } } }
+
+  - name: add_group_to_users
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          addGroupToUsers(input: {
+            groupKey: "staff",
+            userIDs: ["{{ nodeID "User" (printf "%s-user-a" .AppID) }}"]
+          }) { group { key } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "addGroupToUsers": { "group": { "key": "staff" } } } }
+
+  - name: add_user_to_groups
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          addUserToGroups(input: {
+            userID: "{{ nodeID "User" (printf "%s-user-b" .AppID) }}",
+            groupKeys: ["staff"]
+          }) { user { id } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "addUserToGroups": { "user": { "id": "[[string]]" } } } }
+
+  - name: remove_group_from_users
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          removeGroupFromUsers(input: {
+            groupKey: "staff",
+            userIDs: ["{{ nodeID "User" (printf "%s-user-a" .AppID) }}"]
+          }) { group { key } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "removeGroupFromUsers": { "group": { "key": "staff" } } } }
+
+  - name: remove_user_from_groups
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          removeUserFromGroups(input: {
+            userID: "{{ nodeID "User" (printf "%s-user-b" .AppID) }}",
+            groupKeys: ["staff"]
+          }) { user { id } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "removeUserFromGroups": { "user": { "id": "[[string]]" } } } }
+
+  - name: add_role_to_groups
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          addRoleToGroups(input: { roleKey: "reader", groupKeys: ["staff"] }) { role { key } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "addRoleToGroups": { "role": { "key": "reader" } } } }
+
+  - name: add_group_to_roles
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          addGroupToRoles(input: { groupKey: "staff", roleKeys: ["writer"] }) { group { key } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "addGroupToRoles": { "group": { "key": "staff" } } } }
+
+  - name: remove_role_from_groups
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          removeRoleFromGroups(input: { roleKey: "reader", groupKeys: ["staff"] }) { role { key } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "removeRoleFromGroups": { "role": { "key": "reader" } } } }
+
+  - name: remove_group_from_roles
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          removeGroupFromRoles(input: { groupKey: "staff", roleKeys: ["writer"] }) { group { key } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "removeGroupFromRoles": { "group": { "key": "staff" } } } }
+
+  - name: update_role
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          updateRole(input: {
+            id: "{{ nodeID "Role" (printf "%s-role-reader" .AppID) }}",
+            name: "Reader"
+          }) { role { name } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "updateRole": { "role": { "name": "Reader" } } } }
+
+  - name: update_group
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          updateGroup(input: {
+            id: "{{ nodeID "Group" (printf "%s-group-staff" .AppID) }}",
+            description: "All staff"
+          }) { group { description } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "updateGroup": { "group": { "description": "All staff" } } } }
+
+  # The ops group still has writer from the fixture.
+  - name: delete_role
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          deleteRole(input: { id: "{{ nodeID "Role" (printf "%s-role-writer" .AppID) }}" }) { ok }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "deleteRole": { "ok": true } } }
+
+  # Deleting writer removed it from ops, so ops grants no roles now.
+  - name: delete_group
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          deleteGroup(input: { id: "{{ nodeID "Group" (printf "%s-group-ops" .AppID) }}" }) { ok }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "deleteGroup": { "ok": true } } }
+
+  - name: query_hook_server
+    action: hook_server_query
+    hook_server_path: "{{ .AppID }}/role-group"
+    hook_server_min_count: 17
+    hook_server_output:
+      rows: |
+        [
+          {
+            "type": "role.user.added",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "roles": [{ "key": "reader" }],
+              "user_ids": ["{{ .AppID }}-user-a", "{{ .AppID }}-user-b"]
+            }
+          },
+          {
+            "type": "role.user.added",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "roles": [{ "key": "reader" }],
+              "user_ids": []
+            }
+          },
+          {
+            "type": "role.user.added",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "roles": [{ "key": "writer" }],
+              "user_ids": ["{{ .AppID }}-user-a"]
+            }
+          },
+          {
+            "type": "role.user.removed",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "roles": [{ "key": "reader" }],
+              "user_ids": ["{{ .AppID }}-user-b"]
+            }
+          },
+          {
+            "type": "role.user.removed",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "roles": [{ "key": "writer" }],
+              "user_ids": ["{{ .AppID }}-user-a"]
+            }
+          },
+          {
+            "type": "group.user.added",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "groups": [{ "key": "staff" }],
+              "user_ids": ["{{ .AppID }}-user-a"]
+            }
+          },
+          {
+            "type": "group.user.added",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "groups": [{ "key": "staff" }],
+              "user_ids": ["{{ .AppID }}-user-b"]
+            }
+          },
+          {
+            "type": "group.user.removed",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "groups": [{ "key": "staff" }],
+              "user_ids": ["{{ .AppID }}-user-a"]
+            }
+          },
+          {
+            "type": "group.user.removed",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "groups": [{ "key": "staff" }],
+              "user_ids": ["{{ .AppID }}-user-b"]
+            }
+          },
+          {
+            "type": "group.role.added",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "groups": [{ "key": "staff" }],
+              "roles": [{ "key": "reader" }]
+            }
+          },
+          {
+            "type": "group.role.added",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "groups": [{ "key": "staff" }],
+              "roles": [{ "key": "writer" }]
+            }
+          },
+          {
+            "type": "group.role.removed",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "groups": [{ "key": "staff" }],
+              "roles": [{ "key": "reader" }]
+            }
+          },
+          {
+            "type": "group.role.removed",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "groups": [{ "key": "staff" }],
+              "roles": [{ "key": "writer" }]
+            }
+          },
+          {
+            "type": "role.updated",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "old_role": { "id": "{{ .AppID }}-role-reader", "key": "reader", "name": "[[never]]" },
+              "new_role": { "id": "{{ .AppID }}-role-reader", "key": "reader", "name": "Reader" }
+            }
+          },
+          {
+            "type": "group.updated",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "old_group": { "key": "staff", "description": "[[never]]" },
+              "new_group": { "key": "staff", "description": "All staff" }
+            }
+          },
+          {
+            "type": "role.deleted",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "role": { "key": "writer" },
+              "groups": [{ "key": "ops" }]
+            }
+          },
+          {
+            "type": "group.deleted",
+            "context": { "triggered_by": "admin_api", "user_id": "[[null]]" },
+            "payload": {
+              "group": { "key": "ops" },
+              "roles": []
+            }
+          }
+        ]

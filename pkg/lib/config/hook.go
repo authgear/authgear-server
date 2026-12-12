@@ -95,7 +95,17 @@ var _ = Schema.Add("NonBlockingHookHandlersConfig", `
 					"identity.oauth.disconnected",
 					"identity.biometric.enabled",
 					"identity.biometric.disabled",
-					"usage.alert.triggered"
+					"usage.alert.triggered",
+					"role.user.added",
+					"role.user.removed",
+					"group.user.added",
+					"group.user.removed",
+					"group.role.added",
+					"group.role.removed",
+					"role.updated",
+					"role.deleted",
+					"group.updated",
+					"group.deleted"
 				]
 			}
 		},

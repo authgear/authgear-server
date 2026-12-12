@@ -1909,6 +1909,8 @@ export type Role = Entity & Node & {
   createdAt: Scalars['DateTime']['output'];
   /** The optional description of the role. */
   description?: Maybe<Scalars['String']['output']>;
+  /** The list of users who have this role directly or through a group. */
+  effectiveUsers?: Maybe<UserConnection>;
   /** The list of groups this role is in. */
   groups?: Maybe<GroupConnection>;
   /** The ID of an object */
@@ -1919,8 +1921,17 @@ export type Role = Entity & Node & {
   name?: Maybe<Scalars['String']['output']>;
   /** The update time of entity */
   updatedAt: Scalars['DateTime']['output'];
-  /** The list of users who has this role. */
+  /** The list of users who have this role directly. */
   users?: Maybe<UserConnection>;
+};
+
+
+/** Authgear role */
+export type RoleEffectiveUsersArgs = {
+  after?: InputMaybe<Scalars['String']['input']>;
+  before?: InputMaybe<Scalars['String']['input']>;
+  first?: InputMaybe<Scalars['Int']['input']>;
+  last?: InputMaybe<Scalars['Int']['input']>;
 };
 
 

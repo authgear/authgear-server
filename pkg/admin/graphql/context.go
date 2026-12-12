@@ -142,6 +142,7 @@ type RolesGroupsFacade interface {
 	ListRolesByUserID(ctx context.Context, userID string) ([]*apimodel.Role, error)
 	ListGroupsByUserID(ctx context.Context, userID string) ([]*apimodel.Group, error)
 	ListUserIDsByRoleID(ctx context.Context, roleID string, pageArgs graphqlutil.PageArgs) ([]apimodel.PageItemRef, *graphqlutil.PageResult, error)
+	ListEffectiveUserIDsByRoleID(ctx context.Context, roleID string, pageArgs graphqlutil.PageArgs) ([]apimodel.PageItemRef, *graphqlutil.PageResult, error)
 	ListUserIDsByGroupID(ctx context.Context, groupID string, pageArgs graphqlutil.PageArgs) ([]apimodel.PageItemRef, *graphqlutil.PageResult, error)
 	ListEffectiveRolesByUserID(ctx context.Context, userID string) ([]*apimodel.Role, error)
 	ListAllUserIDsByGroupIDs(ctx context.Context, groupIDs []string) ([]string, error)
