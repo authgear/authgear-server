@@ -10,7 +10,7 @@ replace github.com/iawaknahc/gomessageformat => github.com/oursky/gomessageforma
 require (
 	github.com/Masterminds/sprig v2.22.0+incompatible
 	github.com/authgear/authgear-server v0.0.0
-	github.com/beevik/etree v1.7.0
+	github.com/beevik/etree v1.7.1
 	github.com/fxamacker/cbor/v2 v2.9.0
 	github.com/go-webauthn/webauthn v0.15.0
 	github.com/google/martian v2.1.0+incompatible
