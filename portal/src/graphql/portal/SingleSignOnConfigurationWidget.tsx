@@ -51,6 +51,7 @@ import {
 } from "../../hook/useOAuthProviderForm";
 import { Badge } from "../../components/v2/Badge/Badge";
 import { Callout } from "../../components/v2/Callout/Callout";
+import { CardTable } from "../../components/v2/CardTable/CardTable";
 import { isOAuthProviderMissingCredential } from "../../model/oauthProviders";
 import { EffectiveSecretConfig } from "./globalTypes.generated";
 
@@ -1360,14 +1361,15 @@ export const OAuthClientRow: React.VFC<OAuthClientRowProps> =
     );
 
     return (
-      <div
-        className={cn(styles.tableRow, className)}
+      <CardTable.Row
+        clickable={true}
+        className={className}
         role="button"
         tabIndex={0}
         onClick={handleEditClick}
         onKeyDown={onRowKeyDown}
       >
-        <div className={styles.tableCellProvider}>
+        <CardTable.Cell className={styles.tableCellProvider}>
           <div className={styles.rowIcon}>
             <OAuthClientIcon providerItemKey={providerItemKey} />
           </div>
@@ -1386,19 +1388,19 @@ export const OAuthClientRow: React.VFC<OAuthClientRowProps> =
               <FormattedMessage id={descriptionId} />
             </Text>
           </div>
-        </div>
-        <div className={styles.tableCellAlias}>
+        </CardTable.Cell>
+        <CardTable.Cell className={styles.tableCellAlias}>
           <Text as="p" size="2" className={styles.rowAlias}>
             {providerConfig.alias}
           </Text>
-        </div>
-        <div className={styles.tableCellConfiguration}>
+        </CardTable.Cell>
+        <CardTable.Cell className={styles.tableCellConfiguration}>
           <ProviderStatus
             providerConfig={providerConfig}
             providersWithDemoCredentials={providersWithDemoCredentials}
           />
-        </div>
-        <div
+        </CardTable.Cell>
+        <CardTable.Cell
           className={styles.tableCellActions}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
@@ -1428,8 +1430,8 @@ export const OAuthClientRow: React.VFC<OAuthClientRowProps> =
               </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Root>
-        </div>
-      </div>
+        </CardTable.Cell>
+      </CardTable.Row>
     );
   };
 
@@ -1437,18 +1439,18 @@ export const OAuthClientRowHeader: React.VFC<{ className?: string }> = ({
   className,
 }) => {
   return (
-    <div className={cn(styles.tableHeader, className)}>
-      <div className={styles.tableHeaderCellProvider}>
+    <CardTable.Header className={className}>
+      <CardTable.HeaderCell className={styles.tableHeaderCellProvider}>
         <FormattedMessage id="SingleSignOnConfigurationScreen.header.provider" />
-      </div>
-      <div className={styles.tableHeaderCellAlias}>
+      </CardTable.HeaderCell>
+      <CardTable.HeaderCell className={styles.tableHeaderCellAlias}>
         <FormattedMessage id="SingleSignOnConfigurationScreen.header.alias" />
-      </div>
-      <div className={styles.tableHeaderCellConfiguration}>
+      </CardTable.HeaderCell>
+      <CardTable.HeaderCell className={styles.tableHeaderCellConfiguration}>
         <FormattedMessage id="SingleSignOnConfigurationScreen.header.configuration" />
-      </div>
-      <div className={styles.tableHeaderCellActions} />
-    </div>
+      </CardTable.HeaderCell>
+      <CardTable.HeaderCell className={styles.tableHeaderCellActions} />
+    </CardTable.Header>
   );
 };
 

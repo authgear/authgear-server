@@ -100,6 +100,7 @@ const ClientRow: React.VFC<ClientRowProps> = function ClientRow(props) {
 
   return (
     <CardTable.Row
+      clickable={true}
       className={styles.clientRow}
       role="button"
       tabIndex={0}
@@ -350,7 +351,12 @@ export const ApplicationsListSection: React.VFC<ApplicationsListSectionProps> =
                   messageValues={{ maximum: displayedClientMaximum! }}
                 />
               ) : null}
-              <CardTable>
+              <CardTable
+                layout="list"
+                maxHeight="max(280px, calc(100vh - 240px))"
+                stickyHeader={true}
+                compact={true}
+              >
                 <CardTable.Header>
                   <CardTable.HeaderCell className={styles.colName}>
                     <FormattedMessage id="ApplicationsListSection.client-list.name" />

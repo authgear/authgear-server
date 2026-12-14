@@ -11,11 +11,23 @@ import { Context } from "./intl";
 import { getPaginationRenderData } from "./util/pagination";
 import styles from "./PaginationWidget.module.css";
 
+const KNOWN_ITEM_KEYS = new Set([
+  "default",
+  "users",
+  "logs",
+  "roles",
+  "groups",
+  "resources",
+  "scopes",
+  "clients",
+]);
+
 export interface PaginationProps {
   offset: number;
   pageSize: number;
   totalCount?: number;
   onChangeOffset?: (offset: number) => void;
+  itemLabel?: string;
 }
 
 export interface PaginationWidgetProps extends PaginationProps {
@@ -24,7 +36,14 @@ export interface PaginationWidgetProps extends PaginationProps {
 
 const PaginationWidget: React.VFC<PaginationWidgetProps> =
   function PaginationWidget(props: PaginationWidgetProps) {
-    const { className, offset, pageSize, totalCount, onChangeOffset } = props;
+    const {
+      className,
+      offset,
+      pageSize,
+      totalCount,
+      onChangeOffset,
+      itemLabel,
+    } = props;
 
     const { renderToString } = useContext(Context);
 
@@ -86,9 +105,36 @@ const PaginationWidget: React.VFC<PaginationWidgetProps> =
     const labelPrev = renderToString("PaginationWidget.Prev");
     const labelNext = renderToString("PaginationWidget.Next");
     const labelLast = renderToString("PaginationWidget.Last");
+    const resolvedItem =
+      totalCount != null && totalCount > 0
+        ? itemLabel != null && KNOWN_ITEM_KEYS.has(itemLabel)
+          ? renderToString(`PaginationWidget.item.${itemLabel}`, {
+              COUNT: totalCount,
+            })
+          : itemLabel ??
+            renderToString("PaginationWidget.item.default", {
+              COUNT: totalCount,
+            })
+        : "";
+    const totalLabel =
+      totalCount != null && totalCount > 0
+        ? totalCount > pageSize
+          ? renderToString("PaginationWidget.range", {
+              START: currentOffset + 1,
+              END: Math.min(currentOffset + pageSize, totalCount),
+              TOTAL: totalCount,
+            })
+          : renderToString("PaginationWidget.total", {
+              TOTAL: totalCount,
+              ITEM: resolvedItem,
+            })
+        : null;
 
     return (
       <div className={cn(className, styles.root)}>
+        {totalLabel != null ? (
+          <span className={styles.totalCount}>{totalLabel}</span>
+        ) : null}
         <IconButton
           type="button"
           variant="ghost"

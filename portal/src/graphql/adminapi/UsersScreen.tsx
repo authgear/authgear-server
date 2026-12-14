@@ -4,8 +4,6 @@ import { Flex, Heading } from "@radix-ui/themes";
 import { PlusIcon } from "@radix-ui/react-icons";
 import { FormattedMessage } from "../../intl";
 import UsersList from "./UsersList";
-import CommandBarContainer from "../../CommandBarContainer";
-import ScreenContent from "../../ScreenContent";
 import { useSystemConfig } from "../../context/SystemConfigContext";
 import { encodeOffsetToCursor } from "../../util/pagination";
 import { useUsersListQueryQuery } from "./query/usersListQuery.generated";
@@ -23,7 +21,7 @@ import {
 import { useRolesListQueryQuery } from "./query/rolesListQuery.generated";
 import { useGroupsListQueryQuery } from "./query/groupsListQuery.generated";
 
-const pageSize = 10;
+const pageSize = 20;
 // We have performance problem on the users query
 // limit to 50 items for now
 const searchResultSize = 50;
@@ -193,64 +191,63 @@ const UsersScreen: React.VFC = function UsersScreen() {
   );
 
   return (
-    <CommandBarContainer className={styles.root} messageBar={messageBar}>
-      <ScreenContent className={styles.content} layout="list">
-        <div className={styles.widget}>
-          <div className={styles.pageTitleRow}>
-            <Heading
-              as="h1"
-              size="5"
-              weight="bold"
-              className={styles.pageTitle}
-            >
-              <FormattedMessage id="UsersScreen.title" />
-            </Heading>
-            <PrimaryButton
-              size="2"
-              text={
-                <Flex align="center" gap="2">
-                  <PlusIcon width="1rem" height="1rem" />
-                  <FormattedMessage id="UsersScreen.add-user" />
-                </Flex>
-              }
-              onClick={useCallback(() => {
-                navigate("./add-user");
-              }, [navigate])}
-            />
-          </div>
-          <UsersFilterBar
-            className={styles.filterBar}
-            showSearchBar={searchEnabled}
-            showGroupFilter={!isGroupsEmpty}
-            showRoleFilter={!isRolesEmpty}
-            filters={filters}
-            onFilterChange={setFilters}
+    <div className={styles.root}>
+      {messageBar}
+      <div className={styles.header}>
+        <div className={styles.pageTitleRow}>
+          <Heading
+            as="h1"
+            size="5"
+            weight="bold"
+            className={styles.pageTitle}
+          >
+            <FormattedMessage id="UsersScreen.title" />
+          </Heading>
+          <PrimaryButton
+            size="2"
+            text={
+              <Flex align="center" gap="2">
+                <PlusIcon width="1rem" height="1rem" />
+                <FormattedMessage id="UsersScreen.add-user" />
+              </Flex>
+            }
+            onClick={useCallback(() => {
+              navigate("./add-user");
+            }, [navigate])}
           />
-          {isSearch && isTotalExceededLimit && !isLoading ? (
-            <Callout
-              className={styles.message}
-              type="info"
-              showCloseButton={false}
-              text={<FormattedMessage id="UsersScreen.search.resultLimited" />}
-            />
-          ) : null}
         </div>
-        <UsersList
-          className={styles.widget}
-          isSearch={isSearch}
-          loading={isLoading}
-          users={data?.users ?? null}
-          offset={offset}
-          pageSize={pageSize}
-          totalCount={data?.users?.totalCount ?? undefined}
-          onChangeOffset={onChangeOffset}
-          onColumnClick={onColumnClick}
-          sortBy={sortBy}
-          sortDirection={sortDirection}
-          showRolesAndGroups={!isRolesEmpty || !isGroupsEmpty}
+        <UsersFilterBar
+          className={styles.filterBar}
+          showSearchBar={searchEnabled}
+          showGroupFilter={!isGroupsEmpty}
+          showRoleFilter={!isRolesEmpty}
+          filters={filters}
+          onFilterChange={setFilters}
         />
-      </ScreenContent>
-    </CommandBarContainer>
+        {isSearch && isTotalExceededLimit && !isLoading ? (
+          <Callout
+            className={styles.message}
+            type="info"
+            showCloseButton={false}
+            text={<FormattedMessage id="UsersScreen.search.resultLimited" />}
+          />
+        ) : null}
+      </div>
+      <UsersList
+        className={styles.list}
+        isSearch={isSearch}
+        loading={isLoading}
+        users={data?.users ?? null}
+        offset={offset}
+        pageSize={pageSize}
+        totalCount={data?.users?.totalCount ?? undefined}
+        onChangeOffset={onChangeOffset}
+        onColumnClick={onColumnClick}
+        sortBy={sortBy}
+        sortDirection={sortDirection}
+        showRolesAndGroups={!isRolesEmpty || !isGroupsEmpty}
+      />
+    </div>
   );
 };
 

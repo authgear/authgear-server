@@ -38,7 +38,7 @@
 }
 
 .headerText {
-  @apply flex flex-col gap-2 min-w-0;
+  @apply flex flex-1 flex-col gap-2 min-w-0;
 }
 
 .backLink {

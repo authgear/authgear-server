@@ -117,7 +117,12 @@ export const ResourceAccessPolicyTable: React.VFC<ResourceAccessPolicyTableProps
 
     return (
       <>
-        <CardTable>
+        <CardTable
+          layout="embedded"
+          maxHeight="295px"
+          stickyHeader={true}
+          compact={true}
+        >
           <CardTable.Header>
             <CardTable.HeaderCell className={styles.colClients}>
               <FormattedMessage id="ResourceAccessPolicyTable.columns.clients" />

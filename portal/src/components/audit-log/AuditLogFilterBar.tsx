@@ -1,9 +1,9 @@
-import React, { useCallback, useContext, useMemo } from "react";
+import React, { useCallback, useContext } from "react";
 import cn from "classnames";
 import { Cross2Icon, MagnifyingGlassIcon } from "@radix-ui/react-icons";
-import { Text, TextField as RadixTextField } from "@radix-ui/themes";
+import { TextField as RadixTextField } from "@radix-ui/themes";
 import styles from "./AuditLogFilterBar.module.css";
-import { Context as MessageContext, FormattedMessage } from "../../intl";
+import { Context as MessageContext } from "../../intl";
 import {
   AuditLogDateRangeFilterDropdown,
   AuditLogDateRangePresetKey,
@@ -84,18 +84,6 @@ export const AuditLogFilterBar: React.VFC<AuditLogFilterBarProps> =
       [onFilterChange]
     );
 
-    const selectedActivityTypeSummary = useMemo(() => {
-      if (filters.activityTypes.length === 0) {
-        return null;
-      }
-      return filters.activityTypes
-        .map((activityType) =>
-          renderToString("AuditLogActivityType." + activityType)
-        )
-        .sort((a, b) => a.localeCompare(b))
-        .join(", ");
-    }, [filters.activityTypes, renderToString]);
-
     return (
       <div className={cn(styles.root, className)}>
         <div className={styles.filtersRow}>
@@ -150,20 +138,6 @@ export const AuditLogFilterBar: React.VFC<AuditLogFilterBarProps> =
             {trailingActions}
           </div>
         </div>
-        {selectedActivityTypeSummary != null ? (
-          <Text
-            as="p"
-            size="1"
-            color="gray"
-            className={styles.selectedActivityTypesSummary}
-            title={selectedActivityTypeSummary}
-          >
-            <FormattedMessage
-              id="AuditLogScreen.activity-types-selected-summary"
-              values={{ types: selectedActivityTypeSummary }}
-            />
-          </Text>
-        ) : null}
       </div>
     );
   };

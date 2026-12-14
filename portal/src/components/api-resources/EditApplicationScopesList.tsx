@@ -5,6 +5,7 @@ import { Checkbox, Text } from "@radix-ui/themes";
 import { Context, FormattedMessage } from "../../intl";
 import styles from "./EditApplicationScopesList.module.css";
 import { TextField, TextFieldIcon } from "../v2/TextField/TextField";
+import { CardTable } from "../v2/CardTable/CardTable";
 
 export interface EditApplicationScopesListItem {
   scope: string;
@@ -108,24 +109,28 @@ export const EditApplicationScopesList: React.VFC<EditApplicationScopesListProps
             </button>
           </div>
         </div>
-        <div
-          className={cn(
-            styles.listWrapper,
-            bottomInset ? styles.listWrapperInset : null
-          )}
+        <CardTable
+          layout="list"
+          maxHeight={
+            bottomInset
+              ? "max(240px, calc(100vh - 320px))"
+              : "max(240px, calc(100vh - 240px))"
+          }
+          stickyHeader={true}
+          compact={true}
         >
-          <div className={styles.table}>
-            <div className={styles.tableHeader}>
-              <div className={styles.tableHeaderCellScope}>
-                <FormattedMessage id="EditApplicationScopesList.columns.scope" />
-              </div>
-              <div className={styles.tableHeaderCellDescription}>
-                <FormattedMessage id="EditApplicationScopesList.columns.description" />
-              </div>
-            </div>
-            {filteredScopes.map((item) => (
-              <label key={item.scope} className={styles.tableRow}>
-                <div className={styles.tableCellScope}>
+          <CardTable.Header>
+            <CardTable.HeaderCell className={styles.tableHeaderCellScope}>
+              <FormattedMessage id="EditApplicationScopesList.columns.scope" />
+            </CardTable.HeaderCell>
+            <CardTable.HeaderCell className={styles.tableHeaderCellDescription}>
+              <FormattedMessage id="EditApplicationScopesList.columns.description" />
+            </CardTable.HeaderCell>
+          </CardTable.Header>
+          {filteredScopes.map((item) => (
+            <CardTable.Row key={item.scope} clickable={true}>
+              <CardTable.Cell className={styles.tableCellScope}>
+                <label className="flex items-center gap-2 cursor-pointer">
                   <Checkbox
                     checked={item.isAssigned}
                     onCheckedChange={(checked) => {
@@ -136,21 +141,25 @@ export const EditApplicationScopesList: React.VFC<EditApplicationScopesListProps
                     }}
                   />
                   <Text size="2">{item.scope}</Text>
-                </div>
-                <div className={styles.tableCellDescription}>
-                  <Text size="2" color="gray" className={styles.description}>
-                    {item.description}
-                  </Text>
-                </div>
-              </label>
-            ))}
-          </div>
+                </label>
+              </CardTable.Cell>
+              <CardTable.Cell className={styles.tableCellDescription}>
+                <Text size="2" color="gray" className={styles.description}>
+                  {item.description}
+                </Text>
+              </CardTable.Cell>
+            </CardTable.Row>
+          ))}
           {filteredScopes.length === 0 ? (
-            <Text as="p" size="2" color="gray" className={styles.empty}>
-              <FormattedMessage id="EditApplicationScopesList.empty" />
-            </Text>
+            <CardTable.Row>
+              <CardTable.Cell>
+                <Text as="p" size="2" color="gray" className={styles.empty}>
+                  <FormattedMessage id="EditApplicationScopesList.empty" />
+                </Text>
+              </CardTable.Cell>
+            </CardTable.Row>
           ) : null}
-        </div>
+        </CardTable>
       </div>
     );
   };

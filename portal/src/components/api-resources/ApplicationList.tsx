@@ -38,7 +38,12 @@ export const ApplicationList: React.VFC<ApplicationListProps> =
 
     return (
       <div className={cn(className, styles.listRoot)}>
-        <CardTable>
+        <CardTable
+          layout="embedded"
+          maxHeight="295px"
+          stickyHeader={true}
+          compact={true}
+        >
           <CardTable.Header>
             <CardTable.HeaderCell className={styles.colApplication}>
               <FormattedMessage id="ApplicationList.columns.application" />

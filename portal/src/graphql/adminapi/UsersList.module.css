@@ -3,50 +3,12 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-}
 
-.tableWrapper {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-x: auto;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  border: 1px solid var(--gray-a6);
-  border-radius: var(--radius-3);
-}
-
-.table {
-  width: max-content;
-  min-width: 100%;
-}
-
-.tableHeader,
-.tableRow,
-.shimmerRow {
-  display: flex;
-  align-items: center;
-  min-width: 100%;
-}
-
-.tableHeader {
-  min-height: 2.75rem;
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background-color: var(--gray-2);
-  border-top-left-radius: var(--radius-3);
-  border-top-right-radius: var(--radius-3);
+  @apply mobile:min-h-min mobile:overflow-visible;
 }
 
 .tableRow {
-  min-height: 4rem;
-  border-top: 1px solid var(--gray-a6);
-  cursor: pointer;
-}
-
-.tableRow:hover {
-  /* Opaque so the sticky ID column can match without showing scrolled cells. */
-  background-color: var(--gray-2);
+  min-height: 3.5rem;
 }
 
 .tableHeaderCellInfo,
@@ -59,48 +21,17 @@
 .tableCellPhone,
 .tableCellDate,
 .tableCellAction {
-  display: flex;
-  align-items: center;
   flex-shrink: 0;
-  padding: 12px 16px;
-  color: var(--gray-12);
-}
-
-.tableHeaderCellInfo,
-.tableHeaderCellStandard,
-.tableHeaderCellPhone,
-.tableHeaderCellDate,
-.tableHeaderCellAction {
-  min-height: 2.75rem;
-  font-size: 14px;
-  font-weight: 600;
 }
 
 .tableHeaderCellInfo,
 .tableCellInfo {
-  width: 18.75rem;
-  position: sticky;
-  left: 0;
-}
-
-.tableHeaderCellInfo {
-  z-index: 3;
-  background-color: var(--gray-2);
-}
-
-.tableCellInfo {
-  z-index: 1;
-  /* Must be opaque: this cell is sticky and covers horizontally scrolled cells. */
-  background-color: var(--color-background);
-}
-
-.tableRow:hover .tableCellInfo {
-  background-color: var(--gray-2);
+  width: 17.5rem;
 }
 
 .tableHeaderCellStandard,
 .tableCellStandard {
-  width: 9.375rem;
+  width: 8.75rem;
 }
 
 .tableHeaderCellPhone,
@@ -110,12 +41,13 @@
 
 .tableHeaderCellDate,
 .tableCellDate {
-  width: 15rem;
+  width: 9.5rem;
 }
 
 .tableHeaderCellAction,
 .tableCellAction {
   width: 3.5rem;
+  margin-left: auto;
   justify-content: flex-end;
 }
 
@@ -123,7 +55,7 @@
 .tableCellPhone,
 .tableCellDate,
 .tableCellAction {
-  min-height: 4rem;
+  min-height: 3.5rem;
   overflow: hidden;
 }
 
@@ -134,14 +66,15 @@
 
 .userInfo {
   display: grid;
-  column-gap: 12px;
-  grid-template-columns: 40px minmax(0, 1fr);
-  grid-template-rows: repeat(2, 20px);
+  column-gap: 10px;
+  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-rows: repeat(2, 18px);
 }
 
 .userInfoPicture {
   grid-column: 1 / span 1;
   grid-row: 1 / span 2;
+  align-self: center;
 }
 
 .userInfoDisplayName {
@@ -182,12 +115,13 @@
   align-items: center;
   gap: 4px;
   width: 100%;
-  min-height: 2.75rem;
-  padding: 12px 16px;
+  min-height: 2.625rem;
+  padding: 9px 16px;
   border: 0;
   background: transparent;
   color: var(--gray-12);
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 20px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -204,7 +138,7 @@
   background-color: transparent;
 }
 
-.tableHeaderCellDate {
+.tableHeaderCellDate.tableHeaderCellDate {
   padding: 0;
 }
 
@@ -213,15 +147,18 @@
   align-items: center;
   justify-content: center;
   min-width: 100%;
-  min-height: 4rem;
+  min-height: 3.375rem;
   padding: 16px;
-  border-top: 1px solid var(--gray-a6);
+  border-top: 1px solid var(--gray-a4);
 }
 
 .shimmerRow {
-  min-height: 4rem;
-  padding: 12px 16px;
-  border-top: 1px solid var(--gray-a6);
+  display: flex;
+  align-items: center;
+  min-width: 100%;
+  min-height: 3.375rem;
+  padding: 10px 16px;
+  border-top: 1px solid var(--gray-a4);
   animation: shimmer-pulse 1.5s ease-in-out infinite;
 }
 
@@ -244,8 +181,9 @@
 }
 
 .pagination {
-  align-self: flex-end;
-  margin: 12px 0;
+  flex: 0 0 auto;
+  width: 100%;
+  margin-top: 12px;
 }
 
 .empty {

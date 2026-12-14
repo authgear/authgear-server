@@ -1,8 +1,9 @@
 import React from "react";
-import { Spinner, Table, Text } from "@radix-ui/themes";
+import { Spinner, Text } from "@radix-ui/themes";
 import styles from "./RolesAndGroupsBaseList.module.css";
 import cn from "classnames";
 import PaginationWidget from "../../../../PaginationWidget";
+import { CardTable } from "../../../v2/CardTable/CardTable";
 
 export interface RolesAndGroupsListColumn {
   key: string;
@@ -19,6 +20,7 @@ interface PaginationProps {
   pageSize: number;
   totalCount?: number;
   onChangeOffset?: (offset: number) => void;
+  itemLabel?: string;
 }
 
 interface RolesAndGroupsBaseListProps<T> {
@@ -63,42 +65,60 @@ function RolesAndGroupsBaseList<T>(
     </Text>
   ) : (
     <>
-      <div className={cn(styles.listWrapper, className)}>
-        {loading ? (
-          <div className={styles.loading}>
-            <Spinner />
-          </div>
-        ) : (
-          <Table.Root variant="surface">
-            <Table.Header>
-              <Table.Row>
-                {columns.map((column) => (
-                  <Table.ColumnHeaderCell key={column.key}>
-                    {column.name}
-                  </Table.ColumnHeaderCell>
-                ))}
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {items.map((item, index) => (
-                <Table.Row
-                  key={getItemKey?.(item, index) ?? index}
-                  className={
-                    onItemClick != null ? styles.clickableRow : undefined
-                  }
-                  onClick={() => onItemClick?.(item)}
+      {loading ? (
+        <div className={cn(styles.loading, className)}>
+          <Spinner />
+        </div>
+      ) : (
+        <CardTable
+          className={cn(styles.tableFrame, className)}
+          layout="list"
+          stickyHeader={true}
+          compact={true}
+          scrollResetKey={pagination?.offset}
+        >
+          <CardTable.Header>
+            {columns.map((column) => (
+              <CardTable.HeaderCell
+                key={column.key}
+                className={styles.cell}
+                style={{
+                  flex:
+                    column.maxWidth != null
+                      ? `0 1 ${column.maxWidth}px`
+                      : "1 1 0",
+                  minWidth: column.minWidth ?? 120,
+                }}
+              >
+                {column.name}
+              </CardTable.HeaderCell>
+            ))}
+          </CardTable.Header>
+          {items.map((item, index) => (
+            <CardTable.Row
+              key={getItemKey?.(item, index) ?? index}
+              clickable={onItemClick != null}
+              onClick={onItemClick != null ? () => onItemClick(item) : undefined}
+            >
+              {columns.map((column) => (
+                <CardTable.Cell
+                  key={column.key}
+                  className={styles.cell}
+                  style={{
+                    flex:
+                      column.maxWidth != null
+                        ? `0 1 ${column.maxWidth}px`
+                        : "1 1 0",
+                    minWidth: column.minWidth ?? 120,
+                  }}
                 >
-                  {columns.map((column) => (
-                    <Table.Cell key={column.key}>
-                      {onRenderItemColumn(item, index, column)}
-                    </Table.Cell>
-                  ))}
-                </Table.Row>
+                  {onRenderItemColumn(item, index, column)}
+                </CardTable.Cell>
               ))}
-            </Table.Body>
-          </Table.Root>
-        )}
-      </div>
+            </CardTable.Row>
+          ))}
+        </CardTable>
+      )}
       {pagination != null && !pagination.isSearch ? (
         <PaginationWidget className={styles.pagination} {...pagination} />
       ) : null}

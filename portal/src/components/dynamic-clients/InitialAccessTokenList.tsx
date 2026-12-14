@@ -2,6 +2,7 @@ import React, { useContext, useMemo } from "react";
 import { Text } from "@radix-ui/themes";
 import { Context as MessageContext, FormattedMessage } from "../../intl";
 import { SecondaryButton } from "../v2/Button/SecondaryButton/SecondaryButton";
+import { CardTable } from "../v2/CardTable/CardTable";
 import { InitialAccessTokenType } from "../../graphql/adminapi/globalTypes.generated";
 import { formatDatetime } from "../../util/formatDatetime";
 import { ClientKindBadge } from "./ClientKindBadge";
@@ -44,41 +45,52 @@ export function InitialAccessTokenList({
   }
 
   return (
-    <div className={styles.table}>
-      <div className={styles.headerRow}>
-        <Text size="1" color="gray">
+    <CardTable
+      layout="embedded"
+      maxHeight="295px"
+      stickyHeader={true}
+      compact={true}
+    >
+      <CardTable.Header>
+        <CardTable.HeaderCell className={styles.colType}>
           <FormattedMessage id="InitialAccessTokenList.column.type" />
-        </Text>
-        <Text size="1" color="gray">
+        </CardTable.HeaderCell>
+        <CardTable.HeaderCell className={styles.colDate}>
           <FormattedMessage id="InitialAccessTokenList.column.created-at" />
-        </Text>
-        <Text size="1" color="gray">
+        </CardTable.HeaderCell>
+        <CardTable.HeaderCell className={styles.colDate}>
           <FormattedMessage id="InitialAccessTokenList.column.expires-at" />
-        </Text>
-        <span aria-hidden={true} />
-      </div>
+        </CardTable.HeaderCell>
+        <CardTable.HeaderCell className={styles.colAction} aria-hidden={true} />
+      </CardTable.Header>
       {rows.map(({ token, createdAt, expiresAt }) => (
-        <div key={token.id} className={styles.row}>
-          <div>
+        <CardTable.Row key={token.id}>
+          <CardTable.Cell className={styles.colType}>
             <ClientKindBadge
               firstParty={token.type === InitialAccessTokenType.FirstParty}
             />
-          </div>
-          <Text size="2" className="truncate">
-            {createdAt}
-          </Text>
-          <Text size="2" className="truncate">
-            {expiresAt}
-          </Text>
-          <SecondaryButton
-            size="1"
-            text={<FormattedMessage id="InitialAccessTokenList.revoke" />}
-            onClick={() => {
-              onRevoke(token);
-            }}
-          />
-        </div>
+          </CardTable.Cell>
+          <CardTable.Cell className={styles.colDate}>
+            <Text size="2" className="truncate">
+              {createdAt}
+            </Text>
+          </CardTable.Cell>
+          <CardTable.Cell className={styles.colDate}>
+            <Text size="2" className="truncate">
+              {expiresAt}
+            </Text>
+          </CardTable.Cell>
+          <CardTable.Cell className={styles.colAction}>
+            <SecondaryButton
+              size="1"
+              text={<FormattedMessage id="InitialAccessTokenList.revoke" />}
+              onClick={() => {
+                onRevoke(token);
+              }}
+            />
+          </CardTable.Cell>
+        </CardTable.Row>
       ))}
-    </div>
+    </CardTable>
   );
 }

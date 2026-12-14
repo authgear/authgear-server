@@ -1,5 +1,4 @@
 import React, { useContext, useMemo } from "react";
-import cn from "classnames";
 import { DotsVerticalIcon, TrashIcon } from "@radix-ui/react-icons";
 import {
   DropdownMenu,
@@ -10,6 +9,7 @@ import { Context, FormattedMessage } from "../../intl";
 
 import { Collaborator, CollaboratorInvitation } from "./globalTypes.generated";
 import { Badge } from "../../components/v2/Badge/Badge";
+import { CardTable } from "../../components/v2/CardTable/CardTable";
 import styles from "./PortalAdminList.module.css";
 
 interface PortalAdminListProps {
@@ -82,76 +82,83 @@ const PortalAdminList: React.VFC<PortalAdminListProps> =
     }, [collaboratorInvitations, collaborators]);
 
     return (
-      <div className={cn(styles.tableWrapper, className)}>
-        <div className={styles.table}>
-          <div className={styles.tableHeader}>
-            <div className={styles.headerCellEmail}>
-              <FormattedMessage id="PortalAdminList.column.email" />
-            </div>
-            <div className={styles.headerCellStatus}>
-              <FormattedMessage id="PortalAdminList.column.status" />
-            </div>
-            <div className={styles.headerCellActions} aria-hidden={true} />
-          </div>
-          {items.map((item) => {
-            const isCollaborator = isPortalAdminListCollaboratorItem(item);
-            return (
-              <div key={item.id} className={styles.tableRow}>
-                <div className={styles.cellEmail}>
-                  <Text size="2" className={styles.cellEmailText}>
-                    {item.isOwner
-                      ? `${item.email} (${renderToString(
-                          "PortalAdminList.owner"
-                        )})`
-                      : item.email}
-                  </Text>
-                </div>
-                <div className={styles.cellStatus}>
-                  {isCollaborator ? (
-                    <Badge
-                      size="1"
-                      variant="success"
-                      text={renderToString("PortalAdminList.status.accepted")}
-                    />
-                  ) : (
-                    <Badge
-                      size="1"
-                      variant="warning"
-                      text={renderToString("PortalAdminList.status.pending")}
-                    />
-                  )}
-                </div>
-                <div className={styles.cellActions}>
-                  {item.isOwner ? null : (
-                    <DropdownMenu.Root>
-                      <DropdownMenu.Trigger>
-                        <RadixIconButton variant="ghost" color="gray" size="2">
-                          <DotsVerticalIcon width="1rem" height="1rem" />
-                        </RadixIconButton>
-                      </DropdownMenu.Trigger>
-                      <DropdownMenu.Content align="end">
-                        <DropdownMenu.Item
-                          color="red"
-                          onSelect={() => {
-                            if (isCollaborator) {
-                              onRemoveCollaboratorClicked(item.id);
-                            } else {
-                              onRemoveCollaboratorInvitationClicked(item.id);
-                            }
-                          }}
-                        >
-                          <TrashIcon />
-                          <FormattedMessage id="PortalAdminList.remove" />
-                        </DropdownMenu.Item>
-                      </DropdownMenu.Content>
-                    </DropdownMenu.Root>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <CardTable
+        className={className}
+        layout="list"
+        maxHeight="max(280px, calc(100vh - 220px))"
+        stickyHeader={true}
+        compact={true}
+      >
+        <CardTable.Header>
+          <CardTable.HeaderCell className={styles.headerCellEmail}>
+            <FormattedMessage id="PortalAdminList.column.email" />
+          </CardTable.HeaderCell>
+          <CardTable.HeaderCell className={styles.headerCellStatus}>
+            <FormattedMessage id="PortalAdminList.column.status" />
+          </CardTable.HeaderCell>
+          <CardTable.HeaderCell
+            className={styles.headerCellActions}
+            aria-hidden={true}
+          />
+        </CardTable.Header>
+        {items.map((item) => {
+          const isCollaborator = isPortalAdminListCollaboratorItem(item);
+          return (
+            <CardTable.Row key={item.id}>
+              <CardTable.Cell className={styles.cellEmail}>
+                <Text size="2" className={styles.cellEmailText}>
+                  {item.isOwner
+                    ? `${item.email} (${renderToString(
+                        "PortalAdminList.owner"
+                      )})`
+                    : item.email}
+                </Text>
+              </CardTable.Cell>
+              <CardTable.Cell className={styles.cellStatus}>
+                {isCollaborator ? (
+                  <Badge
+                    size="1"
+                    variant="success"
+                    text={renderToString("PortalAdminList.status.accepted")}
+                  />
+                ) : (
+                  <Badge
+                    size="1"
+                    variant="warning"
+                    text={renderToString("PortalAdminList.status.pending")}
+                  />
+                )}
+              </CardTable.Cell>
+              <CardTable.Cell className={styles.cellActions}>
+                {item.isOwner ? null : (
+                  <DropdownMenu.Root>
+                    <DropdownMenu.Trigger>
+                      <RadixIconButton variant="ghost" color="gray" size="2">
+                        <DotsVerticalIcon width="1rem" height="1rem" />
+                      </RadixIconButton>
+                    </DropdownMenu.Trigger>
+                    <DropdownMenu.Content align="end">
+                      <DropdownMenu.Item
+                        color="red"
+                        onSelect={() => {
+                          if (isCollaborator) {
+                            onRemoveCollaboratorClicked(item.id);
+                          } else {
+                            onRemoveCollaboratorInvitationClicked(item.id);
+                          }
+                        }}
+                      >
+                        <TrashIcon />
+                        <FormattedMessage id="PortalAdminList.remove" />
+                      </DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Root>
+                )}
+              </CardTable.Cell>
+            </CardTable.Row>
+          );
+        })}
+      </CardTable>
     );
   };
 

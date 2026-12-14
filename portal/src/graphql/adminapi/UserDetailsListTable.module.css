@@ -28,9 +28,9 @@
   align-items: center;
   min-height: 2.75rem;
   padding: 12px;
-  border-top: 1px solid var(--gray-a6);
+  border-top: 1px solid var(--gray-a4);
   border-bottom: 0;
-  background-color: var(--gray-a2);
+  background-color: transparent;
 
   /* stylelint-disable-next-line media-query-no-invalid */
   @media screen(tablet) {

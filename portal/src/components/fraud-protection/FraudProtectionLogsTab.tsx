@@ -17,6 +17,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Context, FormattedMessage } from "../../intl";
 import ShowError from "../../ShowError";
 import PaginationWidget from "../../PaginationWidget";
+import { CardTable } from "../v2/CardTable/CardTable";
 import { TextField, TextFieldIcon } from "../v2/TextField/TextField";
 import FraudProtectionDateRangeDialog from "./FraudProtectionDateRangeDialog";
 import { DateRangeFilterDropdown } from "../audit-log/DateRangeFilterDropdown";
@@ -877,11 +878,6 @@ const FraudProtectionLogsTab: React.VFC = function FraudProtectionLogsTab() {
             />
           </div>
           <div className={styles.filterActions}>
-            <ColumnsDropdown
-              columnDefs={COLUMN_DEFS}
-              visibleOptionalColumns={visibleOptionalColumns}
-              onSaveColumns={onSaveColumns}
-            />
             <Button
               type="button"
               size="2"
@@ -896,76 +892,89 @@ const FraudProtectionLogsTab: React.VFC = function FraudProtectionLogsTab() {
                 "FraudProtectionConfigurationScreen.logs.refresh"
               )}
             </Button>
+            <ColumnsDropdown
+              columnDefs={COLUMN_DEFS}
+              visibleOptionalColumns={visibleOptionalColumns}
+              onSaveColumns={onSaveColumns}
+            />
           </div>
         </div>
       </div>
 
-      <div className={styles.tableWrapper}>
-        <div className={styles.table}>
-          <div className={styles.tableHeader}>
-            {visibleColumns.map((def) => (
-              <div
-                key={def.key}
-                className={styles.headerCell}
-                style={columnStyle(def)}
-              >
-                {renderToString(
-                  `FraudProtectionConfigurationScreen.logs.column.${def.key}`
-                )}
-              </div>
-            ))}
-          </div>
-          {loading ? (
-            Array.from({ length: SHIMMER_ROW_COUNT }).map((_, i) => (
-              <div key={`shimmer-${i}`} className={styles.shimmerRow}>
-                {visibleColumns.map((def) => (
-                  <div
-                    key={def.key}
-                    className={styles.cell}
-                    style={columnStyle(def)}
-                  >
-                    <div className={styles.shimmerCell} />
-                  </div>
-                ))}
-              </div>
-            ))
-          ) : isEmpty ? (
-            <div className={styles.emptyRow}>
-              <Text size="2" className={styles.emptyText}>
-                <FormattedMessage id="FraudProtectionConfigurationScreen.logs.empty" />
-              </Text>
+      <CardTable
+        layout="list"
+        maxHeight="max(240px, calc(100vh - 500px))"
+        stickyHeader={true}
+        stickyFirstColumn={true}
+        compact={true}
+        scrollResetKey={`${offset}:${resultFilter}:${debouncedSearch}:${
+          queryRangeFrom ?? ""
+        }:${queryRangeTo}`}
+      >
+        <CardTable.Header>
+          {visibleColumns.map((def) => (
+            <CardTable.HeaderCell
+              key={def.key}
+              className={styles.headerCell}
+              style={columnStyle(def)}
+            >
+              {renderToString(
+                `FraudProtectionConfigurationScreen.logs.column.${def.key}`
+              )}
+            </CardTable.HeaderCell>
+          ))}
+        </CardTable.Header>
+        {loading ? (
+          Array.from({ length: SHIMMER_ROW_COUNT }).map((_, i) => (
+            <div key={`shimmer-${i}`} className={styles.shimmerRow}>
+              {visibleColumns.map((def) => (
+                <div
+                  key={def.key}
+                  className={styles.cell}
+                  style={columnStyle(def)}
+                >
+                  <div className={styles.shimmerCell} />
+                </div>
+              ))}
             </div>
-          ) : (
-            entries.map((entry) => (
-              <div
-                key={entry.id}
-                className={styles.tableRow}
-                role="button"
-                tabIndex={0}
-                onClick={() => onClickRow(entry.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onClickRow(entry.id);
-                  }
-                }}
-              >
-                {visibleColumns.map((def) => (
-                  <div
-                    key={def.key}
-                    className={styles.cell}
-                    style={columnStyle(def)}
-                  >
-                    <span className={styles.cellText}>
-                      {renderCellContent(def.key, entry, locale)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ))
-          )}
-        </div>
-      </div>
+          ))
+        ) : isEmpty ? (
+          <div className={styles.emptyRow}>
+            <Text size="2" className={styles.emptyText}>
+              <FormattedMessage id="FraudProtectionConfigurationScreen.logs.empty" />
+            </Text>
+          </div>
+        ) : (
+          entries.map((entry) => (
+            <CardTable.Row
+              key={entry.id}
+              clickable={true}
+              className={styles.tableRow}
+              role="button"
+              tabIndex={0}
+              onClick={() => onClickRow(entry.id)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onClickRow(entry.id);
+                }
+              }}
+            >
+              {visibleColumns.map((def) => (
+                <CardTable.Cell
+                  key={def.key}
+                  className={styles.cell}
+                  style={columnStyle(def)}
+                >
+                  <span className={styles.cellText}>
+                    {renderCellContent(def.key, entry, locale)}
+                  </span>
+                </CardTable.Cell>
+              ))}
+            </CardTable.Row>
+          ))
+        )}
+      </CardTable>
 
       {!isEmpty ? (
         <PaginationWidget
@@ -974,6 +983,9 @@ const FraudProtectionLogsTab: React.VFC = function FraudProtectionLogsTab() {
           pageSize={PAGE_SIZE}
           totalCount={totalCount}
           onChangeOffset={onChangeOffset}
+          itemLabel={renderToString("PaginationWidget.item.logs", {
+            COUNT: totalCount,
+          })}
         />
       ) : null}
 

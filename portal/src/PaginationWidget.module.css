@@ -2,7 +2,17 @@
   display: flex;
   flex-direction: row;
   align-items: center;
+  justify-content: flex-end;
+  width: 100%;
   gap: 8px;
+}
+
+.totalCount {
+  margin-right: auto;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--gray-11);
+  white-space: nowrap;
 }
 
 /* Radix ghost buttons use negative margins to hug their content; opt out
