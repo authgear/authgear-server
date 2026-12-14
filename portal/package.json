@@ -35,13 +35,13 @@
     },
     "@graphql-tools/utils": "^12.0.3",
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.4"
+      "minimatch": "^11.0.10"
     },
     "graphql-config": {
-      "minimatch": "^11.0.4"
+      "minimatch": "^11.0.10"
     },
     "eslint-plugin-sonarjs": {
-      "minimatch": "^11.0.4"
+      "minimatch": "^11.0.10"
     },
     "@joshwooding/vite-plugin-react-docgen-typescript": {
       "glob": "^14.0.6"
@@ -57,7 +57,7 @@
     },
     "test-exclude": {
       "glob": "^14.0.6",
-      "minimatch": "^11.0.4"
+      "minimatch": "^11.0.10"
     }
   },
   "devDependencies": {
