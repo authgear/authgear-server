@@ -19,10 +19,10 @@
             (final: prev: {
               go = (
                 prev.go.overrideAttrs {
-                  version = "1.26.11";
+                  version = "1.26.12";
                   src = prev.fetchurl {
-                    url = "https://go.dev/dl/go1.26.11.src.tar.gz";
-                    hash = "sha256-1EEBsP8n7SpMda1GwXucdDWSCeLrLKfJ32y0/baOGWk=";
+                    url = "https://go.dev/dl/go1.26.12.src.tar.gz";
+                    hash = "sha256-e6hJwtfQxIXHm+RGcKNpMQbmwWrbNz2NUPkvW9EAPAE=";
                   };
                 }
               );
