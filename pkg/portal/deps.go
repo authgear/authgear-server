@@ -144,6 +144,7 @@ var DependencySet = wire.NewSet(
 	wire.Bind(new(portalmcp.AuditService), new(*service.AuditService)),
 	wire.Bind(new(transport.ResourceManager), new(*resource.Manager)),
 	wire.Bind(new(transport.SystemConfigProvider), new(*service.SystemConfigProvider)),
+	wire.Bind(new(service.SystemConfigMCPResourceChecker), new(*portalmcp.ResourceChecker)),
 	wire.Bind(new(transport.StripeService), new(*libstripe.Service)),
 	wire.Bind(new(transport.SubscriptionService), new(*service.SubscriptionService)),
 
