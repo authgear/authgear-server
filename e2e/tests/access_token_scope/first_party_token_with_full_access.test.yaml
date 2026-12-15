@@ -1,0 +1,140 @@
+name: A first-party access token with full access still acts as the user
+# The SDKs request full access, so their tokens keep working outside userinfo.
+# See docs/specs/oidc.md § Access Token Acceptance.
+authgear.yaml:
+  override: |
+    authentication:
+      identities:
+      - login_id
+      - biometric
+      primary_authenticators:
+      - password
+before:
+  - type: user_import
+    user_import: users.json
+steps:
+  - name: oauth_setup
+    action: oauth_setup
+    oauth_setup_client_id: e2e
+    oauth_setup_scope:
+      - openid
+      - offline_access
+      - https://authgear.com/scopes/full-access
+
+  - name: create_flow
+    action: create
+    input: |
+      {
+        "type": "login",
+        "name": "default",
+        "url_query": "{{ .steps.oauth_setup.result.query }}"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "identify"
+          }
+        }
+
+  - name: identify
+    action: input
+    input: |
+      {
+        "identification": "username",
+        "login_id": "e2e_login"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "authenticate"
+          }
+        }
+
+  - name: authenticate
+    action: input
+    input: |
+      {
+        "authentication": "primary_password",
+        "password": "password"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "finished",
+            "data": {
+              "finish_redirect_uri": "[[string]]"
+            }
+          }
+        }
+
+  - name: exchange_code
+    action: oauth_exchange_code
+    oauth_exchange_code_code_verifier: "{{ .steps.oauth_setup.result.code_verifier }}"
+    oauth_exchange_code_redirect_uri: "{{ .steps.authenticate.result.action.data.finish_redirect_uri }}"
+    oauth_exchange_code_client_id: e2e
+    output:
+      result: |
+        {
+          "access_token": "[[string]]"
+        }
+
+  - name: settings_accepts_token
+    action: http_request
+    http_request_method: GET
+    http_request_url: http://{{ .AppID }}.authgeare2e.localhost:4000/settings
+    http_request_follow_redirects: false
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.exchange_code.result.access_token }}"
+    http_output:
+      http_status: 200
+
+  - name: id_token_grant_accepts_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{ .AppID }}.authgeare2e.localhost:4000/oauth2/token
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.exchange_code.result.access_token }}"
+    http_request_form_urlencoded_body:
+      grant_type: urn:authgear:params:oauth:grant-type:id-token
+      client_id: e2e
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "id_token": "[[string]]"
+        }
+
+  - name: challenge
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{ .AppID }}.authgeare2e.localhost:4000/oauth2/challenge
+    http_request_headers:
+      Content-Type: application/json
+    http_request_body: |
+      {
+        "purpose": "biometric_request"
+      }
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "result": {
+            "token": "[[string]]"
+          }
+        }
+
+  - name: biometric_setup_accepts_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{ .AppID }}.authgeare2e.localhost:4000/oauth2/token
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.exchange_code.result.access_token }}"
+    http_request_form_urlencoded_body:
+      grant_type: urn:authgear:params:oauth:grant-type:biometric-request
+      client_id: e2e
+      jwt: "{{ generateBiometricRequestJWT .steps.challenge.result.http_json_body.result.token \"setup\" }}"
+    http_output:
+      http_status: 200
