@@ -18,7 +18,7 @@ const SKILLS_REPO_URL = "https://github.com/authgear/authgear-skills";
 const SKILLS_INSTALL_COMMAND = "npx skills add authgear/authgear-skills";
 const AUTHORIZED_APPS_PATH = "/settings/authorized-apps";
 // The server name the snippets register the MCP server under.
-const MCP_SERVER_NAME = "authgear";
+const MCP_SERVER_NAME = "authgear-portal";
 
 type Agent = "claude-code" | "codex" | "cursor" | "vscode";
 const AGENTS: Agent[] = ["claude-code", "codex", "cursor", "vscode"];
