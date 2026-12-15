@@ -43,6 +43,7 @@ export type AuthgearGTMEventTypeV2 =
   | "getStarted.clicked-feature_admin_api"
   | "getStarted.clicked-feature_custom_ui"
   | "getStarted.clicked-feature_hooks"
+  | "getStarted.clicked-feature_ai_agent"
   | "getStarted.clicked-discord"
   | "getStarted.clicked-email"
   | "getStarted.clicked-sales"

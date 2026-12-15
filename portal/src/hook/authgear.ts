@@ -2,12 +2,13 @@ import authgear, { Page } from "@authgear/web";
 import { useSystemConfig } from "../context/SystemConfigContext";
 import { useCallback } from "react";
 
-export function useSettingsAnchor(): {
+// path is the settings page to open, e.g. "/settings/authorized-apps".
+export function useSettingsAnchor(path: string = Page.Settings): {
   href: string;
   onClick: (e?: React.SyntheticEvent<HTMLElement>) => void;
 } {
   const { authgearEndpoint, authgearWebSDKSessionType } = useSystemConfig();
-  const settingURL = authgearEndpoint + "/settings";
+  const settingURL = authgearEndpoint + path;
   const onClickSettings = useCallback(
     (e?: React.SyntheticEvent<HTMLElement>) => {
       if (e == null) {
@@ -23,10 +24,11 @@ export function useSettingsAnchor(): {
           // Use the sdk to open settings.
           e.preventDefault();
           e.stopPropagation();
-          authgear.open(Page.Settings, { openInSameTab: true });
+          // open() sends the user to the given path; Page lists only two of them.
+          authgear.open(path as Page, { openInSameTab: true });
       }
     },
-    [authgearWebSDKSessionType]
+    [authgearWebSDKSessionType, path]
   );
 
   return {

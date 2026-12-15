@@ -1,0 +1,157 @@
+/* The body does not scroll, so the content below the header scrolls itself,
+   as on the projects page. */
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  /* stylelint-disable-next-line plugin/no-unsupported-browser-features */
+  height: 100dvh;
+  width: 100%;
+}
+
+.content {
+  flex: 1 0 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.body {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+  box-sizing: border-box;
+  @apply flex flex-col gap-6;
+}
+
+.intro {
+  @apply flex flex-col gap-2;
+}
+
+.card {
+  border: 1px solid var(--gray-a6);
+  border-radius: var(--radius-3);
+  background-color: var(--color-panel-solid);
+  padding: 24px;
+  @apply flex flex-col gap-5;
+}
+
+.cardHeader {
+  @apply flex flex-col gap-1;
+}
+
+.setup {
+  @apply flex flex-col gap-4;
+}
+
+.recommended {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.steps {
+  @apply flex flex-col gap-4 m-0 p-0 list-none;
+}
+
+.step {
+  @apply flex items-start gap-3;
+}
+
+.stepNumber {
+  @apply flex items-center justify-center shrink-0 font-semibold;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 12px;
+  background-color: var(--accent-a3);
+  color: var(--accent-11);
+}
+
+.stepBody {
+  @apply flex flex-col gap-2 flex-1 min-w-0;
+  padding-top: 2px;
+}
+
+.manualSnippet {
+  @apply flex flex-col gap-2;
+}
+
+.commandBlock {
+  position: relative;
+  min-width: 0;
+}
+
+.commandField {
+  min-width: 0;
+}
+
+/* Commands scroll sideways rather than wrap, so a copied line reads as typed.
+   The right padding keeps the text clear of the copy button. */
+.command {
+  @apply whitespace-pre overflow-x-auto;
+  padding-right: 40px;
+  font-family: var(--code-font-family);
+  font-size: 13px;
+}
+
+.commandCopy {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.inlineCode {
+  font-family: var(--code-font-family);
+  font-size: 12.5px;
+  background: var(--gray-a3);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+.capabilities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  @apply gap-4;
+}
+
+.capabilityCard {
+  border: 1px solid var(--gray-a6);
+  border-radius: var(--radius-3);
+  padding: 16px;
+  @apply flex flex-col gap-2;
+}
+
+.capabilityList {
+  @apply m-0 flex flex-col gap-1;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.examples {
+  @apply flex flex-col gap-2;
+}
+
+.example {
+  background-color: var(--gray-a2);
+  border: 1px solid var(--gray-a5);
+  border-radius: var(--radius-2);
+  padding: 8px 12px;
+}
+
+.skillList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  @apply gap-3;
+}
+
+.skill {
+  border: 1px solid var(--gray-a6);
+  border-radius: var(--radius-3);
+  padding: 12px 16px;
+  @apply flex flex-col gap-1;
+}
+
+.skillName {
+  font-family: var(--code-font-family);
+  font-size: 13px;
+  font-weight: 500;
+}

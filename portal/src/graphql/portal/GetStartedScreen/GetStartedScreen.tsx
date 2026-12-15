@@ -7,6 +7,7 @@ import ShowError from "../../../ShowError";
 import ScreenLayoutScrollView from "../../../ScreenLayoutScrollView";
 import { useCapture } from "../../../gtm_v2";
 import { useAppAndSecretConfigQuery } from "../query/appAndSecretConfigQuery";
+import { useSystemConfig } from "../../../context/SystemConfigContext";
 
 import HeroLoginCard from "./HeroLoginCard";
 import HeroIntegrateCard from "./HeroIntegrateCard";
@@ -22,6 +23,7 @@ import {
   GearIcon,
   LightningBoltIcon,
   LockClosedIcon,
+  MagicWandIcon,
   PersonIcon,
   ReaderIcon,
   RocketIcon,
@@ -56,6 +58,7 @@ function GetStartedScreenContent(
     capture("getStarted.viewed", captureData);
   }, [capture, captureData]);
 
+  const { mcpEnabled } = useSystemConfig();
   const featureCards = useMemo(
     () => [
       {
@@ -112,8 +115,22 @@ function GetStartedScreenContent(
         internalHref: `/project/${appID}/advanced/hooks`,
         onClick: () => capture("getStarted.clicked-feature_hooks", captureData),
       },
+      ...(mcpEnabled
+        ? [
+            {
+              Icon: MagicWandIcon,
+              titleMessageID: "GetStartedScreen.feature.ai-agent.title",
+              descriptionMessageID:
+                "GetStartedScreen.feature.ai-agent.description",
+              actionMessageID: "GetStartedScreen.feature.ai-agent.action",
+              internalHref: "/connect-ai-agent",
+              onClick: () =>
+                capture("getStarted.clicked-feature_ai_agent", captureData),
+            },
+          ]
+        : []),
     ],
-    [appID, capture, captureData]
+    [appID, capture, captureData, mcpEnabled]
   );
 
   const contactRows: ResourceRowProps[] = useMemo(

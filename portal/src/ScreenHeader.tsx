@@ -6,7 +6,7 @@ import React, {
   useState,
 } from "react";
 import cn from "classnames";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Context } from "./intl";
 import { Avatar, DropdownMenu } from "@radix-ui/themes";
 import {
@@ -151,6 +151,11 @@ const ScreenHeader: React.VFC<ScreenNavProps> = function ScreenHeader(props) {
       console.error("Osano is not loaded");
     }
   }, []);
+
+  const navigate = useNavigate();
+  const onClickConnectAIAgent = useCallback(() => {
+    navigate("/connect-ai-agent");
+  }, [navigate]);
 
   const onClickContactUs = useCallback(() => {
     capture("header.clicked-contact_us");
@@ -327,6 +332,9 @@ const ScreenHeader: React.VFC<ScreenNavProps> = function ScreenHeader(props) {
                   {renderToString("ScreenHeader.cookie-preference")}
                 </DropdownMenu.Item>
               ) : null}
+              <DropdownMenu.Item onSelect={onClickConnectAIAgent}>
+                {renderToString("ScreenHeader.connect-ai-agent")}
+              </DropdownMenu.Item>
               <DropdownMenu.Item asChild={true}>
                 <a href={settingURL} onClick={onClickSettings}>
                   {renderToString("ScreenHeader.settings")}
