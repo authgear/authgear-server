@@ -20,6 +20,7 @@ import ShowError from "../../ShowError";
 import ShowLoading from "../../ShowLoading";
 import ScreenHeader from "../../ScreenHeader";
 import ExternalLink from "../../ExternalLink";
+import TextLink from "../../Link";
 import { useAppListQuery } from "./query/appListQuery";
 import { useViewerQuery } from "./query/viewerQuery";
 import { AppListItem, Viewer } from "./globalTypes.generated";
@@ -287,15 +288,16 @@ const AppListPanel: React.VFC<AppListPanelProps> = function AppListPanel(
   return (
     <section className={styles.body}>
       <div className={styles.panel}>
-        <Heading
-          id={titleID}
-          as="h1"
-          size="6"
-          weight="bold"
-          className={styles.panelTitle}
-        >
-          <FormattedMessage id="AppsScreen.title" />
-        </Heading>
+        <div className={styles.panelHeader}>
+          <Heading id={titleID} as="h1" size="6" weight="bold">
+            <FormattedMessage id="AppsScreen.title" />
+          </Heading>
+          <Text as="p" size="2">
+            <TextLink to="/connect-ai-agent">
+              <FormattedMessage id="AppsScreen.connect-ai-agent" />
+            </TextLink>
+          </Text>
+        </div>
         <div className={styles.toolbar}>
           <div className={styles.search}>
             <TextField

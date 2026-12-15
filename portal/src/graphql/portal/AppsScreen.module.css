@@ -54,8 +54,13 @@
   @apply mobile:flex-1 mobile:border-0 mobile:rounded-none;
 }
 
-.panelTitle {
+.panelHeader {
   flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
   padding: 20px 16px 0;
 }
 
