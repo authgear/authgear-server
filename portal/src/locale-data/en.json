@@ -228,7 +228,7 @@
   "ConnectAIAgentScreen.plugin.claude-code.install": "Install the plugin.",
   "ConnectAIAgentScreen.plugin.claude-code.sign-in": "Run <code>/mcp</code>, choose <code>authgear</code>, and sign in to Authgear in the browser that opens. Approve access; there's no token to copy.",
   "ConnectAIAgentScreen.plugin.codex.add-marketplace": "Add the Authgear marketplace.",
-  "ConnectAIAgentScreen.plugin.codex.install": "In Codex, open the plugin directory and install Authgear.",
+  "ConnectAIAgentScreen.plugin.codex.install": "Install the plugin.",
   "ConnectAIAgentScreen.plugin.codex.sign-in": "Start a new session. When Codex asks, sign in to Authgear in your browser and approve access. There's no token to copy.",
   "ConnectAIAgentScreen.plugin.manual-link": "Prefer to set it up yourself? <manualLink>Add the MCP server manually</manualLink>",
   "ConnectAIAgentScreen.manual.url.label": "MCP server URL",

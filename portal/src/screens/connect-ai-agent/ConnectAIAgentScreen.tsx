@@ -58,7 +58,7 @@ const pluginSteps: Partial<Record<Agent, Step[]>> = {
     },
     {
       messageID: "ConnectAIAgentScreen.plugin.codex.install",
-      code: "/plugins",
+      code: "codex plugin add authgear@authgear-skills",
     },
     {
       messageID: "ConnectAIAgentScreen.plugin.codex.sign-in",
