@@ -16,7 +16,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^5.2.0",
-    "node-html-parser": "^7.0.1",
+    "node-html-parser": "^9.0.22",
     "prettier": "^3.6.2",
     "typescript": "^5.9.3",
     "vite": "^8.3.5",
