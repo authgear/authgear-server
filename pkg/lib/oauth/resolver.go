@@ -48,7 +48,7 @@ type Resolver struct {
 	OfflineGrantService ResolverOfflineGrantService
 }
 
-func (re *Resolver) Resolve(ctx context.Context, rw http.ResponseWriter, r *http.Request) (session.ResolvedSession, error) {
+func (re *Resolver) Resolve(ctx context.Context, rw http.ResponseWriter, r *http.Request, _ session.ResolveOptions) (session.ResolvedSession, error) {
 	// The resolve function has the following outcomes:
 	// - (nil, nil) which means no session was found and no error.
 	// - (nil, err) in which err is ErrInvalidSession, which means the session was found but was invalid.

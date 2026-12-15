@@ -5,13 +5,17 @@ import (
 
 	"github.com/authgear/authgear-server/pkg/lib/config/configsource"
 	"github.com/authgear/authgear-server/pkg/lib/deps"
+	"github.com/authgear/authgear-server/pkg/lib/session"
 	"github.com/authgear/authgear-server/pkg/resolver/handler"
 	"github.com/authgear/authgear-server/pkg/util/httproute"
 	"github.com/authgear/authgear-server/pkg/util/httputil"
 )
 
-func newAllSessionMiddleware(p *deps.RequestProvider) httproute.Middleware {
-	return newSessionMiddleware(p)
+func newSessionMiddleware(p *deps.RequestProvider) httproute.Middleware {
+	m := newBaseSessionMiddleware(p)
+	// The resolve handler applies its own rule, rejecting third-party tokens.
+	m.Options = session.ResolveOptions{AnyScope: true}
+	return m
 }
 
 func NewRouter(p *deps.RootProvider, configSource *configsource.ConfigSource) http.Handler {
@@ -31,7 +35,7 @@ func NewRouter(p *deps.RootProvider, configSource *configsource.ConfigSource) ht
 			RootProvider: p,
 			ConfigSource: configSource,
 		},
-		p.Middleware(newAllSessionMiddleware),
+		p.Middleware(newSessionMiddleware),
 	)
 
 	route := httproute.Route{Middleware: chain}

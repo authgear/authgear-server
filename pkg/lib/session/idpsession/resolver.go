@@ -30,7 +30,7 @@ type Resolver struct {
 	Clock           clock.Clock
 }
 
-func (re *Resolver) Resolve(ctx context.Context, rw http.ResponseWriter, r *http.Request) (session.ResolvedSession, error) {
+func (re *Resolver) Resolve(ctx context.Context, rw http.ResponseWriter, r *http.Request, _ session.ResolveOptions) (session.ResolvedSession, error) {
 	cookie, err := re.Cookies.GetCookie(r, re.CookieDef.Def)
 	if err != nil {
 		// No cookie. Simply proceed.
