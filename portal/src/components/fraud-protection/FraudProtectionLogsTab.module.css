@@ -1,5 +1,5 @@
 .section {
-  @apply flex flex-col gap-6;
+  @apply flex flex-col gap-3;
 }
 
 .title {
@@ -10,7 +10,7 @@
 /* ── Filter bar ── */
 
 .filterRow {
-  @apply flex flex-wrap items-center gap-x-3 gap-y-2 pb-4;
+  @apply flex flex-wrap items-center gap-x-2 gap-y-2 pb-3;
   border-bottom: 1px solid var(--gray-a5);
 
   @apply tablet:flex-col tablet:items-stretch tablet:gap-2;
@@ -180,58 +180,19 @@
 
 /* ── Table ── */
 
-.tableWrapper {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  border: 1px solid var(--gray-a6);
-  border-radius: var(--radius-3);
-  background-color: var(--color-panel-solid);
-}
-
-.table {
-  width: max-content;
-  min-width: 100%;
-}
-
-.tableHeader {
-  @apply flex items-stretch;
-  width: max-content;
-  min-width: 100%;
-  min-height: 2.75rem;
-  background-color: var(--gray-2);
-}
-
 .headerCell {
-  @apply flex items-center;
   box-sizing: border-box;
-  padding: 12px 16px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--gray-12);
   white-space: nowrap;
 }
 
 .tableRow {
-  @apply flex items-center cursor-pointer;
-  width: max-content;
-  min-width: 100%;
-  min-height: 3.25rem;
-  border-top: 1px solid var(--gray-a6);
-  transition: background-color 0.12s ease;
-}
-
-.tableRow:hover {
-  background-color: var(--gray-a2);
+  min-height: 2.875rem;
 }
 
 .cell {
-  @apply flex items-center min-w-0 overflow-hidden;
+  min-width: 0;
+  overflow: hidden;
   box-sizing: border-box;
-  padding: 12px 16px;
-  font-size: 14px;
-  color: var(--gray-12);
 }
 
 .cellText {

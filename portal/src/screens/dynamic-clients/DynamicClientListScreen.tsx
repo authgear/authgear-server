@@ -31,7 +31,7 @@ import {
 } from "../../components/dynamic-clients/DeleteDynamicClientDialog";
 import styles from "./DynamicClientListScreen.module.css";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 20;
 
 // "all" is the absence of a source argument, not a value the Admin API
 // accepts, so it is kept as a separate key rather than folded into

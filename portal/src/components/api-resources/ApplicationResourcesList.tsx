@@ -6,6 +6,7 @@ import PaginationWidget, { PaginationProps } from "../../PaginationWidget";
 import styles from "./ApplicationResourcesList.module.css";
 import { useAppContext } from "../../context/AppContext";
 import { Toggle } from "../v2/Toggle/Toggle";
+import { CardTable } from "../v2/CardTable/CardTable";
 import Link from "../../Link";
 
 export interface ApplicationResourceListItem {
@@ -56,58 +57,66 @@ export const ApplicationResourcesList: React.FC<ApplicationResourcesListProps> =
       <div className={cn(className, styles.listRoot)}>
         {!isEmpty ? (
           <>
-            <div className={styles.tableWrapper}>
-              <div className={styles.table}>
-                <div className={styles.tableHeader}>
-                  <div className={styles.tableHeaderCellResources}>
-                    <FormattedMessage id="ApplicationResourcesList.columns.resources" />
-                  </div>
-                  <div className={styles.tableHeaderCellAuthorized}>
-                    <FormattedMessage id="ApplicationResourcesList.columns.authorized" />
-                  </div>
-                  {onManageScopes ? (
-                    <div className={styles.tableHeaderCellActions} />
-                  ) : null}
-                </div>
-                {resources.map((item) => {
-                  const toggleDisabled = disabledSet.has(item.id);
-                  return (
-                    <div key={item.id} className={styles.tableRow}>
-                      <div className={styles.tableCellResources}>
-                        <Text size="2" className={styles.resourceName}>
-                          {item.name || item.resourceURI}
-                        </Text>
-                      </div>
-                      <div className={styles.tableCellAuthorized}>
-                        <Toggle
-                          checked={item.isAuthorized}
-                          disabled={toggleDisabled}
-                          onCheckedChange={(checked) => {
-                            onToggleAuthorization(item, checked);
-                          }}
-                        />
-                      </div>
-                      {onManageScopes ? (
-                        <div className={styles.tableCellActions}>
-                          {item.isAuthorized ? (
-                            <button
-                              type="button"
-                              className={styles.manageScopesButton}
-                              onClick={() => onManageScopes(item)}
-                            >
-                              {renderToString(
-                                "ApplicationResourcesList.columns.manageScopes"
-                              )}
-                            </button>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-            <PaginationWidget className={styles.paginator} {...pagination} />
+            <CardTable
+              layout="list"
+              maxHeight="max(280px, calc(100vh - 320px))"
+              stickyHeader={true}
+              compact={true}
+              scrollResetKey={pagination.offset}
+            >
+              <CardTable.Header>
+                <CardTable.HeaderCell className={styles.tableHeaderCellResources}>
+                  <FormattedMessage id="ApplicationResourcesList.columns.resources" />
+                </CardTable.HeaderCell>
+                <CardTable.HeaderCell className={styles.tableHeaderCellAuthorized}>
+                  <FormattedMessage id="ApplicationResourcesList.columns.authorized" />
+                </CardTable.HeaderCell>
+                {onManageScopes ? (
+                  <CardTable.HeaderCell className={styles.tableHeaderCellActions} />
+                ) : null}
+              </CardTable.Header>
+              {resources.map((item) => {
+                const toggleDisabled = disabledSet.has(item.id);
+                return (
+                  <CardTable.Row key={item.id}>
+                    <CardTable.Cell className={styles.tableCellResources}>
+                      <Text size="2" className={styles.resourceName}>
+                        {item.name || item.resourceURI}
+                      </Text>
+                    </CardTable.Cell>
+                    <CardTable.Cell className={styles.tableCellAuthorized}>
+                      <Toggle
+                        checked={item.isAuthorized}
+                        disabled={toggleDisabled}
+                        onCheckedChange={(checked) => {
+                          onToggleAuthorization(item, checked);
+                        }}
+                      />
+                    </CardTable.Cell>
+                    {onManageScopes ? (
+                      <CardTable.Cell className={styles.tableCellActions}>
+                        {item.isAuthorized ? (
+                          <button
+                            type="button"
+                            className={styles.manageScopesButton}
+                            onClick={() => onManageScopes(item)}
+                          >
+                            {renderToString(
+                              "ApplicationResourcesList.columns.manageScopes"
+                            )}
+                          </button>
+                        ) : null}
+                      </CardTable.Cell>
+                    ) : null}
+                  </CardTable.Row>
+                );
+              })}
+            </CardTable>
+            <PaginationWidget
+              className={styles.paginator}
+              itemLabel="resources"
+              {...pagination}
+            />
           </>
         ) : null}
 

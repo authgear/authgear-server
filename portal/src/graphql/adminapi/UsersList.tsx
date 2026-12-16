@@ -37,6 +37,7 @@ import { extractRawID } from "../../util/graphql";
 import { formatDatetime } from "../../util/formatDatetime";
 import { formatDateOnly } from "../../util/formatDateOnly";
 import { Tooltip } from "../../components/v2/Tooltip/Tooltip";
+import { CardTable } from "../../components/v2/CardTable/CardTable";
 
 import styles from "./UsersList.module.css";
 import { useDebounced } from "../../hook/useDebounced";
@@ -140,7 +141,7 @@ function UserInfo(props: UserInfoProps) {
     <div className={styles.userInfo}>
       <Avatar
         className={styles.userInfoPicture}
-        size="3"
+        size="2"
         radius="full"
         src={profilePictureURL ?? undefined}
         fallback={fallback}
@@ -181,9 +182,9 @@ function CellText({ value }: { value: string | null }) {
 
 function UserTextCell({ value }: { value: string | null }) {
   return (
-    <div className={styles.tableCellStandard}>
+    <CardTable.Cell className={styles.tableCellStandard}>
       <CellText value={value} />
-    </div>
+    </CardTable.Cell>
   );
 }
 
@@ -197,19 +198,19 @@ function DateCell({
 }) {
   if (dateOnly == null || datetime == null) {
     return (
-      <div className={styles.tableCellDate}>
+      <CardTable.Cell className={styles.tableCellDate}>
         <CellText value={dateOnly} />
-      </div>
+      </CardTable.Cell>
     );
   }
   return (
-    <div className={styles.tableCellDate}>
+    <CardTable.Cell className={styles.tableCellDate}>
       <Tooltip content={datetime}>
         <Text size="2" className={styles.cellText}>
           {dateOnly}
         </Text>
       </Tooltip>
-    </div>
+    </CardTable.Cell>
   );
 }
 
@@ -401,124 +402,135 @@ const UsersList: React.VFC<UsersListProps> = function UsersList(props) {
 
   const isEmpty = !loading && items.length === 0;
 
+  const scrollResetKey = `${offset}:${isSearch ? "1" : "0"}:${sortBy ?? ""}:${
+    sortDirection ?? ""
+  }`;
+
   return (
     <>
       <div className={cn(styles.root, className)}>
-        <div className={styles.tableWrapper}>
-          <div className={styles.table}>
-            <div className={styles.tableHeader}>
-              <div className={styles.tableHeaderCellInfo}>
-                <FormattedMessage id="UsersList.column.raw-id" />
-              </div>
-              <div className={styles.tableHeaderCellStandard}>
-                <FormattedMessage id="UsersList.column.username" />
-              </div>
-              <div className={styles.tableHeaderCellStandard}>
-                <FormattedMessage id="UsersList.column.email" />
-              </div>
-              <div className={styles.tableHeaderCellPhone}>
-                <FormattedMessage id="UsersList.column.phone" />
-              </div>
-              {showRolesAndGroups ? (
-                <>
-                  <div className={styles.tableHeaderCellStandard}>
-                    <FormattedMessage id="UsersList.column.roles" />
-                  </div>
-                  <div className={styles.tableHeaderCellStandard}>
-                    <FormattedMessage id="UsersList.column.groups" />
-                  </div>
-                </>
-              ) : null}
-              <div className={styles.tableHeaderCellDate}>
-                <SortHeader
-                  active={sortBy === UserSortBy.CreatedAt}
-                  sortDirection={sortDirection}
-                  onClick={() => onColumnClick?.(UserSortBy.CreatedAt)}
+        <CardTable
+          layout="list"
+          stickyHeader={true}
+          stickyFirstColumn={true}
+          compact={true}
+          scrollResetKey={scrollResetKey}
+        >
+          <CardTable.Header>
+            <CardTable.HeaderCell className={styles.tableHeaderCellInfo}>
+              <FormattedMessage id="UsersList.column.raw-id" />
+            </CardTable.HeaderCell>
+            <CardTable.HeaderCell className={styles.tableHeaderCellStandard}>
+              <FormattedMessage id="UsersList.column.username" />
+            </CardTable.HeaderCell>
+            <CardTable.HeaderCell className={styles.tableHeaderCellStandard}>
+              <FormattedMessage id="UsersList.column.email" />
+            </CardTable.HeaderCell>
+            <CardTable.HeaderCell className={styles.tableHeaderCellPhone}>
+              <FormattedMessage id="UsersList.column.phone" />
+            </CardTable.HeaderCell>
+            {showRolesAndGroups ? (
+              <>
+                <CardTable.HeaderCell
+                  className={styles.tableHeaderCellStandard}
                 >
-                  <FormattedMessage id="UsersList.column.signed-up" />
-                </SortHeader>
-              </div>
-              <div className={styles.tableHeaderCellDate}>
-                <SortHeader
-                  active={sortBy === UserSortBy.LastLoginAt}
-                  sortDirection={sortDirection}
-                  onClick={() => onColumnClick?.(UserSortBy.LastLoginAt)}
+                  <FormattedMessage id="UsersList.column.roles" />
+                </CardTable.HeaderCell>
+                <CardTable.HeaderCell
+                  className={styles.tableHeaderCellStandard}
                 >
-                  <FormattedMessage id="UsersList.column.last-login-at" />
-                </SortHeader>
-              </div>
-              <div className={styles.tableHeaderCellAction} />
-            </div>
-            {loading
-              ? Array.from({ length: 5 }).map((_, index) => (
-                  <div key={index} className={styles.shimmerRow}>
-                    <div className={styles.shimmerBlock} />
-                  </div>
-                ))
-              : items.map((item) => (
-                  <div
-                    key={item.id}
-                    className={styles.tableRow}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      navigate(`/project/${appID}/users/${item.id}/details`);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        navigate(`/project/${appID}/users/${item.id}/details`);
-                      }
-                    }}
-                  >
-                    <div className={styles.tableCellInfo}>
-                      <UserInfo item={item} />
-                    </div>
-                    <UserTextCell value={item.username} />
-                    <UserTextCell value={item.email} />
-                    <div className={styles.tableCellPhone}>
-                      <CellText value={item.phone} />
-                    </div>
-                    {showRolesAndGroups ? (
-                      <>
-                        <UserTextCell value={getRelatedItemsText(item.roles)} />
-                        <UserTextCell
-                          value={getRelatedItemsText(item.groups)}
-                        />
-                      </>
-                    ) : null}
-                    <DateCell
-                      dateOnly={item.createdAtDateOnly}
-                      datetime={item.createdAt}
-                    />
-                    <DateCell
-                      dateOnly={item.lastLoginAtDateOnly}
-                      datetime={item.lastLoginAt}
-                    />
-                    <div
-                      className={styles.tableCellAction}
-                      onClick={(e) => e.stopPropagation()}
-                      onKeyDown={(e) => e.stopPropagation()}
-                    >
-                      {renderActionCell(item)}
-                    </div>
-                  </div>
-                ))}
-            {isEmpty ? (
-              <div className={styles.emptyRow}>
-                <Text size="2" color="gray">
-                  <FormattedMessage
-                    id={
-                      isSearch
-                        ? "UsersList.empty.search"
-                        : "UsersList.empty.normal"
-                    }
-                  />
-                </Text>
-              </div>
+                  <FormattedMessage id="UsersList.column.groups" />
+                </CardTable.HeaderCell>
+              </>
             ) : null}
-          </div>
-        </div>
+            <CardTable.HeaderCell className={styles.tableHeaderCellDate}>
+              <SortHeader
+                active={sortBy === UserSortBy.CreatedAt}
+                sortDirection={sortDirection}
+                onClick={() => onColumnClick?.(UserSortBy.CreatedAt)}
+              >
+                <FormattedMessage id="UsersList.column.signed-up" />
+              </SortHeader>
+            </CardTable.HeaderCell>
+            <CardTable.HeaderCell className={styles.tableHeaderCellDate}>
+              <SortHeader
+                active={sortBy === UserSortBy.LastLoginAt}
+                sortDirection={sortDirection}
+                onClick={() => onColumnClick?.(UserSortBy.LastLoginAt)}
+              >
+                <FormattedMessage id="UsersList.column.last-login-at" />
+              </SortHeader>
+            </CardTable.HeaderCell>
+            <CardTable.HeaderCell className={styles.tableHeaderCellAction} />
+          </CardTable.Header>
+          {loading
+            ? Array.from({ length: 5 }).map((_, index) => (
+                <div key={index} className={styles.shimmerRow}>
+                  <div className={styles.shimmerBlock} />
+                </div>
+              ))
+            : items.map((item) => (
+                <CardTable.Row
+                  key={item.id}
+                  clickable={true}
+                  className={styles.tableRow}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => {
+                    navigate(`/project/${appID}/users/${item.id}/details`);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      navigate(`/project/${appID}/users/${item.id}/details`);
+                    }
+                  }}
+                >
+                  <CardTable.Cell className={styles.tableCellInfo}>
+                    <UserInfo item={item} />
+                  </CardTable.Cell>
+                  <UserTextCell value={item.username} />
+                  <UserTextCell value={item.email} />
+                  <CardTable.Cell className={styles.tableCellPhone}>
+                    <CellText value={item.phone} />
+                  </CardTable.Cell>
+                  {showRolesAndGroups ? (
+                    <>
+                      <UserTextCell value={getRelatedItemsText(item.roles)} />
+                      <UserTextCell value={getRelatedItemsText(item.groups)} />
+                    </>
+                  ) : null}
+                  <DateCell
+                    dateOnly={item.createdAtDateOnly}
+                    datetime={item.createdAt}
+                  />
+                  <DateCell
+                    dateOnly={item.lastLoginAtDateOnly}
+                    datetime={item.lastLoginAt}
+                  />
+                  <CardTable.Cell
+                    className={styles.tableCellAction}
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    {renderActionCell(item)}
+                  </CardTable.Cell>
+                </CardTable.Row>
+              ))}
+          {isEmpty ? (
+            <div className={styles.emptyRow}>
+              <Text size="2" color="gray">
+                <FormattedMessage
+                  id={
+                    isSearch
+                      ? "UsersList.empty.search"
+                      : "UsersList.empty.normal"
+                  }
+                />
+              </Text>
+            </div>
+          ) : null}
+        </CardTable>
         {!isSearch ? (
           <PaginationWidget
             className={cn(styles.pagination, isEmpty && styles.empty)}
@@ -526,6 +538,9 @@ const UsersList: React.VFC<UsersListProps> = function UsersList(props) {
             pageSize={pageSize}
             totalCount={totalCount}
             onChangeOffset={onChangeOffset}
+            itemLabel={renderToString("PaginationWidget.item.users", {
+              COUNT: totalCount ?? 0,
+            })}
           />
         ) : null}
       </div>

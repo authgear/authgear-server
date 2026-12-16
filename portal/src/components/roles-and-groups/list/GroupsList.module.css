@@ -157,7 +157,6 @@
 /* ── Pagination ── */
 
 .paginator {
-  align-self: flex-end;
   padding: 12px 0;
 }
 

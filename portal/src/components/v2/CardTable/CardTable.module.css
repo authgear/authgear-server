@@ -1,63 +1,226 @@
-.wrapper {
+.frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Hide the horizontal scrollbar on desktop; the table can still scroll if a
-   caller's columns exceed the available width. */
-@media (min-width: 1081px) {
-  .wrapper {
-    /* stylelint-disable-next-line plugin/no-unsupported-browser-features */
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-
-  .wrapper::-webkit-scrollbar {
-    display: none;
-  }
-}
-
-.table {
-  /* A caller whose columns have minimum widths sets --card-table-min-width to
-     their total. The table then keeps that width and .wrapper scrolls, rather
-     than the row overflowing a table sized to the viewport and being cut off
-     by the border-radius clip below. */
-  min-width: max(100%, var(--card-table-min-width, 0px));
   border: 1px solid var(--gray-a5);
   border-radius: var(--radius-3);
   overflow: hidden;
   background-color: var(--color-panel-solid);
+  --ct-edge-shadow: rgb(0 0 0 / 4%);
+}
+
+:global(.dark) .frame,
+:global(.dark-theme) .frame {
+  --ct-edge-shadow: rgb(0 0 0 / 25%);
+}
+
+.layoutList {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 100%;
+}
+
+.layoutEmbedded {
+  max-height: var(--card-table-max-height, none);
+}
+
+.scrollViewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table {
+  width: fit-content;
+  min-width: max(100%, var(--card-table-min-width, 0px));
 }
 
 .header {
-  @apply flex w-full items-center;
+  display: flex;
+  align-items: center;
+  width: 100%;
   min-width: 100%;
   min-height: 2.75rem;
-  background-color: var(--gray-a2);
+  background-color: var(--gray-2);
+  border-bottom: 1px solid var(--gray-a5);
+}
+
+.stickyHeader .header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
 }
 
 .headerCell {
-  @apply flex items-center px-4 py-3 text-sm font-semibold;
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
   color: var(--gray-12);
 }
 
 .row {
-  @apply flex w-full items-center;
+  display: flex;
+  align-items: center;
+  width: 100%;
   min-width: 100%;
-  min-height: 2.75rem;
+  min-height: 3rem;
   border-top: 1px solid var(--gray-a4);
   background-color: transparent;
   transition: background-color 0.12s ease;
 }
 
-.row:hover {
-  background-color: var(--gray-a2);
+.header + .row {
+  border-top: none;
+}
+
+.rowClickable {
+  cursor: pointer;
+}
+
+.rowClickable:hover {
+  background-color: var(--gray-3);
 }
 
 .cell {
-  @apply flex items-center px-4 py-3 text-sm;
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  font-size: 13px;
+  line-height: 20px;
   color: var(--gray-12);
+}
+
+/* Compact density: keep comfortable 13px–14px typography, slightly tighter vertical padding (~44-48px rows) */
+
+.compact .header {
+  min-height: 2.625rem;
+}
+
+.compact .headerCell {
+  padding: 9px 16px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.compact .row {
+  min-height: 2.875rem;
+}
+
+.compact .cell {
+  padding: 9px 16px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* Sticky first column */
+
+.stickyFirstColumn .header > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  align-self: stretch;
+  background-color: var(--gray-2);
+}
+
+.stickyFirstColumn .row > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  align-self: stretch;
+  background-color: var(--color-panel-solid);
+  transition: background-color 0.12s ease;
+}
+
+.stickyFirstColumn .rowClickable:hover > :first-child {
+  background-color: var(--gray-3);
+}
+
+.stickyFirstColumn[data-scrolled-left="true"] .header > :first-child,
+.stickyFirstColumn[data-scrolled-left="true"] .row > :first-child {
+  border-right: 1px solid var(--gray-a5);
+}
+
+/* Four-edge scroll hints: smooth surface dissolve on clipped edges, subtle shadow under sticky header */
+
+.fadeTop,
+.fadeBottom,
+.fadeRight {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  z-index: 4;
+}
+
+.fadeVisible {
+  opacity: 1;
+}
+
+.fadeTop {
+  top: var(--ct-header-height, 0px);
+  left: 0;
+  right: var(--ct-sb-right, 0px);
+  height: 10px;
+  background: linear-gradient(to bottom, var(--ct-edge-shadow) 0%, transparent 100%);
+}
+
+.fadeBottom {
+  bottom: var(--ct-sb-bottom, 0px);
+  left: 0;
+  right: var(--ct-sb-right, 0px);
+  height: 32px;
+  background: linear-gradient(to top, var(--color-panel-solid) 0%, transparent 100%);
+}
+
+.fadeRight {
+  top: var(--ct-header-height, 0px);
+  bottom: var(--ct-sb-bottom, 0px);
+  right: var(--ct-sb-right, 0px);
+  width: 48px;
+  background: linear-gradient(to left, var(--color-panel-solid) 0%, transparent 100%);
+}
+
+.fadeRight::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--ct-header-height, 0px) * -1);
+  left: 0;
+  right: 0;
+  height: var(--ct-header-height, 0px);
+  background: linear-gradient(to left, var(--gray-2) 0%, transparent 100%);
+}
+
+:global(.dark) .fadeTop,
+:global(.dark-theme) .fadeTop {
+  height: 10px;
+}
+
+:global(.dark) .fadeBottom,
+:global(.dark-theme) .fadeBottom {
+  height: 36px;
+  background: linear-gradient(
+    to top,
+    var(--color-panel-solid) 0%,
+    color-mix(in srgb, var(--color-panel-solid) 75%, transparent) 45%,
+    transparent 100%
+  );
+}
+
+:global(.dark) .fadeRight,
+:global(.dark-theme) .fadeRight {
+  width: 56px;
+  background: linear-gradient(
+    to left,
+    var(--color-panel-solid) 0%,
+    color-mix(in srgb, var(--color-panel-solid) 75%, transparent) 45%,
+    transparent 100%
+  );
 }

@@ -44,6 +44,7 @@ import { PrimaryButton as RadixPrimaryButton } from "../../components/v2/Button/
 import { SecondaryButton } from "../../components/v2/Button/SecondaryButton/SecondaryButton";
 import { ConfirmationDialog } from "../../components/v2/ConfirmationDialog/ConfirmationDialog";
 import { CopyIconButton } from "../../components/v2/CopyIconButton/CopyIconButton";
+import { CardTable } from "../../components/v2/CardTable/CardTable";
 
 interface AdminAPIConfigurationScreenContentProps {
   appID: string;
@@ -171,75 +172,78 @@ function AdminAPIKeysTable({
   canDelete,
 }: AdminAPIKeysTableProps): React.ReactElement {
   return (
-    <div className={styles.keysTableWrapper}>
-      <div className={styles.keysTable}>
-        <div className={styles.keysTableHeader}>
-          <div className={styles.keysTableHeaderCellKeyId}>
-            <FormattedMessage id="AdminAPIConfigurationScreen.column.key-id" />
-          </div>
-          <div className={styles.keysTableHeaderCellCreatedAt}>
-            <FormattedMessage id="AdminAPIConfigurationScreen.column.created-at" />
-          </div>
-          <div
-            className={styles.keysTableHeaderCellActions}
-            aria-hidden={true}
-          />
-        </div>
-        {items.map((item) => (
-          <div key={item.keyID} className={styles.keysTableRow}>
-            <div className={styles.keysTableCellKeyId}>
-              <div className={styles.keysTableCellKeyIdInner}>
-                <Text size="2" className={styles.keysTableCellKeyIdText}>
-                  {item.keyID}
-                </Text>
-                <CopyIconButton textToCopy={item.keyID} />
-              </div>
-            </div>
-            <div className={styles.keysTableCellCreatedAt}>
-              <Text size="2" className="truncate">
-                {item.createdAt ?? ""}
+    <CardTable
+      layout="embedded"
+      maxHeight="295px"
+      stickyHeader={true}
+      compact={true}
+    >
+      <CardTable.Header>
+        <CardTable.HeaderCell className={styles.keysTableHeaderCellKeyId}>
+          <FormattedMessage id="AdminAPIConfigurationScreen.column.key-id" />
+        </CardTable.HeaderCell>
+        <CardTable.HeaderCell className={styles.keysTableHeaderCellCreatedAt}>
+          <FormattedMessage id="AdminAPIConfigurationScreen.column.created-at" />
+        </CardTable.HeaderCell>
+        <CardTable.HeaderCell
+          className={styles.keysTableHeaderCellActions}
+          aria-hidden={true}
+        />
+      </CardTable.Header>
+      {items.map((item) => (
+        <CardTable.Row key={item.keyID}>
+          <CardTable.Cell className={styles.keysTableCellKeyId}>
+            <div className={styles.keysTableCellKeyIdInner}>
+              <Text size="2" className={styles.keysTableCellKeyIdText}>
+                {item.keyID}
               </Text>
+              <CopyIconButton textToCopy={item.keyID} />
             </div>
-            <div className={styles.keysTableCellActions}>
-              <DropdownMenu.Root>
-                <DropdownMenu.Trigger>
-                  <RadixIconButton
-                    className={styles.rowActionsButton}
-                    variant="soft"
-                    color="gray"
-                    size="2"
-                  >
-                    <DotsVerticalIcon width="1rem" height="1rem" />
-                  </RadixIconButton>
-                </DropdownMenu.Trigger>
-                <DropdownMenu.Content align="end">
-                  <DropdownMenu.Item
-                    onSelect={() => {
-                      onDownload(item.keyID);
-                    }}
-                  >
-                    <DownloadIcon />
-                    <FormattedMessage id="download" />
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Item
-                    color="red"
-                    disabled={!canDelete}
-                    onSelect={() => {
-                      if (canDelete) {
-                        onDelete(item.keyID);
-                      }
-                    }}
-                  >
-                    <TrashIcon />
-                    <FormattedMessage id="delete" />
-                  </DropdownMenu.Item>
-                </DropdownMenu.Content>
-              </DropdownMenu.Root>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+          </CardTable.Cell>
+          <CardTable.Cell className={styles.keysTableCellCreatedAt}>
+            <Text size="2" className="truncate">
+              {item.createdAt ?? ""}
+            </Text>
+          </CardTable.Cell>
+          <CardTable.Cell className={styles.keysTableCellActions}>
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger>
+                <RadixIconButton
+                  className={styles.rowActionsButton}
+                  variant="soft"
+                  color="gray"
+                  size="2"
+                >
+                  <DotsVerticalIcon width="1rem" height="1rem" />
+                </RadixIconButton>
+              </DropdownMenu.Trigger>
+              <DropdownMenu.Content align="end">
+                <DropdownMenu.Item
+                  onSelect={() => {
+                    onDownload(item.keyID);
+                  }}
+                >
+                  <DownloadIcon />
+                  <FormattedMessage id="download" />
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  color="red"
+                  disabled={!canDelete}
+                  onSelect={() => {
+                    if (canDelete) {
+                      onDelete(item.keyID);
+                    }
+                  }}
+                >
+                  <TrashIcon />
+                  <FormattedMessage id="delete" />
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Root>
+          </CardTable.Cell>
+        </CardTable.Row>
+      ))}
+    </CardTable>
   );
 }
 

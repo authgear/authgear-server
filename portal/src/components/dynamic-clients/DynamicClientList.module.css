@@ -24,13 +24,6 @@
   min-width: 12rem;
 }
 
-/* CardTable's .cell/.headerCell set display:flex with equal specificity, so a
-   plain .colClientId { mobile:hidden } wins or loses on bundle emission
-   order. The compound selector outranks them deterministically. */
-.colClientId.colClientId {
-  @apply tablet:hidden;
-}
-
 .clientIdText {
   @apply min-w-0 truncate;
   margin: 0;
@@ -53,19 +46,9 @@
   @apply overflow-hidden;
 }
 
-.colRegisteredAt.colRegisteredAt {
-  @apply mobile:hidden;
-}
-
 .colLastFetchedAt {
   flex: 0 0 11rem;
   @apply overflow-hidden;
-}
-
-/* Compound selector for the same specificity reason as .colClientId above:
-   CardTable's .cell sets display:flex at equal specificity. */
-.colLastFetchedAt.colLastFetchedAt {
-  @apply tablet:hidden;
 }
 
 .colActions {
@@ -79,6 +62,5 @@
 }
 
 .paginator {
-  @apply px-3 py-4;
-  @apply self-end;
+  padding: 12px 0;
 }

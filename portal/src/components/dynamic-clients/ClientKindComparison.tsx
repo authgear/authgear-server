@@ -42,7 +42,12 @@ export function ClientKindComparison(): React.ReactElement {
       title={<FormattedMessage id="ClientKindComparison.title" />}
       description={<FormattedMessage id="ClientKindComparison.description" />}
     >
-      <CardTable className={styles.table}>
+      <CardTable
+        className={styles.table}
+        layout="embedded"
+        stickyHeader={true}
+        compact={true}
+      >
         <CardTable.Header>
           <CardTable.HeaderCell className={styles.colLabel} />
           <CardTable.HeaderCell className={styles.colKind}>

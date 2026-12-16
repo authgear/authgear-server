@@ -15,6 +15,7 @@ import styles from "./GroupsList.module.css";
 import { Context, FormattedMessage } from "../../../intl";
 import PaginationWidget from "../../../PaginationWidget";
 import { CopyIconButton } from "../../v2/CopyIconButton/CopyIconButton";
+import { CardTable } from "../../v2/CardTable/CardTable";
 import DeleteGroupDialog, {
   DeleteGroupDialogData,
 } from "../dialog/DeleteGroupDialog";
@@ -127,33 +128,40 @@ const GroupsList: React.VFC<GroupsListProps> = function GroupsList(props) {
 
   return (
     <div className={cn(className, styles.listRoot)}>
-      <div className={styles.tableWrapper}>
-        <div className={styles.table}>
-          <div className={styles.tableHeader}>
-            <div className={styles.tableHeaderCellName}>
-              <FormattedMessage id="GroupsList.column.name" />
-            </div>
-            <div className={styles.tableHeaderCellKey}>
-              <FormattedMessage id="GroupsList.column.key" />
-            </div>
-            <div className={styles.tableHeaderCellDescription}>
-              <FormattedMessage id="GroupsList.column.description" />
-            </div>
-            <div className={styles.tableHeaderCellActions} />
-          </div>
-          {items.map((item) => (
-            <GroupRow
-              key={item.id}
-              item={item}
-              onDelete={onClickDeleteGroup}
-              onItemClicked={onItemClicked}
-              rowActionsLabel={rowActionsLabel}
-            />
-          ))}
-        </div>
-      </div>
+      <CardTable
+        layout="list"
+        stickyHeader={true}
+        compact={true}
+        scrollResetKey={offset}
+      >
+        <CardTable.Header>
+          <CardTable.HeaderCell className={styles.tableHeaderCellName}>
+            <FormattedMessage id="GroupsList.column.name" />
+          </CardTable.HeaderCell>
+          <CardTable.HeaderCell className={styles.tableHeaderCellKey}>
+            <FormattedMessage id="GroupsList.column.key" />
+          </CardTable.HeaderCell>
+          <CardTable.HeaderCell className={styles.tableHeaderCellDescription}>
+            <FormattedMessage id="GroupsList.column.description" />
+          </CardTable.HeaderCell>
+          <CardTable.HeaderCell className={styles.tableHeaderCellActions} />
+        </CardTable.Header>
+        {items.map((item) => (
+          <GroupRow
+            key={item.id}
+            item={item}
+            onDelete={onClickDeleteGroup}
+            onItemClicked={onItemClicked}
+            rowActionsLabel={rowActionsLabel}
+          />
+        ))}
+      </CardTable>
       {!isSearch ? (
-        <PaginationWidget className={styles.paginator} {...paginationProps} />
+        <PaginationWidget
+          className={styles.paginator}
+          itemLabel="groups"
+          {...paginationProps}
+        />
       ) : null}
       <DeleteGroupDialog
         onDismiss={dismissDeleteGroupDialog}
@@ -191,19 +199,19 @@ function GroupRow({
   );
 
   return (
-    <div
-      className={styles.tableRow}
+    <CardTable.Row
+      clickable={true}
       role="button"
       tabIndex={0}
       onClick={onRowClick}
       onKeyDown={onRowKeyDown}
     >
-      <div className={styles.tableCellName}>
+      <CardTable.Cell className={styles.tableCellName}>
         <Text size="2" className={styles.nameText}>
           {item.name}
         </Text>
-      </div>
-      <div className={styles.tableCellKey}>
+      </CardTable.Cell>
+      <CardTable.Cell className={styles.tableCellKey}>
         <div
           className={styles.keyCell}
           onClick={(e) => e.stopPropagation()}
@@ -214,13 +222,13 @@ function GroupRow({
           </Text>
           <CopyIconButton textToCopy={item.key} />
         </div>
-      </div>
-      <div className={styles.tableCellDescription}>
+      </CardTable.Cell>
+      <CardTable.Cell className={styles.tableCellDescription}>
         <Text size="2" color="gray" className={styles.descriptionText}>
           {item.description}
         </Text>
-      </div>
-      <div
+      </CardTable.Cell>
+      <CardTable.Cell
         className={styles.tableCellActions}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
@@ -257,8 +265,8 @@ function GroupRow({
             </DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Root>
-      </div>
-    </div>
+      </CardTable.Cell>
+    </CardTable.Row>
   );
 }
 

@@ -187,7 +187,13 @@ export const ScopeList: React.VFC<ScopeListProps> = function ScopeList(props) {
 
   return (
     <div className={cn(className, styles.listRoot)}>
-      <CardTable className={styles.scopeTable}>
+      <CardTable
+        className={styles.scopeTable}
+        layout="embedded"
+        maxHeight="340px"
+        stickyHeader={true}
+        compact={true}
+      >
         <CardTable.Header>
           <CardTable.HeaderCell className={styles.colSelect}>
             <Checkbox

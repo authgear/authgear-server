@@ -8,17 +8,13 @@ import React, {
 } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { addDays } from "../../util/date";
-import {
-  Callout as RadixCallout,
-  Spinner,
-  Table,
-  Text,
-} from "@radix-ui/themes";
+import { Callout as RadixCallout, Spinner, Text } from "@radix-ui/themes";
 import { InfoCircledIcon } from "@radix-ui/react-icons";
 import { DateTime } from "luxon";
 import { Context, FormattedMessage } from "../../intl";
 import Link from "../../Link";
 import PaginationWidget from "../../PaginationWidget";
+import { CardTable } from "../../components/v2/CardTable/CardTable";
 import ShowError from "../../ShowError";
 import { formatDatetime } from "../../util/formatDatetime";
 import { encodeOffsetToCursor } from "../../util/pagination";
@@ -396,48 +392,45 @@ const UserDetailsLogs: React.VFC<UserDetailsLogsProps> =
               </RadixCallout.Root>
             ) : (
               <>
-                <div className={styles.listWrapper} data-is-scrollable="true">
-                  <Table.Root className={styles.table} variant="surface">
-                    <Table.Header>
-                      <Table.Row>
-                        <Table.ColumnHeaderCell
-                          className={styles.activityColumn}
+                <CardTable
+                  layout="list"
+                  maxHeight="max(280px, calc(100vh - 340px))"
+                  stickyHeader={true}
+                  compact={true}
+                  scrollResetKey={offset}
+                >
+                  <CardTable.Header>
+                    <CardTable.HeaderCell className={styles.activityColumn}>
+                      <FormattedMessage id="UserDetails.logs.column.activity" />
+                    </CardTable.HeaderCell>
+                    <CardTable.HeaderCell className={styles.timestampColumn}>
+                      <FormattedMessage id="UserDetails.logs.column.timestamp" />
+                    </CardTable.HeaderCell>
+                  </CardTable.Header>
+                  {items.map((item) => (
+                    <CardTable.Row key={item.id}>
+                      <CardTable.Cell className={styles.activityColumn}>
+                        <Link
+                          to={`/project/${appID}/audit-log/${item.id}/details`}
                         >
-                          <FormattedMessage id="UserDetails.logs.column.activity" />
-                        </Table.ColumnHeaderCell>
-                        <Table.ColumnHeaderCell
-                          className={styles.timestampColumn}
-                        >
-                          <FormattedMessage id="UserDetails.logs.column.timestamp" />
-                        </Table.ColumnHeaderCell>
-                      </Table.Row>
-                    </Table.Header>
-                    <Table.Body>
-                      {items.map((item) => (
-                        <Table.Row key={item.id}>
-                          <Table.Cell className={styles.activityColumn}>
-                            <Link
-                              to={`/project/${appID}/audit-log/${item.id}/details`}
-                            >
-                              {item.activityType}
-                            </Link>
-                          </Table.Cell>
-                          <Table.Cell className={styles.timestampColumn}>
-                            <Text as="span" size="2" color="gray">
-                              {item.createdAt}
-                            </Text>
-                          </Table.Cell>
-                        </Table.Row>
-                      ))}
-                    </Table.Body>
-                  </Table.Root>
-                </div>
+                          {item.activityType}
+                        </Link>
+                      </CardTable.Cell>
+                      <CardTable.Cell className={styles.timestampColumn}>
+                        <Text as="span" size="2" color="gray">
+                          {item.createdAt}
+                        </Text>
+                      </CardTable.Cell>
+                    </CardTable.Row>
+                  ))}
+                </CardTable>
                 <PaginationWidget
                   className={styles.pagination}
                   offset={offset}
                   pageSize={LOG_PAGE_SIZE}
                   totalCount={totalCount}
                   onChangeOffset={onChangeOffset}
+                  itemLabel="logs"
                 />
               </>
             )}

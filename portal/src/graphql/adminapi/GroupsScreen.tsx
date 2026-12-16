@@ -18,7 +18,7 @@ import {
 } from "../../components/v2/TextField/TextField";
 import ShowError from "../../ShowError";
 
-const pageSize = 10;
+const pageSize = 20;
 const searchResultSize = -1;
 
 const GroupsScreen: React.VFC = function GroupsScreen() {

@@ -1,7 +1,12 @@
-.listWrapper {
-  @apply flex-1;
+.tableFrame {
+  flex: 0 1 auto;
   min-height: 0;
-  overflow: auto;
+  max-height: max(320px, calc(100vh - 420px));
+}
+
+.cell {
+  min-width: 0;
+  overflow: hidden;
 }
 
 .loading {
@@ -10,17 +15,8 @@
   padding: 32px;
 }
 
-.clickableRow {
-  cursor: pointer;
-}
-
-.clickableRow:hover {
-  background-color: var(--gray-a2);
-}
-
 .pagination {
-  align-self: flex-end;
-  margin: 12px 16px;
+  padding: 12px 0 0;
 }
 
 .message {
