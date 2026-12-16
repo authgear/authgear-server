@@ -1,0 +1,62 @@
+name: /settings/passkey tells the user that passkey is not enabled, and offers no add button
+authgear.yaml:
+  override: |
+    authentication:
+      identities:
+        - login_id
+      primary_authenticators:
+        - password
+    identity:
+      login_id:
+        keys:
+          - key: email
+            type: email
+
+before:
+  - type: user_import
+    user_import: users.json
+
+steps:
+  - name: get_user_id
+    action: query
+    query: |
+      SELECT i.user_id AS id FROM _auth_identity i
+      JOIN _auth_identity_login_id l ON i.id = l.id AND l.app_id = i.app_id
+      WHERE i.app_id = '{{ .AppID }}' AND l.login_id = 'settings-passkey@example.com'
+
+  - name: generate_refresh_token
+    action: generate_refresh_token
+    generate_refresh_token_user_id: '{{ index (index .steps.get_user_id.result.rows 0) "id" }}'
+    generate_refresh_token_client_id: e2e
+
+  - name: generate_app_session_token
+    action: generate_app_session_token
+    generate_app_session_token_refresh_token: '{{ .steps.generate_refresh_token.result.refresh_token }}'
+
+  # The app_session cookie satisfies RequireAuthenticatedMiddleware on the settings pages.
+  - name: exchange_app_session
+    action: http_request
+    http_request_method: GET
+    http_request_url: http://127.0.0.1:4000/oauth2/authorize
+    http_request_query:
+      response_type: none
+      client_id: e2e
+      redirect_uri: "http://localhost:4000"
+      scope: "openid https://authgear.com/scopes/full-access offline_access"
+      prompt: none
+      login_hint: 'https://authgear.com/login_hint?type=app_session_token&app_session_token={{ .steps.generate_app_session_token.result.app_session_token }}'
+    http_request_follow_redirects: false
+    http_output:
+      http_status: 302
+
+  - name: passkey_page
+    action: http_request
+    http_request_method: GET
+    http_request_url: http://127.0.0.1:4000/settings/passkey
+    http_output:
+      http_status: 200
+      redirect_path: /settings/passkey
+      html_text_contains:
+        - Passkey is not enabled.
+      html_text_not_contains:
+        - authflow-passkey-creation#create

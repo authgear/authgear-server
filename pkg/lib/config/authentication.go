@@ -1,6 +1,7 @@
 package config
 
 import (
+	"slices"
 	"time"
 
 	"github.com/authgear/authgear-server/pkg/api/model"
@@ -159,6 +160,11 @@ type AuthenticationConfig struct {
 	PublicSignupDisabled               bool                                      `json:"public_signup_disabled,omitempty"`
 	RateLimits                         *AuthenticationRateLimitsConfig           `json:"rate_limits,omitempty"`
 	Lockout                            *AuthenticationLockoutConfig              `json:"lockout,omitempty"`
+}
+
+// IsPasskeyEnabled reports whether passkey is a primary authenticator of the app.
+func (c *AuthenticationConfig) IsPasskeyEnabled() bool {
+	return c.PrimaryAuthenticators != nil && slices.Contains(*c.PrimaryAuthenticators, model.AuthenticatorTypePasskey)
 }
 
 func (c *AuthenticationConfig) SetDefaults() {

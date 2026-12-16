@@ -12,6 +12,11 @@
 {{ end }}
 
 {{ define "page-content" }}
+{{ if not $.PasskeyEnabled }}
+<p class="settings-description text-center pt-5">
+  {{ translate "v2.page.settings-passkey.default.not-enabled" nil }}
+</p>
+{{ else }}
 <div
   class="flex flex-col"
   data-controller="authflow-passkey-creation"
@@ -81,6 +86,7 @@
     </button>
   </form>
 </div>
+{{ end }}
 {{ end }}
 
 {{ define "__settings_passkey_item_description.html" }}
