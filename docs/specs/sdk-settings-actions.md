@@ -154,6 +154,8 @@ await authgear.open(Page.Passkey);
 
 It does not return to the app.
 
+When `passkey` is not in `authentication.primary_authenticators`, the page only tells the user that passkey is not enabled, and a passkey cannot be added.
+
 - Display Passkey Status
 
 ```typescript

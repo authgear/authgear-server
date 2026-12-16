@@ -34624,10 +34624,11 @@ func newWebAppAuthflowV2SettingsMFAEnterOOBOTPHandler(p *deps.RequestProvider) h
 func newWebAppAuthflowV2SettingsChangePasskeyHandler(p *deps.RequestProvider) http.Handler {
 	appProvider := p.AppProvider
 	handle := appProvider.AppDatabase
-	appredisHandle := appProvider.Redis
 	appContext := appProvider.AppContext
 	config := appContext.Config
 	appConfig := config.AppConfig
+	authenticationConfig := appConfig.Authentication
+	appredisHandle := appProvider.Redis
 	appID := appConfig.ID
 	request := p.Request
 	sessionStoreRedis := &webapp2.SessionStoreRedis{
@@ -34636,7 +34637,6 @@ func newWebAppAuthflowV2SettingsChangePasskeyHandler(p *deps.RequestProvider) ht
 	}
 	sessionCookieDef := webapp2.NewSessionCookieDef()
 	signedUpCookieDef := webapp2.NewSignedUpCookieDef()
-	authenticationConfig := appConfig.Authentication
 	cookieDef := mfa.NewDeviceTokenCookieDef(authenticationConfig)
 	errorTokenCookieDef := webapp2.NewErrorTokenCookieDef()
 	rootProvider := appProvider.RootProvider
@@ -35784,6 +35784,7 @@ func newWebAppAuthflowV2SettingsChangePasskeyHandler(p *deps.RequestProvider) ht
 	}
 	authflowV2SettingsChangePasskeyHandler := &authflowv2.AuthflowV2SettingsChangePasskeyHandler{
 		Database:          handle,
+		Authentication:    authenticationConfig,
 		ControllerFactory: controllerFactory,
 		BaseViewModel:     baseViewModeler,
 		SettingsViewModel: settingsViewModeler,

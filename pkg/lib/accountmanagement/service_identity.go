@@ -945,6 +945,10 @@ type AddPasskeyOutput struct {
 }
 
 func (s *Service) AddPasskey(ctx context.Context, resolvedSession session.ResolvedSession, input *AddPasskeyInput) (*AddPasskeyOutput, error) {
+	if !s.Config.Authentication.IsPasskeyEnabled() {
+		return nil, api.ErrIdentityModifyDisabled
+	}
+
 	userID := resolvedSession.GetAuthenticationInfo().UserID
 	creationResponse := input.CreationResponse
 	creationResponseBytes, err := json.Marshal(creationResponse)
