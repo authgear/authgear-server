@@ -167,7 +167,8 @@ Use existing repo skills instead of one-off instructions when they fit:
 - `new-siteadmin-api`
 - `review-pr` — **mandatory before marking any code change complete** (see Verification below), also usable on demand for "review this PR/branch"
 - `update-portal-ui` — **use this before adding or editing any portal UI page** (link components, i18n inline links, FluentUI Text pitfalls, hardcoded/untranslated text, querying only the data a screen needs)
-- `update-email-templates` — **use this before editing any email template, translation string, or email subject line** (`*.gotemplate`, `messages/translation.json`, `translation.json` subjects). It splits the work into reviewable commits: `en` sources only, then non-`en` translations, then the generated templates of every locale, with nothing hand-edited in the generated commit
+- `update-translations` — **use this before adding, renaming or rewording any AuthUI string** (`resources/authgear/templates/en/translation.json`, for pages and their errors). The `en` string is hand-written; every other language is generated, in its own commit, never by hand
+- `update-email-templates` — **use this before editing any email template or email subject line** (`*.gotemplate`, `messages/translation.json`, `translation.json` subjects). It splits the work into reviewable commits: `en` sources only, then non-`en` translations, then the generated templates of every locale, with nothing hand-edited in the generated commit
 - `update-configs` — **use this before adding or changing any project config (`authgear.yaml`), feature config (`authgear.features.yaml`), or secret (`authgear.secrets.yaml`) field** (feature config merge must be field-level; every surface has a required testdata fixture — `config_tests.yaml`, `parse_feature_tests.yaml`/`merge_feature.yaml`, or `parse_secret_tests.yaml`/`secret_config_validate_tests.yaml`)
 - `write-e2e-test` — **includes patterns for testing feature variants and actual functionality. Use this before writing, editing, or running e2e tests** (see "Common Patterns" section)
 - Repo-local skills for Go tests, Portal GraphQL operations, Go version updates, important-module updates, and vetted-position updates
@@ -215,7 +216,8 @@ The **PR number is appended** to the subject of the squash-merge commit (added b
 ### Generated / bookkeeping files
 
 - After line-number changes, run `make update-vettedpositions` (or the equivalent skill) rather than editing `.vettedpositions` by hand.
-- Never edit generated files (`wire_gen.go`, GraphQL codegen output, translation JSON) manually — rerun their generators.
+- Never edit generated files (`wire_gen.go`, GraphQL codegen output) manually — rerun their generators.
+- The `translation.json` of every language except `en` is generated too: never write or edit it by hand. Add the key to `en/translation.json` and generate the rest, as the `update-translations` skill describes.
 
 ## Verification
 
