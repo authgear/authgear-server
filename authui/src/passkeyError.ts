@@ -35,7 +35,18 @@ export function isFirefoxSecurityKeyError(err: unknown) {
   );
 }
 
+// A creation error known to be a duplicate. See markDuplicateCreationError.
+export class PasskeyDuplicateError extends Error {
+  constructor(readonly cause: unknown) {
+    super("passkey is already on this device");
+    this.name = "PasskeyDuplicateError";
+  }
+}
+
 export function isDuplicateError(err: unknown) {
+  if (err instanceof PasskeyDuplicateError) {
+    return true;
+  }
   return (
     err instanceof DOMException &&
     err.name === "InvalidStateError" &&
@@ -44,6 +55,26 @@ export function isDuplicateError(err: unknown) {
     (/excludeCredentials/i.test(err.message) ||
       /already register/i.test(err.message))
   );
+}
+
+// Safari on iOS 26 reports a duplicate as InvalidStateError with only the default
+// message "The object is in an invalid state.", which other failures can share.
+// So decide from the call, not the message: WebAuthn defines InvalidStateError of
+// create() as a match of excludeCredentials, so it is a duplicate only when we sent some.
+export function markDuplicateCreationError(
+  err: unknown,
+  options: CredentialCreationOptions
+): unknown {
+  const excluded = options.publicKey?.excludeCredentials ?? [];
+  if (
+    err instanceof DOMException &&
+    err.name === "InvalidStateError" &&
+    excluded.length > 0 &&
+    !isFirefoxSecurityKeyError(err)
+  ) {
+    return new PasskeyDuplicateError(err);
+  }
+  return err;
 }
 
 // The WebAuthn spec deliberately reports cancel, timeout and "not allowed" as

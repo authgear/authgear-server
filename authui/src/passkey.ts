@@ -8,6 +8,7 @@ import {
   getAuthflowV2PasskeyErrorMessageID,
   isCancelOrTimeout,
   isDuplicateError,
+  markDuplicateCreationError,
   isEmptyAllowCredentialsError,
   isFirefoxSecurityKeyError,
   isOperationFailError,
@@ -304,7 +305,7 @@ export class PasskeyCreationController extends Controller {
           this.submitTarget.click();
         }
       } catch (e: unknown) {
-        handleError(e);
+        handleError(markDuplicateCreationError(e, options));
       }
     } catch (e: unknown) {
       handleAxiosError(e);
@@ -567,9 +568,10 @@ export class AuthflowPasskeyCreationController extends Controller {
       );
       return;
     }
+    let options: CredentialCreationOptions | undefined;
     try {
       const optionsJSON = JSON.parse(this.optionsValue);
-      const options = deserializeCreationOptions(optionsJSON);
+      options = deserializeCreationOptions(optionsJSON);
       const rawResponse = await window.navigator.credentials.create(options);
       if (isPublicKeyCredentialWithAttestationResponse(rawResponse)) {
         const response = serializeAttestationResponse(rawResponse);
@@ -584,7 +586,7 @@ export class AuthflowPasskeyCreationController extends Controller {
     } catch (e: unknown) {
       document.dispatchEvent(
         new CustomEvent("passkey:error", {
-          detail: e,
+          detail: options ? markDuplicateCreationError(e, options) : e,
         })
       );
     }
