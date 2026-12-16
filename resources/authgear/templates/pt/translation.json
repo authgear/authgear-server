@@ -902,6 +902,7 @@
   "v2.page.settings-passkey.default.add-passkey-button-label": "+ Adicionar 'Passkey'",
   "v2.page.settings-passkey.default.item-description": "Adicionado em <span data-date=\"{rfc3339}\" data-date-type=absolute data-date-date-style=short data-date-time-style=short>{time, datetime, short} UTC</span>",
   "v2.page.settings-passkey.default.item-label-unknown-provider": "Chave de Acesso",
+  "v2.page.settings-passkey.default.not-enabled": "A Passkey não está ativada.",
   "v2.page.settings-passkey.default.remove-passkey-dialog-description": "Tem certeza de que deseja remover esta chave de acesso?",
   "v2.page.settings-passkey.default.remove-passkey-dialog-title": "Remover Chave de Acesso",
   "v2.page.settings-passkey.default.title": "Chave de Acesso",
