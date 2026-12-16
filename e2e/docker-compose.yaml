@@ -9,8 +9,10 @@ services:
       - "15432:5432"
 
   redis:
-    # Azure cache for Redis supports 6.0 only
-    image: redis:6.0.20
+    # The authgear-e2e-compatibility check in CI sets REDIS_IMAGE_TAG to run
+    # e2e against the oldest Redis we support.
+    # See the authgear-e2e job in .github/workflows/run-checks.yaml.
+    image: redis:${REDIS_IMAGE_TAG:-8.12.2}
     ports:
       - "16379:6379"
 
