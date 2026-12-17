@@ -122,7 +122,7 @@ function CreateCustomAttributeContent(
         <Link to={backURL} className={styles.backLink}>
           <ChevronLeftIcon className={styles.backLinkIcon} />
           <span>
-            <FormattedMessage id="CustomAttributesConfigurationScreen.title" />
+            <FormattedMessage id="UserProfile.tab.custom" />
           </span>
         </Link>
         <Heading as="h1" size="5" weight="bold" className={styles.pageTitle}>

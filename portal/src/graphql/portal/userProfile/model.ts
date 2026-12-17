@@ -162,14 +162,6 @@ export function profileGroupFor(
   return preset?.id ?? "custom";
 }
 
-export function defaultAccessFor(
-  isCustom: boolean
-): UserProfileAttributesAccessControl {
-  return isCustom
-    ? { ...DEFAULT_CUSTOM_ACCESS }
-    : { ...DEFAULT_STANDARD_ACCESS };
-}
-
 type Code = "E" | "R" | "H";
 const RANK: Record<Code, number> = { E: 0, R: 1, H: 2 };
 const TO_CODE: Record<AccessControlLevelString, Code> = {
@@ -238,21 +230,19 @@ export interface StandardAttributeDescriptor {
 export const STANDARD_SECTIONS: { id: StandardSectionId; labelId: string }[] = [
   {
     id: "identity",
-    labelId:
-      "StandardAttributesConfigurationScreen.section.identity-attributes",
+    labelId: "UserProfile.section.identity",
   },
   {
     id: "name",
-    labelId: "StandardAttributesConfigurationScreen.section.name-attributes",
+    labelId: "UserProfile.section.name",
   },
   {
     id: "profile",
-    labelId: "StandardAttributesConfigurationScreen.section.profile-attributes",
+    labelId: "UserProfile.section.profile",
   },
   {
     id: "local",
-    labelId:
-      "StandardAttributesConfigurationScreen.section.local-preferences-attributes",
+    labelId: "UserProfile.section.local",
   },
 ];
 

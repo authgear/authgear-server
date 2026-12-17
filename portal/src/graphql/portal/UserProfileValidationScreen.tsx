@@ -68,13 +68,11 @@ function constructConfig(
 }
 
 const ADDRESS_PART_LABEL_IDS: Record<string, string> = {
-  "/address/formatted": "StandardAttributeValidationDialog.address.formatted",
-  "/address/street_address":
-    "StandardAttributeValidationDialog.address.street_address",
-  "/address/locality": "StandardAttributeValidationDialog.address.locality",
-  "/address/region": "StandardAttributeValidationDialog.address.region",
-  "/address/postal_code":
-    "StandardAttributeValidationDialog.address.postal_code",
+  "/address/formatted": "UserProfile.validation.address.formatted",
+  "/address/street_address": "UserProfile.validation.address.street_address",
+  "/address/locality": "UserProfile.validation.address.locality",
+  "/address/region": "UserProfile.validation.address.region",
+  "/address/postal_code": "UserProfile.validation.address.postal_code",
 };
 
 function pointersOf(rowPointer: string): readonly string[] {
@@ -208,7 +206,7 @@ function UserProfileValidationScreenContent({
 
           <div className={styles.pageHead}>
             <div role="heading" aria-level={1} className={styles.pageHeading}>
-              <FormattedMessage id="StandardAttributesConfigurationScreen.validation.menu" />
+              <FormattedMessage id="UserProfile.validation.title" />
             </div>
             <p className={styles.pageDesc}>
               <FormattedMessage id="UserProfile.validation.description" />

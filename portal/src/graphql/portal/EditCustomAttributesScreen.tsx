@@ -210,11 +210,11 @@ function EditCustomAttributesScreenContent({
           <div className={styles.layout}>
             <nav
               className={styles.nav}
-              aria-label={renderToString("ScreenNav.custom-attributes")}
+              aria-label={renderToString("UserProfile.tab.custom")}
             >
               <div className={styles.navGroup}>
                 <div className={styles.navGroupTitle}>
-                  <FormattedMessage id="ScreenNav.custom-attributes" />
+                  <FormattedMessage id="UserProfile.tab.custom" />
                 </div>
                 <div className={styles.navList}>
                   {form.state.entries.map((entry, idx) => {

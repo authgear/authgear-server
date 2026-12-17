@@ -81,9 +81,15 @@ function constructConfig(
       }));
     draft.user_profile.standard_attributes.access_control = nextStd;
 
-    draft.user_profile.custom_attributes ??= {};
-    draft.user_profile.custom_attributes.attributes =
-      currentState.customAttributes;
+    // Do not add an empty list to a config that never had one.
+    if (
+      currentState.customAttributes.length > 0 ||
+      draft.user_profile.custom_attributes?.attributes != null
+    ) {
+      draft.user_profile.custom_attributes ??= {};
+      draft.user_profile.custom_attributes.attributes =
+        currentState.customAttributes;
+    }
   });
 }
 

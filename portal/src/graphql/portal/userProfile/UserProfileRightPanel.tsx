@@ -1199,7 +1199,7 @@ function AccessOverviewTable({
     })),
     {
       id: "custom",
-      label: renderToString("ScreenNav.custom-attributes"),
+      label: renderToString("UserProfile.tab.custom"),
       rows: customAttributes
         .filter((attr) =>
           matchesFilterGroups(attr.access_control, filterGroups)

@@ -451,7 +451,7 @@ export function UserProfileAttributesPanel(
             aria-selected={activeTab === "standard"}
             onClick={() => onTabChange("standard")}
           >
-            <FormattedMessage id="ScreenNav.standard-attributes" />
+            <FormattedMessage id="UserProfile.tab.standard" />
           </button>
           <button
             type="button"
@@ -460,7 +460,7 @@ export function UserProfileAttributesPanel(
             aria-selected={activeTab === "custom"}
             onClick={() => onTabChange("custom")}
           >
-            <FormattedMessage id="ScreenNav.custom-attributes" />
+            <FormattedMessage id="UserProfile.tab.custom" />
             <span className={styles.tabCount}>{allCustomRows.length}</span>
           </button>
         </div>
@@ -471,12 +471,8 @@ export function UserProfileAttributesPanel(
           <MagnifyingGlassIcon width={15} height={15} />
           <input
             value={query}
-            placeholder={renderToString(
-              "StandardAttributesConfigurationScreen.search.placeholder"
-            )}
-            aria-label={renderToString(
-              "StandardAttributesConfigurationScreen.search.placeholder"
-            )}
+            placeholder={renderToString("UserProfile.search.placeholder")}
+            aria-label={renderToString("UserProfile.search.placeholder")}
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
@@ -495,7 +491,7 @@ export function UserProfileAttributesPanel(
               text={
                 <span className="inline-flex items-center gap-1.5">
                   <PlusIcon width={15} height={15} />
-                  <FormattedMessage id="CustomAttributesConfigurationScreen.label.add-new-attribute" />
+                  <FormattedMessage id="UserProfile.custom.add" />
                 </span>
               }
             />
@@ -507,7 +503,7 @@ export function UserProfileAttributesPanel(
         {activeTab === "standard" ? (
           <div className={styles.tableHeader}>
             <span className={styles.tableHeaderTitle}>
-              <FormattedMessage id="ScreenNav.standard-attributes" />
+              <FormattedMessage id="UserProfile.tab.standard" />
             </span>
             <div className={styles.tableHeaderRight}>
               <button
@@ -523,7 +519,7 @@ export function UserProfileAttributesPanel(
         ) : customAttributes.length > 0 ? (
           <div className={styles.tableHeader}>
             <span className={styles.tableHeaderTitle}>
-              <FormattedMessage id="ScreenNav.custom-attributes" />
+              <FormattedMessage id="UserProfile.tab.custom" />
             </span>
             <div className={styles.tableHeaderRight}>
               {hiddenCollapsed && hiddenCustomItems.length > 0 ? (
@@ -670,10 +666,10 @@ export function UserProfileAttributesPanel(
                   aria-level={3}
                   className={styles.emptyHeading}
                 >
-                  <FormattedMessage id="CustomAttributesConfigurationScreen.empty-heading" />
+                  <FormattedMessage id="UserProfile.custom.empty.heading" />
                 </div>
                 <p>
-                  <FormattedMessage id="CustomAttributesConfigurationScreen.empty-description" />
+                  <FormattedMessage id="UserProfile.custom.empty.description" />
                 </p>
               </div>
               <PrimaryButton
@@ -682,7 +678,7 @@ export function UserProfileAttributesPanel(
                 text={
                   <span className="inline-flex items-center gap-1.5">
                     <PlusIcon width={15} height={15} />
-                    <FormattedMessage id="CustomAttributesConfigurationScreen.label.create-custom-attributes" />
+                    <FormattedMessage id="UserProfile.custom.empty.create" />
                   </span>
                 }
               />
@@ -1298,9 +1294,7 @@ function CustomEditor({
           size="1"
           disabled={blockedAllHidden}
           onClick={() => onApply(draft)}
-          text={
-            <FormattedMessage id="StandardAttributesConfigurationScreen.edit-attributes.dialog.apply" />
-          }
+          text={<FormattedMessage id="apply" />}
         />
       </span>
     </div>
