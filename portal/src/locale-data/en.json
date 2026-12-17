@@ -3248,7 +3248,7 @@
   "UserProfile.group.admin-controlled.name": "Admin Controlled",
   "UserProfile.group.admin-controlled.description": "Maintained by admins, like a job title.",
   "UserProfile.group.internal.name": "Internal",
-  "UserProfile.group.internal.description": "For internal use, like VIP tags.",
+  "UserProfile.group.internal.description": "For internal use, like a source ID.",
   "UserProfile.group.protected.name": "Protected",
   "UserProfile.group.protected.description": "Set only through the Admin API.",
   "UserProfile.group.hidden.name": "Hidden",

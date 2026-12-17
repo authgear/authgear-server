@@ -51,7 +51,7 @@ function constructFormState(): FormState {
     patternMessage: "",
     access_control: {
       portal_ui: "readwrite",
-      bearer: "readonly",
+      bearer: "hidden",
       end_user: "hidden",
     },
   };

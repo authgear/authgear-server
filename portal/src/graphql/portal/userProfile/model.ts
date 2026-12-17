@@ -49,7 +49,7 @@ export const DEFAULT_STANDARD_ACCESS: UserProfileAttributesAccessControl = {
 
 export const DEFAULT_CUSTOM_ACCESS: UserProfileAttributesAccessControl = {
   portal_ui: "readwrite",
-  bearer: "readonly",
+  bearer: "hidden",
   end_user: "hidden",
 };
 
