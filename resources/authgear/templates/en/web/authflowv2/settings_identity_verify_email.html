@@ -20,13 +20,8 @@
 
 <div class="settings-content flex flex-col gap-y-8 flex-1-0-auto">
   <div class="screen-title-description">
-    <h2 class="screen-description">
-      {{ include "v2.page.enter-oob-otp.auth-email-or-sms.subtitle"
-        (dict
-          "CodeLength" $.CodeLength
-          "MaskedClaimValue" (include "__settings_identity_verify_mask_claim.html" $.MaskedClaimValue)
-        )
-      }}
+    <h2 class="screen-description otp-description">
+      {{ template "authflowv2/__otp_destination.html" . }}
     </h2>
   </div>
   <div>

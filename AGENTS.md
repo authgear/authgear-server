@@ -62,7 +62,7 @@ authgear-server/
 
 | What you want to change | Where to look |
 |---|---|
-| Auth UI (login/signup pages) | `authui/src/` (frontend), `pkg/auth/webapp/` (handlers), `resources/authgear/` (templates) |
+| Auth UI (login/signup pages) | `authui/src/` (frontend), `pkg/auth/webapp/` (handlers), `resources/authgear/` (templates) — **see `update-authui-ui` skill** for styles |
 | Portal (admin console UI) | `portal/src/` (frontend), `pkg/portal/graphql/` (backend) |
 | Admin API (GraphQL) | `pkg/admin/graphql/`, `cmd/authgear/adminapi/` |
 | Site Admin API | `pkg/siteadmin/`, `cmd/authgear/` |
@@ -167,6 +167,7 @@ Use existing repo skills instead of one-off instructions when they fit:
 - `new-siteadmin-api`
 - `review-pr` — **mandatory before marking any code change complete** (see Verification below), also usable on demand for "review this PR/branch"
 - `update-portal-ui` — **use this before adding or editing any portal UI page** (link components, i18n inline links, FluentUI Text pitfalls, hardcoded/untranslated text, querying only the data a screen needs)
+- `update-authui-ui` — **use this before adding or editing AuthUI styles** (`authui/src/authflowv2` CSS, classes in `web/authflowv2` templates): reuse existing components, design tokens, per-component CSS variables for tenant theming, cascade layers, proving a restyle changes no pixels
 - `update-email-templates` — **use this before editing any email template, translation string, or email subject line** (`*.gotemplate`, `messages/translation.json`, `translation.json` subjects). It splits the work into reviewable commits: `en` sources only, then non-`en` translations, then the generated templates of every locale, with nothing hand-edited in the generated commit
 - `update-configs` — **use this before adding or changing any project config (`authgear.yaml`), feature config (`authgear.features.yaml`), or secret (`authgear.secrets.yaml`) field** (feature config merge must be field-level; every surface has a required testdata fixture — `config_tests.yaml`, `parse_feature_tests.yaml`/`merge_feature.yaml`, or `parse_secret_tests.yaml`/`secret_config_validate_tests.yaml`)
 - `write-e2e-test` — **includes patterns for testing feature variants and actual functionality. Use this before writing, editing, or running e2e tests** (see "Common Patterns" section)

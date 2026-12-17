@@ -12,10 +12,15 @@ func Embed(data map[string]any, value any) {
 	case reflect.Pointer:
 		Embed(data, v.Elem().Interface())
 	case reflect.Struct:
-		numField := typ.NumField()
-		for i := range numField {
-			structField := typ.Field(i)
-			data[structField.Name] = v.Field(i).Interface()
+		// Promote the fields of embedded structs, as Go does: outer fields win.
+		for i := range typ.NumField() {
+			f := v.Field(i)
+			if typ.Field(i).Anonymous && f.Kind() == reflect.Struct {
+				Embed(data, f.Interface())
+			}
+		}
+		for i := range typ.NumField() {
+			data[typ.Field(i).Name] = v.Field(i).Interface()
 		}
 	case reflect.Map:
 		if typ.Key().Kind() != reflect.String {
