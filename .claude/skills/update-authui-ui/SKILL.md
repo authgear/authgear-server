@@ -90,4 +90,11 @@ A page at rest does not show state styles. Also compare each touched button with
 
 `npm run build` deletes `resources/authgear/generated/.gitkeep`; restore it with `git checkout`.
 
-Before finishing, run `npx stylelint` and `npx prettier --check` on the changed CSS from `authui/`.
+## 7. Before each commit
+
+No git hook runs these, so run them yourself (see "Before every commit" in `AGENTS.md`):
+
+- `make -C authui fmt`, then `make -C authui lint` (typecheck, eslint, stylelint, prettier).
+- If templates or `translation.json` under `resources/authgear/` changed: `make sort-translations`, then `go run ./devtools/translationlinter`, `go run ./devtools/gotemplatelinter --ignore-rule translation-key ./resources/authgear/templates/en/web/authflowv2` and `make lint-translation-keys`. CI runs these only in the Go job.
+
+Commit only when they pass.

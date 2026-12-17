@@ -212,6 +212,7 @@ No git hook enforces formatting or linting; CI is the first thing that does. So 
 | `portal/` | `make -C portal fmt`, then `make -C portal lint` (typecheck, eslint, stylelint, prettier) |
 | `authui/` | `make -C authui fmt`, then `make -C authui lint` |
 | Go (`cmd/`, `pkg/`) | `make fmt`, then `go build` and `go vet` on the touched packages |
+| `resources/authgear/` (templates, `translation.json`) | `make sort-translations`, then `go run ./devtools/translationlinter`, `go run ./devtools/gotemplatelinter --ignore-rule translation-key ./resources/authgear/templates/en/web/authflowv2` and `make lint-translation-keys`. CI runs these only in the Go job, so an AuthUI change that touches no Go still needs them. |
 
 Commit only when these pass. If `fmt` rewrites files you did not change, leave them out of the commit and mention it. Do not silence a stylelint or eslint rule to pass: fix the code, and use a `-- reason` disable comment only for a browser feature that degrades harmlessly.
 
