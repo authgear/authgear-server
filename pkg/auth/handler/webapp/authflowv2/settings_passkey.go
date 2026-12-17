@@ -14,6 +14,7 @@ import (
 	"github.com/authgear/authgear-server/pkg/lib/accountmanagement"
 	"github.com/authgear/authgear-server/pkg/lib/authn/identity"
 	identityservice "github.com/authgear/authgear-server/pkg/lib/authn/identity/service"
+	"github.com/authgear/authgear-server/pkg/lib/config"
 	"github.com/authgear/authgear-server/pkg/lib/infra/db/appdb"
 	"github.com/authgear/authgear-server/pkg/lib/session"
 	"github.com/authgear/authgear-server/pkg/util/httproute"
@@ -33,6 +34,7 @@ func ConfigureAuthflowV2SettingsPasskeyRoute(route httproute.Route) httproute.Ro
 }
 
 type AuthflowV2SettingsPasskeyViewModel struct {
+	PasskeyEnabled      bool
 	PasskeyIdentities   []*identity.Info
 	CreationOptionsJSON string
 }
@@ -43,6 +45,7 @@ type PasskeyCreationOptionsService interface {
 
 type AuthflowV2SettingsChangePasskeyHandler struct {
 	Database          *appdb.Handle
+	Authentication    *config.AuthenticationConfig
 	ControllerFactory handlerwebapp.ControllerFactory
 	BaseViewModel     *viewmodels.BaseViewModeler
 	SettingsViewModel *viewmodels.SettingsViewModeler
@@ -67,6 +70,13 @@ func (h *AuthflowV2SettingsChangePasskeyHandler) GetData(ctx context.Context, r 
 	}
 	viewmodels.Embed(data, *settingsViewModel)
 
+	// Passkey may be turned off in the config while the page is still reachable by its URL.
+	// Then the page only says so, and lists nothing to add or remove.
+	if !h.Authentication.IsPasskeyEnabled() {
+		viewmodels.Embed(data, AuthflowV2SettingsPasskeyViewModel{PasskeyEnabled: false})
+		return data, nil
+	}
+
 	// PasskeyViewModel
 	var passkeyIdentities []*identity.Info
 	var creationOptionsJSON string
@@ -89,6 +99,7 @@ func (h *AuthflowV2SettingsChangePasskeyHandler) GetData(ctx context.Context, r 
 	creationOptionsJSON = string(creationOptionsJSONBytes)
 
 	passkeyViewModel := AuthflowV2SettingsPasskeyViewModel{
+		PasskeyEnabled:      true,
 		PasskeyIdentities:   passkeyIdentities,
 		CreationOptionsJSON: creationOptionsJSON,
 	}

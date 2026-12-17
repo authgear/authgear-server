@@ -1,5 +1,8 @@
 import { describe, it, expect } from "@jest/globals";
-import { getAuthflowV2PasskeyErrorMessageID } from "./passkeyError";
+import {
+  getAuthflowV2PasskeyErrorMessageID,
+  markDuplicateCreationError,
+} from "./passkeyError";
 
 describe("getAuthflowV2PasskeyErrorMessageID", () => {
   const cases: [string, unknown, string | null][] = [
@@ -62,6 +65,15 @@ describe("getAuthflowV2PasskeyErrorMessageID", () => {
       "data-passkey-duplicate",
     ],
     [
+      // The message alone is not enough, see markDuplicateCreationError.
+      "iOS 26 Safari InvalidStateError without the creation context",
+      new DOMException(
+        "The object is in an invalid state.",
+        "InvalidStateError"
+      ),
+      "data-passkey-not-supported",
+    ],
+    [
       "Chrome duplicate",
       new DOMException(
         "The user attempted to register an authenticator that contains one of the credentials already registered with the relying party.",
@@ -88,5 +100,46 @@ describe("getAuthflowV2PasskeyErrorMessageID", () => {
 
   it.each(cases)("%s", (_name, err, expected) => {
     expect(getAuthflowV2PasskeyErrorMessageID(err)).toBe(expected);
+  });
+});
+
+describe("markDuplicateCreationError", () => {
+  const iOS26Error = () =>
+    new DOMException("The object is in an invalid state.", "InvalidStateError");
+  const withExclude = {
+    publicKey: {
+      excludeCredentials: [{ type: "public-key", id: new Uint8Array([1]) }],
+    },
+  } as unknown as CredentialCreationOptions;
+  const withoutExclude = {
+    publicKey: { excludeCredentials: [] },
+  } as unknown as CredentialCreationOptions;
+
+  it("marks iOS 26 Safari duplicate when excludeCredentials was sent", () => {
+    const err = markDuplicateCreationError(iOS26Error(), withExclude);
+    expect(getAuthflowV2PasskeyErrorMessageID(err)).toBe(
+      "data-passkey-duplicate"
+    );
+  });
+
+  it("does not mark InvalidStateError when excludeCredentials was empty", () => {
+    const err = markDuplicateCreationError(iOS26Error(), withoutExclude);
+    expect(getAuthflowV2PasskeyErrorMessageID(err)).toBe(
+      "data-passkey-not-supported"
+    );
+  });
+
+  it("does not mark other errors", () => {
+    const err = new DOMException("Not supported", "NotSupportedError");
+    expect(markDuplicateCreationError(err, withExclude)).toBe(err);
+  });
+
+  it("keeps the Firefox security key error", () => {
+    const err = new DOMException(
+      "An attempt was made to use an object that is not, or is no longer, usable",
+      "InvalidStateError"
+    );
+    expect(markDuplicateCreationError(err, withExclude)).toBe(err);
+    expect(getAuthflowV2PasskeyErrorMessageID(err)).toBe("data-no-passkey");
   });
 });
