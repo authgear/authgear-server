@@ -326,22 +326,10 @@ const ScreenNav: React.VFC<ScreenNavProps> = function ScreenNav(props) {
         icon: GlobeIcon,
       },
       {
-        type: "group" as const,
+        type: "link" as const,
         textKey: "ScreenNav.user-profile",
-        urlPrefix: `/project/${appID}/configuration/user-profile`,
+        url: `/project/${appID}/configuration/user-profile`,
         icon: AvatarIcon,
-        children: [
-          {
-            type: "link" as const,
-            textKey: "ScreenNav.standard-attributes",
-            url: `/project/${appID}/configuration/user-profile/standard-attributes`,
-          },
-          {
-            type: "link" as const,
-            textKey: "ScreenNav.custom-attributes",
-            url: `/project/${appID}/configuration/user-profile/custom-attributes`,
-          },
-        ],
       },
       {
         type: "group" as const,
