@@ -338,9 +338,7 @@ export function UserProfileAttributesPanel(
   const isRowChanged = (row: RowItem): boolean => {
     if (!sameAccess(getAccess(row), getSavedAccess(row))) return true;
     if (row.custom) {
-      return (
-        customIndexById.get(row.id) !== savedCustomById.get(row.id)?.index
-      );
+      return customIndexById.get(row.id) !== savedCustomById.get(row.id)?.index;
     }
     return false;
   };
@@ -354,8 +352,9 @@ export function UserProfileAttributesPanel(
   const matchesRow = (row: RowItem): boolean => {
     const needle = query.trim().toLowerCase();
     if (needle) {
-      const text =
-        `${row.name} ${row.claim} ${row.description ?? ""}`.toLowerCase();
+      const text = `${row.name} ${row.claim} ${
+        row.description ?? ""
+      }`.toLowerCase();
       if (!text.includes(needle)) return false;
     }
     if (filter.length === 0) {
@@ -428,7 +427,7 @@ export function UserProfileAttributesPanel(
   ) => {
     const hiding = !REQUIRED_POINTERS.has(row.id) && isAllHidden(next);
     if (hiding && hiddenCollapsed) {
-      const categoryId = row.custom ? "custom" : (row.standard?.section ?? "");
+      const categoryId = row.custom ? "custom" : row.standard?.section ?? "";
       const hadHiddenBefore = row.custom
         ? hiddenCustomItems.length > 0
         : (standardSections.find((s) => s.id === categoryId)?.hiddenItems
@@ -462,9 +461,7 @@ export function UserProfileAttributesPanel(
             onClick={() => onTabChange("custom")}
           >
             <FormattedMessage id="ScreenNav.custom-attributes" />
-            <span className={styles.tabCount}>
-              {allCustomRows.length}
-            </span>
+            <span className={styles.tabCount}>{allCustomRows.length}</span>
           </button>
         </div>
       </div>
@@ -690,7 +687,8 @@ export function UserProfileAttributesPanel(
                 }
               />
             </div>
-          ) : customRows.length === 0 && (hasFilter || hiddenCustomItems.length === 0) ? (
+          ) : customRows.length === 0 &&
+            (hasFilter || hiddenCustomItems.length === 0) ? (
             <p className={styles.emptySearch}>
               <FormattedMessage id="UserProfile.empty.custom-search" />
             </p>
@@ -929,7 +927,8 @@ function AttributeRow({
           : undefined
       }
     >
-      {reorderable ? <span
+      {reorderable ? (
+        <span
           className={styles.dragHandle}
           draggable={true}
           role="button"
@@ -950,14 +949,17 @@ function AttributeRow({
           }}
         >
           <DragHandleDots2Icon width={16} height={16} />
-        </span> : null}
+        </span>
+      ) : null}
 
       <div className={styles.rowCopy}>
         <span className={styles.rowName} title={row.name}>
-          {changed ? <span
+          {changed ? (
+            <span
               className={styles.changedDot}
               aria-label={renderToString("UserProfile.unsaved-dot.aria")}
-            /> : null}
+            />
+          ) : null}
           <span className={styles.rowNameText}>{row.name}</span>
           {row.standard != null ? (
             <Code
@@ -971,7 +973,9 @@ function AttributeRow({
             </Code>
           ) : null}
         </span>
-        {row.description ? <span className={styles.rowDesc}>{row.description}</span> : null}
+        {row.description ? (
+          <span className={styles.rowDesc}>{row.description}</span>
+        ) : null}
       </div>
 
       <GroupMenu access={access} required={required} onApply={onAccess} />
@@ -1018,155 +1022,157 @@ function GroupMenu({
         </span>
         <ChevronDownIcon width={15} height={15} />
       </button>
-      {open ? createPortal(
-          <div
-            ref={menuRef}
-            className={cn(styles.popover, styles.groupPop)}
-            role="menu"
-            style={{
-              top: pos.top,
-              left: pos.left,
-              width: pos.width,
-              maxHeight: pos.maxHeight,
-            }}
-          >
-            <div>
-              <div className={styles.groupMenuHead}>
-                <span>
-                  <FormattedMessage id="UserProfile.group-menu.header" />
-                </span>
-                {ROLES.map((role) => (
-                  <span key={role}>
-                    <FormattedMessage id={ROLE_LABEL_ID[role]} />
+      {open
+        ? createPortal(
+            <div
+              ref={menuRef}
+              className={cn(styles.popover, styles.groupPop)}
+              role="menu"
+              style={{
+                top: pos.top,
+                left: pos.left,
+                width: pos.width,
+                maxHeight: pos.maxHeight,
+              }}
+            >
+              <div>
+                <div className={styles.groupMenuHead}>
+                  <span>
+                    <FormattedMessage id="UserProfile.group-menu.header" />
                   </span>
-                ))}
-              </div>
-              {PROFILE_GROUPS.map((group) => {
-                if (group.access == null) {
-                  return customOpen ? (
-                    <CustomEditor
-                      key={group.id}
-                      selected={groupId === "custom"}
-                      required={required}
-                      initial={access}
-                      onCancel={() => setCustomOpen(false)}
-                      onApply={(next) => {
-                        onApply(next);
-                        close();
-                      }}
-                    />
-                  ) : (
+                  {ROLES.map((role) => (
+                    <span key={role}>
+                      <FormattedMessage id={ROLE_LABEL_ID[role]} />
+                    </span>
+                  ))}
+                </div>
+                {PROFILE_GROUPS.map((group) => {
+                  if (group.access == null) {
+                    return customOpen ? (
+                      <CustomEditor
+                        key={group.id}
+                        selected={groupId === "custom"}
+                        required={required}
+                        initial={access}
+                        onCancel={() => setCustomOpen(false)}
+                        onApply={(next) => {
+                          onApply(next);
+                          close();
+                        }}
+                      />
+                    ) : (
+                      <button
+                        key={group.id}
+                        type="button"
+                        role="menuitem"
+                        className={cn(
+                          styles.groupOption,
+                          groupId === "custom" && styles.groupOptionActive
+                        )}
+                        onClick={() => {
+                          setCustomOpen(true);
+                        }}
+                      >
+                        <span className={styles.checkSlot}>
+                          {groupId === "custom" ? (
+                            <CheckIcon width={16} height={16} />
+                          ) : null}
+                        </span>
+                        <span className={styles.optionCopy}>
+                          <span className={styles.optionTitle}>
+                            <GroupGlyph id="custom" />
+                            <FormattedMessage id="UserProfile.group.custom.name" />
+                          </span>
+                          <span className={styles.optionDesc}>
+                            <FormattedMessage id="UserProfile.group.custom.description" />
+                          </span>
+                        </span>
+                        {groupId === "custom" ? (
+                          ROLES.map((role) => (
+                            <span
+                              key={role}
+                              className={cn(
+                                styles.optionLevel,
+                                levelToneClass(access[role])
+                              )}
+                              data-role={renderToString(ROLE_LABEL_ID[role])}
+                            >
+                              <FormattedMessage
+                                id={LEVEL_LABEL_ID[access[role]]}
+                              />
+                            </span>
+                          ))
+                        ) : (
+                          <span className={styles.youChoose}>
+                            <FormattedMessage id="UserProfile.group.custom.click-to-choose" />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  }
+
+                  const selected = group.id === groupId;
+                  const optionDisabled = required && group.id === "hidden";
+                  return (
                     <button
                       key={group.id}
                       type="button"
-                      role="menuitem"
+                      role="menuitemradio"
+                      aria-checked={selected}
+                      disabled={optionDisabled}
                       className={cn(
                         styles.groupOption,
-                        groupId === "custom" && styles.groupOptionActive
+                        selected && styles.groupOptionActive,
+                        optionDisabled && styles.groupOptionDisabled
                       )}
                       onClick={() => {
-                        setCustomOpen(true);
+                        if (optionDisabled) return;
+                        onApply({ ...group.access! });
+                        close();
                       }}
                     >
                       <span className={styles.checkSlot}>
-                        {groupId === "custom" ? (
-                          <CheckIcon width={16} height={16} />
-                        ) : null}
+                        {selected ? <CheckIcon width={16} height={16} /> : null}
                       </span>
                       <span className={styles.optionCopy}>
                         <span className={styles.optionTitle}>
-                          <GroupGlyph id="custom" />
-                          <FormattedMessage id="UserProfile.group.custom.name" />
+                          <GroupGlyph id={group.id} />
+                          <span>
+                            <FormattedMessage id={group.nameId} />
+                            {optionDisabled ? (
+                              <span className={styles.optionTitleHint}>
+                                {"・"}
+                                <FormattedMessage id="UserProfile.group.hidden.not-for-login" />
+                              </span>
+                            ) : null}
+                          </span>
                         </span>
                         <span className={styles.optionDesc}>
-                          <FormattedMessage id="UserProfile.group.custom.description" />
+                          <FormattedMessage id={group.descriptionId} />
                         </span>
                       </span>
-                      {groupId === "custom" ? (
-                        ROLES.map((role) => (
-                          <span
-                            key={role}
-                            className={cn(
-                              styles.optionLevel,
-                              levelToneClass(access[role])
-                            )}
-                            data-role={renderToString(ROLE_LABEL_ID[role])}
-                          >
-                            <FormattedMessage
-                              id={LEVEL_LABEL_ID[access[role]]}
-                            />
-                          </span>
-                        ))
-                      ) : (
-                        <span className={styles.youChoose}>
-                          <FormattedMessage id="UserProfile.group.custom.click-to-choose" />
+                      {ROLES.map((role) => (
+                        <span
+                          key={role}
+                          className={cn(
+                            styles.optionLevel,
+                            levelToneClass(group.access![role])
+                          )}
+                          data-role={renderToString(ROLE_LABEL_ID[role])}
+                        >
+                          <FormattedMessage
+                            id={LEVEL_LABEL_ID[group.access![role]]}
+                          />
                         </span>
-                      )}
+                      ))}
                     </button>
                   );
-                }
-
-                const selected = group.id === groupId;
-                const optionDisabled = required && group.id === "hidden";
-                return (
-                  <button
-                    key={group.id}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={selected}
-                    disabled={optionDisabled}
-                    className={cn(
-                      styles.groupOption,
-                      selected && styles.groupOptionActive,
-                      optionDisabled && styles.groupOptionDisabled
-                    )}
-                    onClick={() => {
-                      if (optionDisabled) return;
-                      onApply({ ...group.access! });
-                      close();
-                    }}
-                  >
-                    <span className={styles.checkSlot}>
-                      {selected ? <CheckIcon width={16} height={16} /> : null}
-                    </span>
-                    <span className={styles.optionCopy}>
-                      <span className={styles.optionTitle}>
-                        <GroupGlyph id={group.id} />
-                        <span>
-                          <FormattedMessage id={group.nameId} />
-                          {optionDisabled ? (
-                            <span className={styles.optionTitleHint}>
-                              {"・"}
-                              <FormattedMessage id="UserProfile.group.hidden.not-for-login" />
-                            </span>
-                          ) : null}
-                        </span>
-                      </span>
-                      <span className={styles.optionDesc}>
-                        <FormattedMessage id={group.descriptionId} />
-                      </span>
-                    </span>
-                    {ROLES.map((role) => (
-                      <span
-                        key={role}
-                        className={cn(
-                          styles.optionLevel,
-                          levelToneClass(group.access![role])
-                        )}
-                        data-role={renderToString(ROLE_LABEL_ID[role])}
-                      >
-                        <FormattedMessage
-                          id={LEVEL_LABEL_ID[group.access![role]]}
-                        />
-                      </span>
-                    ))}
-                  </button>
-                );
-              })}
-            </div>
-          </div>,
-          getPortalContainer()
-        ) : null}
+                })}
+              </div>
+            </div>,
+            getPortalContainer()
+          )
+        : null}
     </span>
   );
 }
@@ -1204,7 +1210,9 @@ function CustomEditor({
   function choose(role: UserProfileRole, level: AccessControlLevelString) {
     if (role === "bearer" && level === "readwrite") return;
     const next = applyAccess(draft, role, level);
-    setFlash(ROLES.filter((item) => item !== role && next[item] !== draft[item]));
+    setFlash(
+      ROLES.filter((item) => item !== role && next[item] !== draft[item])
+    );
     setDraft(next);
   }
 
@@ -1237,49 +1245,49 @@ function CustomEditor({
           <span className={styles.inlineRole}>
             <FormattedMessage id={ROLE_LABEL_ID[role]} />
           </span>
-          {(["readwrite", "readonly", "hidden"] as AccessControlLevelString[]).map(
-            (level) => {
-              if (role === "bearer" && level === "readwrite") {
-                return (
-                  <span key={level} className={styles.optionEmpty}>
-                    –
-                  </span>
-                );
-              }
-              const chosen = draft[role] === level;
+          {(
+            ["readwrite", "readonly", "hidden"] as AccessControlLevelString[]
+          ).map((level) => {
+            if (role === "bearer" && level === "readwrite") {
               return (
-                <button
-                  key={level}
-                  type="button"
-                  role="radio"
-                  aria-checked={chosen}
-                  aria-label={`${renderToString(ROLE_LABEL_ID[role])}: ${renderToString(LEVEL_LABEL_ID[level])}`}
-                  className={cn(
-                    styles.levelChoice,
-                    chosen && styles.levelChoiceChosen,
-                    flash.includes(role) &&
-                      chosen &&
-                      styles.levelChoiceAdjusted
-                  )}
-                  onClick={() => choose(role, level)}
-                >
-                  <span
-                    className={cn(styles.optionLevel, levelToneClass(level))}
-                  >
-                    <FormattedMessage id={LEVEL_LABEL_ID[level]} />
-                  </span>
-                </button>
+                <span key={level} className={styles.optionEmpty}>
+                  –
+                </span>
               );
             }
-          )}
+            const chosen = draft[role] === level;
+            return (
+              <button
+                key={level}
+                type="button"
+                role="radio"
+                aria-checked={chosen}
+                aria-label={`${renderToString(
+                  ROLE_LABEL_ID[role]
+                )}: ${renderToString(LEVEL_LABEL_ID[level])}`}
+                className={cn(
+                  styles.levelChoice,
+                  chosen && styles.levelChoiceChosen,
+                  flash.includes(role) && chosen && styles.levelChoiceAdjusted
+                )}
+                onClick={() => choose(role, level)}
+              >
+                <span className={cn(styles.optionLevel, levelToneClass(level))}>
+                  <FormattedMessage id={LEVEL_LABEL_ID[level]} />
+                </span>
+              </button>
+            );
+          })}
         </span>
       ))}
-      {blockedAllHidden ? <div className={styles.inlineCallout} role="note">
+      {blockedAllHidden ? (
+        <div className={styles.inlineCallout} role="note">
           <InfoCircledIcon width={14} height={14} aria-hidden="true" />
           <span>
             <FormattedMessage id="UserProfile.group.custom.required-callout" />
           </span>
-        </div> : null}
+        </div>
+      ) : null}
       <span className={styles.inlineActions}>
         <SecondaryButton
           size="1"
@@ -1335,13 +1343,13 @@ function AttributeFilter({
   const triggerLabel = isDefault
     ? renderToString("UserProfile.filter.all-except-hidden")
     : isAll || count === 0
-      ? renderToString("UserProfile.filter.all")
-      : renderToString("UserProfile.filter.selected-summary", {
-          groups:
-            count === 1
-              ? renderToString(selectedGroups[0].nameId)
-              : renderToString("UserProfile.filter.count", { count }),
-        });
+    ? renderToString("UserProfile.filter.all")
+    : renderToString("UserProfile.filter.selected-summary", {
+        groups:
+          count === 1
+            ? renderToString(selectedGroups[0].nameId)
+            : renderToString("UserProfile.filter.count", { count }),
+      });
 
   return (
     <div className={styles.filter} ref={ignoreRef}>
@@ -1385,40 +1393,42 @@ function AttributeFilter({
           <ChevronDownIcon width={15} height={15} aria-hidden="true" />
         )}
       </button>
-      {open ? createPortal(
-          <div
-            ref={menuRef}
-            className={cn(styles.popover, styles.filterPop)}
-            role="menu"
-            style={{ top: pos.top, left: pos.left, width: pos.width }}
-          >
-            {PROFILE_GROUPS.map((item) => {
-              const checked = groups.includes(item.id);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="menuitemcheckbox"
-                  aria-checked={checked}
-                  className={cn(
-                    styles.filterLeaf,
-                    checked && styles.filterLeafSelected
-                  )}
-                  onClick={() => toggleGroup(item.id)}
-                >
-                  <span className={styles.filterBox} aria-hidden="true">
-                    {checked ? <CheckIcon width={12} height={12} /> : null}
-                  </span>
-                  <GroupGlyph id={item.id} />
-                  <span>
-                    <FormattedMessage id={item.nameId} />
-                  </span>
-                </button>
-              );
-            })}
-          </div>,
-          getPortalContainer()
-        ) : null}
+      {open
+        ? createPortal(
+            <div
+              ref={menuRef}
+              className={cn(styles.popover, styles.filterPop)}
+              role="menu"
+              style={{ top: pos.top, left: pos.left, width: pos.width }}
+            >
+              {PROFILE_GROUPS.map((item) => {
+                const checked = groups.includes(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={checked}
+                    className={cn(
+                      styles.filterLeaf,
+                      checked && styles.filterLeafSelected
+                    )}
+                    onClick={() => toggleGroup(item.id)}
+                  >
+                    <span className={styles.filterBox} aria-hidden="true">
+                      {checked ? <CheckIcon width={12} height={12} /> : null}
+                    </span>
+                    <GroupGlyph id={item.id} />
+                    <span>
+                      <FormattedMessage id={item.nameId} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>,
+            getPortalContainer()
+          )
+        : null}
     </div>
   );
 }

@@ -894,7 +894,11 @@
 .groupOptionActive {
   background: var(--accent-9);
   color: var(--accent-contrast);
-  border-bottom-color: color-mix(in srgb, var(--accent-contrast) 28%, transparent);
+  border-bottom-color: color-mix(
+    in srgb,
+    var(--accent-contrast) 28%,
+    transparent
+  );
 }
 
 .checkSlot {

@@ -96,7 +96,9 @@ export function UserProfileUnsavedBar(
         description={
           <FormattedMessage id="FormContainer.reset-dialog.message" />
         }
-        confirmText={<FormattedMessage id="FormContainer.reset-dialog.confirm" />}
+        confirmText={
+          <FormattedMessage id="FormContainer.reset-dialog.confirm" />
+        }
         cancelText={<FormattedMessage id="cancel" />}
         onCancel={() => setConfirmOpen(false)}
         onConfirm={() => {

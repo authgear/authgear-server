@@ -18,9 +18,7 @@ import {
   combineForms,
   useTranslationValuesForm,
 } from "../../hook/useTranslationValuesForm";
-import {
-  PortalAPIAppConfig,
-} from "../../types";
+import { PortalAPIAppConfig } from "../../types";
 import EditCustomAttributeForm, {
   CustomAttributeDraft,
   writePatternMessage,
@@ -237,12 +235,14 @@ function EditCustomAttributesScreenContent({
                         onClick={() => setSelectedId(entry.id)}
                       >
                         <span className={styles.navItemName}>{name}</span>
-                        {changed ? <span
+                        {changed ? (
+                          <span
                             className={styles.changedDot}
                             aria-label={renderToString(
                               "UserProfile.unsaved-dot.aria"
                             )}
-                          /> : null}
+                          />
+                        ) : null}
                       </button>
                     );
                   })}

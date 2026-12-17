@@ -1,4 +1,10 @@
-import React, { Fragment, useContext, useEffect, useRef, useState } from "react";
+import React, {
+  Fragment,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useParams } from "react-router-dom";
 import cn from "classnames";
 import { Code } from "@radix-ui/themes";
@@ -231,7 +237,8 @@ function RolePreview({
         </div>
 
         <p className={styles.roleHint} aria-live="polite">
-          {role === "portal_ui" ? <FormattedMessage
+          {role === "portal_ui" ? (
+            <FormattedMessage
               id="UserProfile.preview.hint.portal"
               values={{
                 // eslint-disable-next-line react/no-unstable-nested-components
@@ -239,8 +246,10 @@ function RolePreview({
                   <Link to={usersURL}>{chunks}</Link>
                 ),
               }}
-            /> : null}
-          {role === "bearer" ? <FormattedMessage
+            />
+          ) : null}
+          {role === "bearer" ? (
+            <FormattedMessage
               id="UserProfile.preview.hint.app"
               values={{
                 // eslint-disable-next-line react/no-unstable-nested-components
@@ -248,8 +257,10 @@ function RolePreview({
                   <ExternalLink href={USERINFO_DOCS}>{chunks}</ExternalLink>
                 ),
               }}
-            /> : null}
-          {role === "end_user" ? <FormattedMessage
+            />
+          ) : null}
+          {role === "end_user" ? (
+            <FormattedMessage
               id="UserProfile.preview.hint.end-user"
               values={{
                 // eslint-disable-next-line react/no-unstable-nested-components
@@ -257,34 +268,42 @@ function RolePreview({
                   <ExternalLink href={SETTINGS_DOCS}>{chunks}</ExternalLink>
                 ),
               }}
-            /> : null}
+            />
+          ) : null}
         </p>
       </div>
 
       <div className={styles.canvas}>
-        {role === "portal_ui" ? <PortalAdminPreview
+        {role === "portal_ui" ? (
+          <PortalAdminPreview
             selectedId={selectedId}
             onSelect={onSelect}
             standardAccess={standardAccess}
             customAttributes={customAttributes}
             filterGroups={filterGroups}
-          /> : null}
-        {role === "bearer" ? <TokenBearerPreview
+          />
+        ) : null}
+        {role === "bearer" ? (
+          <TokenBearerPreview
             selectedId={selectedId}
             onSelect={onSelect}
             standardAccess={standardAccess}
             customAttributes={customAttributes}
             filterGroups={filterGroups}
-          /> : null}
-        {role === "end_user" && effectiveCategoryId == null ? <EndUserListPreview
+          />
+        ) : null}
+        {role === "end_user" && effectiveCategoryId == null ? (
+          <EndUserListPreview
             selectedId={selectedId}
             onSelect={onSelect}
             onOpen={setCategoryId}
             standardAccess={standardAccess}
             customAttributes={customAttributes}
             filterGroups={filterGroups}
-          /> : null}
-        {role === "end_user" && effectiveCategoryId != null ? <EndUserDetailPreview
+          />
+        ) : null}
+        {role === "end_user" && effectiveCategoryId != null ? (
+          <EndUserDetailPreview
             selectedId={selectedId}
             onSelect={onSelect}
             categoryId={effectiveCategoryId}
@@ -292,7 +311,8 @@ function RolePreview({
             standardAccess={standardAccess}
             customAttributes={customAttributes}
             filterGroups={filterGroups}
-          /> : null}
+          />
+        ) : null}
       </div>
     </div>
   );
@@ -428,9 +448,11 @@ function PortalAdminPreview({
       </div>
 
       <div className={styles.adminFields}>
-        {visibleStandard.length > 0 ? <div className={styles.adminSection}>
+        {visibleStandard.length > 0 ? (
+          <div className={styles.adminSection}>
             <FormattedMessage id="UserProfileForm.personal-information.title" />
-          </div> : null}
+          </div>
+        ) : null}
         {visibleStandard.map((item) => {
           const locked = standardAccess[item.pointer].portal_ui === "readonly";
           const value = SAMPLE_STANDARD_VALUES[item.pointer] ?? "";
@@ -450,7 +472,9 @@ function PortalAdminPreview({
                   <SecondaryButton
                     size="1"
                     disabled={true}
-                    text={<FormattedMessage id="UserProfileForm.picture.upload" />}
+                    text={
+                      <FormattedMessage id="UserProfileForm.picture.upload" />
+                    }
                   />
                 </div>
               ) : item.kind === "select" || item.kind === "gender" ? (
@@ -475,22 +499,24 @@ function PortalAdminPreview({
           );
         })}
 
-        {visibleCustom.length > 0 ? <div
+        {visibleCustom.length > 0 ? (
+          <div
             className={cn(
               styles.adminSection,
               visibleStandard.length > 0 && styles.adminSectionFollow
             )}
           >
             <FormattedMessage id="UserProfileForm.custom-attributes.title" />
-          </div> : null}
+          </div>
+        ) : null}
         {visibleCustom.map((attr) => {
           const name = parseJSONPointer(attr.pointer)[0] ?? attr.pointer;
           const locked = attr.access_control.portal_ui === "readonly";
           const selected = attr.id === selectedId;
           const sampleValue =
             attr.type === "enum"
-              ? (attr.enum?.[0] ??
-                renderToString("UserProfile.preview.not-provided"))
+              ? attr.enum?.[0] ??
+                renderToString("UserProfile.preview.not-provided")
               : renderToString("UserProfile.preview.sample-value");
           return (
             <div
@@ -519,7 +545,8 @@ function PortalAdminPreview({
           );
         })}
 
-        {visibleStandard.length === 0 && visibleCustom.length === 0 ? <p className={styles.profileEmpty}>
+        {visibleStandard.length === 0 && visibleCustom.length === 0 ? (
+          <p className={styles.profileEmpty}>
             <FormattedMessage
               id={
                 filterGroups.length > 0
@@ -527,7 +554,8 @@ function PortalAdminPreview({
                   : "UserProfile.preview.portal.empty"
               }
             />
-          </p> : null}
+          </p>
+        ) : null}
       </div>
       <HiddenPreviewBlock
         items={hiddenItems}
@@ -661,7 +689,8 @@ function TokenBearerPreview({
         </pre>
       </div>
 
-      {hidden.length > 0 ? <div className={styles.userinfoCard}>
+      {hidden.length > 0 ? (
+        <div className={styles.userinfoCard}>
           <div className={styles.userinfoTitle}>
             <FormattedMessage id="user-profile.access-control-level.hidden" />
           </div>
@@ -682,7 +711,8 @@ function TokenBearerPreview({
               </div>
             ))}
           </div>
-        </div> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -770,9 +800,11 @@ function EndUserListPreview({
           onClick={pictureOn ? () => onSelect("/picture") : undefined}
         >
           <span className={styles.avatar}>J</span>
-          {pictureLevel === "readwrite" ? <span className={styles.editPhoto} aria-hidden="true">
+          {pictureLevel === "readwrite" ? (
+            <span className={styles.editPhoto} aria-hidden="true">
               <Pencil2Icon width={14} height={14} />
-            </span> : null}
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -796,7 +828,9 @@ function EndUserListPreview({
             <span>
               <FormattedMessage id={category.labelId} />
             </span>
-            <span className={cn(styles.profileRowValue, empty && styles.isEmpty)}>
+            <span
+              className={cn(styles.profileRowValue, empty && styles.isEmpty)}
+            >
               {summary}
             </span>
             <ChevronRightIcon width={16} height={16} />
@@ -808,7 +842,9 @@ function EndUserListPreview({
         const name = parseJSONPointer(attr.pointer)[0] ?? attr.pointer;
         return (
           <div key={attr.id}>
-            {(rows.length > 0 || index > 0) ? <div className={styles.hairline} /> : null}
+            {rows.length > 0 || index > 0 ? (
+              <div className={styles.hairline} />
+            ) : null}
             <button
               type="button"
               data-up-preview={attr.id}
@@ -831,7 +867,8 @@ function EndUserListPreview({
         );
       })}
 
-      {rows.length === 0 && visibleCustom.length === 0 ? <p className={styles.profileEmpty}>
+      {rows.length === 0 && visibleCustom.length === 0 ? (
+        <p className={styles.profileEmpty}>
           <FormattedMessage
             id={
               filterGroups.length > 0
@@ -839,7 +876,8 @@ function EndUserListPreview({
                 : "UserProfile.preview.end-user.empty"
             }
           />
-        </p> : null}
+        </p>
+      ) : null}
       <HiddenPreviewBlock
         items={hiddenItems}
         selectedId={selectedId}
@@ -931,9 +969,11 @@ function EndUserDetailPreview({
         <span />
       </div>
       <div className={styles.detailFields}>
-        {visible.length === 0 ? <p className={styles.profileEmpty}>
+        {visible.length === 0 ? (
+          <p className={styles.profileEmpty}>
             <FormattedMessage id="UserProfile.preview.end-user.category-empty" />
-          </p> : null}
+          </p>
+        ) : null}
         {visible.map((item) => {
           const level = standardAccess[item.pointer].end_user;
           const locked = level !== "readwrite";

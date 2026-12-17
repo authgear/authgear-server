@@ -243,12 +243,14 @@ function UserProfileValidationScreenContent({
                           <span className={styles.navItemName}>
                             <FormattedMessage id={field.nameId} />
                           </span>
-                          {changed ? <span
+                          {changed ? (
+                            <span
                               className={styles.changedDot}
                               aria-label={renderToString(
                                 "UserProfile.unsaved-dot.aria"
                               )}
-                            /> : null}
+                            />
+                          ) : null}
                         </button>
                       );
                     })}

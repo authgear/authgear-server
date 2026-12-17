@@ -165,7 +165,9 @@ export function profileGroupFor(
 export function defaultAccessFor(
   isCustom: boolean
 ): UserProfileAttributesAccessControl {
-  return isCustom ? { ...DEFAULT_CUSTOM_ACCESS } : { ...DEFAULT_STANDARD_ACCESS };
+  return isCustom
+    ? { ...DEFAULT_CUSTOM_ACCESS }
+    : { ...DEFAULT_STANDARD_ACCESS };
 }
 
 type Code = "E" | "R" | "H";
@@ -236,7 +238,8 @@ export interface StandardAttributeDescriptor {
 export const STANDARD_SECTIONS: { id: StandardSectionId; labelId: string }[] = [
   {
     id: "identity",
-    labelId: "StandardAttributesConfigurationScreen.section.identity-attributes",
+    labelId:
+      "StandardAttributesConfigurationScreen.section.identity-attributes",
   },
   {
     id: "name",

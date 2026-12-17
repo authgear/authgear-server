@@ -1,9 +1,4 @@
-import React, {
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from "react";
+import React, { useCallback, useContext, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import cn from "classnames";
 import { produce } from "immer";
@@ -48,7 +43,8 @@ interface FormState {
 }
 
 function constructFormState(config: PortalAPIAppConfig): FormState {
-  const stdList = config.user_profile?.standard_attributes?.access_control ?? [];
+  const stdList =
+    config.user_profile?.standard_attributes?.access_control ?? [];
   const stdMap: Record<string, UserProfileAttributesAccessControl> = {};
   for (const desc of STANDARD_ATTRIBUTES) {
     const found = stdList.find((item) => item.pointer === desc.pointer);
@@ -135,7 +131,7 @@ function UserProfileConfigurationScreenContent({
         setActiveTab("custom");
       }
       const access = isStandard
-        ? (state.standardAccess[id] ?? ALL_HIDDEN_ACCESS)
+        ? state.standardAccess[id] ?? ALL_HIDDEN_ACCESS
         : state.customAttributes.find((attr) => attr.id === id)?.access_control;
       if (access && isAllHidden(access)) {
         setFilterGroups((prev) => {
