@@ -310,7 +310,7 @@
 .userinfoPre {
   margin: 0;
   padding: 4px 0 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--code-font-family, monospace);
   font-size: 12px;
   line-height: 18px;
   overflow-x: auto;
@@ -374,7 +374,7 @@
 }
 
 .hiddenClaim {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--code-font-family, monospace);
   color: var(--gray-12);
 }
 
@@ -515,6 +515,7 @@
   background-color: var(--gray-a4);
 }
 
+/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- ignore the style if focus-visible is not supported */
 .hiddenBadge:focus-visible {
   outline: 2px solid var(--accent-8);
   outline-offset: 1px;
@@ -638,10 +639,6 @@
   line-height: 16px;
 }
 
-.summaryTable th:not(:first-child) {
-  width: 84px;
-}
-
 .summaryTable th {
   position: sticky;
   top: 0;
@@ -654,21 +651,15 @@
   text-align: left;
 }
 
+.summaryTable th:not(:first-child) {
+  width: 84px;
+}
+
 .summaryTable td {
   padding: 10px;
   border-bottom: 1px solid var(--gray-a4);
   background: var(--color-panel-solid);
   vertical-align: middle;
-}
-
-.summaryTable th:first-child,
-.summaryTable td:first-child {
-  padding-left: 16px;
-}
-
-.summaryTable th:last-child,
-.summaryTable td:last-child {
-  padding-right: 16px;
 }
 
 .summaryCat td {
@@ -683,24 +674,22 @@
   cursor: pointer;
 }
 
-.summaryRow:hover td {
-  background: var(--gray-a2);
-}
-
 .summaryRowSelected td {
   background: var(--accent-a3);
 }
 
-.summaryRowOff .summaryName,
-.summaryRowOff .summaryGroup,
-.summaryRowOff .summaryRole,
-.summaryRowOff .summaryLevel,
-.summaryRowOff .summaryLevelText {
-  color: var(--gray-9);
+.summaryRow:hover td {
+  background: var(--gray-a2);
 }
 
-.summaryRowOff .summaryLevelText::before {
-  background: var(--gray-8);
+.summaryTable th:first-child,
+.summaryTable td:first-child {
+  padding-left: 16px;
+}
+
+.summaryTable th:last-child,
+.summaryTable td:last-child {
+  padding-right: 16px;
 }
 
 .summaryName {
@@ -745,6 +734,23 @@
   flex: none;
 }
 
+.summaryRole {
+  display: none;
+}
+
+/* Before the .levelX dot colors, which must still win on an off row. */
+.summaryRowOff .summaryName,
+.summaryRowOff .summaryGroup,
+.summaryRowOff .summaryRole,
+.summaryRowOff .summaryLevel,
+.summaryRowOff .summaryLevelText {
+  color: var(--gray-9);
+}
+
+.summaryRowOff .summaryLevelText::before {
+  background: var(--gray-8);
+}
+
 .levelEdit .summaryLevelText::before {
   background: var(--green-9);
 }
@@ -757,10 +763,7 @@
   background: var(--gray-8);
 }
 
-.summaryRole {
-  display: none;
-}
-
+/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- progressive enhancement: narrow-container layout */
 @container preview (max-width: 420px) {
   .summaryTable thead {
     display: none;

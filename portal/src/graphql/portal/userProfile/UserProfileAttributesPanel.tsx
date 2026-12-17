@@ -903,6 +903,7 @@ function AttributeRow({
       data-up-row={row.id}
       className={cn(
         styles.row,
+        reorderable && styles.rowReorderable,
         selected && styles.rowSelected,
         dragging && styles.rowDragging,
         dropTarget && styles.rowDropTarget

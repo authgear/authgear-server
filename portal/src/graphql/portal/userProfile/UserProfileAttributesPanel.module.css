@@ -147,13 +147,13 @@
   cursor: pointer;
 }
 
-.selectTrigger:hover:not(:disabled) {
-  border-color: var(--gray-a7);
-}
-
 .selectTrigger:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.selectTrigger:hover:not(:disabled) {
+  border-color: var(--gray-a7);
 }
 
 .filterLabel {
@@ -373,13 +373,6 @@
   display: inline;
 }
 
-.hiddenItem .changedDot {
-  display: inline-block;
-  vertical-align: middle;
-  margin-right: 4px;
-  margin-top: -1px;
-}
-
 .hiddenNameHl {
   display: inline;
   padding: 1px 4px;
@@ -439,6 +432,7 @@
   display: grid;
   grid-template-rows: 1fr;
   opacity: 1;
+  /* stylelint-disable-next-line plugin/no-unsupported-browser-features -- progressive enhancement: the row collapses without animation */
   transition: grid-template-rows 300ms ease-out, opacity 260ms ease-out;
 }
 
@@ -476,24 +470,16 @@
   box-shadow: none;
 }
 
-.rowOff .rowName {
-  color: var(--gray-11);
-}
-
-.rowOff .rowDesc {
-  color: var(--gray-9);
-}
-
 .rowManaging {
   grid-template-columns: minmax(0, 1fr) auto;
   cursor: default;
 }
 
-.row:has(.dragHandle) {
+.row.rowReorderable {
   grid-template-columns: 20px minmax(0, 1fr) minmax(132px, 176px);
 }
 
-.rowManaging:has(.dragHandle) {
+.rowManaging.rowReorderable {
   grid-template-columns: 20px minmax(0, 1fr) auto;
 }
 
@@ -513,6 +499,7 @@
   height: 24px;
   border-radius: 4px;
   color: var(--gray-10);
+  /* stylelint-disable-next-line plugin/no-unsupported-browser-features -- cosmetic cursor only */
   cursor: grab;
   flex: none;
 }
@@ -570,12 +557,27 @@
   color: var(--gray-11);
 }
 
+.rowOff .rowName {
+  color: var(--gray-11);
+}
+
+.rowOff .rowDesc {
+  color: var(--gray-9);
+}
+
 .changedDot {
   width: 6px;
   height: 6px;
   border-radius: 999px;
   background: var(--accent-9);
   flex: none;
+}
+
+.hiddenItem .changedDot {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 4px;
+  margin-top: -1px;
 }
 
 .groupTrigger {
@@ -597,13 +599,13 @@
   flex: none;
 }
 
-.groupTrigger:hover:not(:disabled) {
-  border-color: var(--gray-a7);
-}
-
 .groupTrigger:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.groupTrigger:hover:not(:disabled) {
+  border-color: var(--gray-a7);
 }
 
 .groupTriggerName {
@@ -876,11 +878,6 @@
   cursor: pointer;
 }
 
-.groupOption > .optionLevel,
-.groupOption > .youChoose {
-  padding-left: 10px;
-}
-
 .groupOption:last-child {
   border-bottom: 0;
 }
@@ -898,21 +895,6 @@
   background: var(--accent-9);
   color: var(--accent-contrast);
   border-bottom-color: color-mix(in srgb, var(--accent-contrast) 28%, transparent);
-}
-
-.groupOptionActive .checkSlot,
-.groupOptionActive .optionTitle,
-.groupOptionActive .optionLevel {
-  color: var(--accent-contrast);
-}
-
-.groupOptionActive .optionDesc,
-.groupOptionActive .youChoose {
-  color: color-mix(in srgb, var(--accent-contrast) 82%, transparent);
-}
-
-.groupOptionActive .optionLevel::before {
-  background: var(--accent-contrast);
 }
 
 .checkSlot {
@@ -994,6 +976,26 @@
   font-size: 12px;
   line-height: 16px;
   color: var(--gray-10);
+}
+
+.groupOption > .optionLevel,
+.groupOption > .youChoose {
+  padding-left: 10px;
+}
+
+.groupOptionActive .checkSlot,
+.groupOptionActive .optionTitle,
+.groupOptionActive .optionLevel {
+  color: var(--accent-contrast);
+}
+
+.groupOptionActive .optionDesc,
+.groupOptionActive .youChoose {
+  color: color-mix(in srgb, var(--accent-contrast) 82%, transparent);
+}
+
+.groupOptionActive .optionLevel::before {
+  background: var(--accent-contrast);
 }
 
 .customEdit {
@@ -1093,6 +1095,7 @@
   gap: 8px;
 }
 
+/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- progressive enhancement: narrow-container layout */
 @container draft-group (max-width: 580px) {
   .groupMenuHead {
     display: none;
@@ -1150,6 +1153,7 @@
   }
 }
 
+/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- progressive enhancement: narrow-container layout */
 @container draft-group (max-width: 360px) {
   .optionCopy {
     flex-direction: column;
@@ -1161,6 +1165,7 @@
   }
 }
 
+/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- progressive enhancement: narrow-container layout */
 @container attr-panel (max-width: 480px) {
   .row {
     grid-template-columns: minmax(0, 1fr);
@@ -1169,10 +1174,10 @@
   .rowManaging {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .row:has(.dragHandle) {
+  .row.rowReorderable {
     grid-template-columns: 20px minmax(0, 1fr);
   }
-  .row:has(.dragHandle) > :last-child {
+  .row.rowReorderable > :last-child {
     grid-column: 1 / -1;
   }
   .groupTrigger {
@@ -1195,10 +1200,10 @@
   .rowManaging {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .row:has(.dragHandle) {
+  .row.rowReorderable {
     grid-template-columns: 20px minmax(0, 1fr);
   }
-  .row:has(.dragHandle) > :last-child {
+  .row.rowReorderable > :last-child {
     grid-column: 1 / -1;
   }
   .groupTrigger {

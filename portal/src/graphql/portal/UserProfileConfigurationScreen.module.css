@@ -84,6 +84,7 @@
   overflow: hidden;
 }
 
+/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- progressive enhancement: tighter spacing only */
 @container workspace-page (max-width: 1000px) {
   .split {
     gap: 24px;
@@ -125,6 +126,8 @@
 
 @media (max-width: 640px) {
   .form {
+    height: calc(100vh - var(--screen-header-height, 48px));
+    /* stylelint-disable-next-line plugin/no-unsupported-browser-features -- 100vh above is the fallback */
     height: calc(100dvh - var(--screen-header-height, 48px));
     flex: none;
     overflow: hidden;
