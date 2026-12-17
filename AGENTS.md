@@ -203,6 +203,18 @@ The **PR number is appended** to the subject of the squash-merge commit (added b
 - If the work is tracked in Linear, add `ref DEV-XXXX` in the body.
 - Keep individual (pre-merge) commits atomic and self-describing — the history shows a typical sequence: implementation plan → wiring / DI → service layer → handler stubs → real implementation → `.vettedpositions` update.
 
+### Before every commit
+
+No git hook enforces formatting or linting; CI is the first thing that does. So before each commit, for every package the staged files touch:
+
+| Touched | Run |
+|---|---|
+| `portal/` | `make -C portal fmt`, then `make -C portal lint` (typecheck, eslint, stylelint, prettier) |
+| `authui/` | `make -C authui fmt`, then `make -C authui lint` |
+| Go (`cmd/`, `pkg/`) | `make fmt`, then `go build` and `go vet` on the touched packages |
+
+Commit only when these pass. If `fmt` rewrites files you did not change, leave them out of the commit and mention it. Do not silence a stylelint or eslint rule to pass: fix the code, and use a `-- reason` disable comment only for a browser feature that degrades harmlessly.
+
 ### Pull requests
 
 - Push branches to your **personal fork**, not to `origin` (the upstream repo).
@@ -222,6 +234,6 @@ The **PR number is appended** to the subject of the squash-merge commit (added b
 
 - If the change can break a working deployment, confirm `docs/BREAKING-CHANGES.md` has an entry under `## [Unreleased]` — see [Breaking changes](#breaking-changes).
 - Go changes: run `go test` on the affected package(s), and wider tests if the change is shared infrastructure.
-- Frontend changes: run the relevant `npm run build` or `npm run typecheck` command in the affected package.
+- Frontend changes: run `make -C <package> lint` and `npm run build` in the affected package. Typecheck alone misses eslint, stylelint and prettier failures. See [Before every commit](#before-every-commit).
 - Generated files: rerun the generator that owns the file, not a manual edit.
 - **Before marking any code change complete, run the `review-pr` skill on the diff and resolve every Bugs/Security/Performance/Code quality finding it reports** (or, if a finding is a false positive, say why). `review-pr` also runs the CI-equivalent lint/typecheck/test/build commands for every touched package — a change isn't complete until those pass, not just until the code "looks right." Don't rely on skills like `update-portal-ui` alone to catch issues: those encode specific known pitfalls, not a general correctness/performance/security review — `review-pr` is the general-purpose gate that catches what the narrower skills don't anticipate.
