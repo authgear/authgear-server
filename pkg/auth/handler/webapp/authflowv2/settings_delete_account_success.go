@@ -25,11 +25,18 @@ func ConfigureAuthflowV2SettingsDeleteAccountSuccessRoute(route httproute.Route)
 		WithPathPattern("/settings/delete_account/success")
 }
 
+type AuthflowV2SettingsDeleteAccountSuccessViewModel struct {
+	ShowDoneButton bool
+}
+
 type AuthflowV2SettingsDeleteAccountSuccessHandler struct {
 	ControllerFactory         handlerwebapp.ControllerFactory
 	BaseViewModel             *viewmodels.BaseViewModeler
 	Renderer                  handlerwebapp.Renderer
 	AccountDeletion           *config.AccountDeletionConfig
+	UIConfig                  *config.UIConfig
+	AppHostSuffixes           config.AppHostSuffixes
+	TrustProxy                config.TrustProxy
 	Clock                     clock.Clock
 	UIInfoResolver            SettingsDeleteAccountSuccessUIInfoResolver
 	AuthenticationInfoService SettingsDeleteAccountSuccessAuthenticationInfoService
@@ -43,7 +50,19 @@ type SettingsDeleteAccountSuccessAuthenticationInfoService interface {
 	Get(ctx context.Context, entryID string) (entry *authenticationinfo.Entry, err error)
 }
 
-func (h *AuthflowV2SettingsDeleteAccountSuccessHandler) GetData(r *http.Request, rw http.ResponseWriter) (map[string]any, error) {
+// doneRedirectURI is where Done leads outside a settings action.
+// The account's sessions are gone by now, so /login is only usable when direct access is allowed.
+func (h *AuthflowV2SettingsDeleteAccountSuccessHandler) doneRedirectURI(r *http.Request) (string, bool) {
+	if h.UIConfig.DefaultPostLogoutRedirectURI != "" {
+		return h.UIConfig.DefaultPostLogoutRedirectURI, true
+	}
+	if !handlerwebapp.IsDirectAccessDisabled(r, h.AppHostSuffixes, h.TrustProxy, h.UIConfig) {
+		return AuthflowV2RouteLogin, true
+	}
+	return "", false
+}
+
+func (h *AuthflowV2SettingsDeleteAccountSuccessHandler) GetData(r *http.Request, rw http.ResponseWriter, webSession *webapp.Session) (map[string]any, error) {
 	data := map[string]any{}
 
 	// BaseViewModel
@@ -58,6 +77,12 @@ func (h *AuthflowV2SettingsDeleteAccountSuccessHandler) GetData(r *http.Request,
 	}
 	viewmodels.Embed(data, deleteAccountViewModel)
 
+	// A settings action always has a destination: the SDK's redirect URI.
+	_, hasDoneRedirectURI := h.doneRedirectURI(r)
+	viewmodels.Embed(data, AuthflowV2SettingsDeleteAccountSuccessViewModel{
+		ShowDoneButton: webSession != nil || hasDoneRedirectURI,
+	})
+
 	return data, nil
 }
 
@@ -69,17 +94,16 @@ func (h *AuthflowV2SettingsDeleteAccountSuccessHandler) ServeHTTP(w http.Respons
 	}
 	defer ctrl.ServeWithoutDBTx(r.Context())
 
-	ctrl.GetWithSettingsActionWebSession(r, func(ctx context.Context, _ *webapp.Session) error {
-		data, err := h.GetData(r, w)
+	ctrl.GetWithSettingsActionWebSession(r, func(ctx context.Context, webSession *webapp.Session) error {
+		data, err := h.GetData(r, w, webSession)
 		if err != nil {
-			return nil
+			return err
 		}
 		h.Renderer.RenderHTML(w, r, TemplateWebSettingsV2DeleteAccountSuccessHTML, data)
 		return nil
 	})
 
 	ctrl.PostActionWithSettingsActionWebSession("", r, func(ctx context.Context, webSession *webapp.Session) error {
-		redirectURI := "/login"
 		settingsActionResult, ok, err := ctrl.CreateSettingsActionResult(ctx, webSession)
 		if err != nil {
 			return err
@@ -89,6 +113,12 @@ func (h *AuthflowV2SettingsDeleteAccountSuccessHandler) ServeHTTP(w http.Respons
 			// redirect to oauth callback
 			settingsActionResult.WriteResponse(w, r)
 			return nil
+		}
+
+		redirectURI, ok := h.doneRedirectURI(r)
+		if !ok {
+			// The page renders no Done button in this case.
+			return webapp.ErrInvalidSession
 		}
 
 		result := &webapp.SettingsCompletedResult{Result: &webapp.Result{

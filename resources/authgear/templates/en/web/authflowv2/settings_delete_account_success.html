@@ -21,6 +21,7 @@
     <p class="settings-description text-center">
       {{ translate "v2.page.settings-delete-account-success.default.description" (dict "date" $.ExpectedAccountDeletionTime "rfc3339" (rfc3339 $.ExpectedAccountDeletionTime)) }}
     </p>
+    {{ if $.ShowDoneButton }}
     <button
       class="primary-btn w-full"
       type="submit"
@@ -29,6 +30,7 @@
     >
       {{ translate "v2.page.settings-delete-account-success.default.done-button-label" nil }}
     </button>
+    {{ end }}
   </div>
 </form>
 {{ end }}

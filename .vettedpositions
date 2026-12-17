@@ -60,7 +60,7 @@
 /pkg/auth/handler/saml/logout.go:624:31: requestcontext
 /pkg/auth/handler/webapp/account_status.go:48:27: requestcontext
 /pkg/auth/handler/webapp/app_static_assets.go:40:33: requestcontext
-/pkg/auth/handler/webapp/auth_entry_point_middleware.go:35:10: requestcontext
+/pkg/auth/handler/webapp/auth_entry_point_middleware.go:43:10: requestcontext
 /pkg/auth/handler/webapp/authflow_change_password.go:96:26: requestcontext
 /pkg/auth/handler/webapp/authflow_controller.go:1069:30: requestcontext
 /pkg/auth/handler/webapp/authflow_controller.go:1074:24: requestcontext
@@ -127,7 +127,7 @@
 /pkg/auth/handler/webapp/authflowv2/settings_change_password.go:83:30: requestcontext
 /pkg/auth/handler/webapp/authflowv2/settings_delete_account.go:102:30: requestcontext
 /pkg/auth/handler/webapp/authflowv2/settings_delete_account.go:104:39: requestcontext
-/pkg/auth/handler/webapp/authflowv2/settings_delete_account_success.go:70:30: requestcontext
+/pkg/auth/handler/webapp/authflowv2/settings_delete_account_success.go:95:30: requestcontext
 /pkg/auth/handler/webapp/authflowv2/settings_identity_add_email.go:80:30: requestcontext
 /pkg/auth/handler/webapp/authflowv2/settings_identity_add_phone.go:87:30: requestcontext
 /pkg/auth/handler/webapp/authflowv2/settings_identity_change_primary_email.go:109:30: requestcontext
