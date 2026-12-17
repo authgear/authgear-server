@@ -230,7 +230,7 @@ export interface StandardAttributeDescriptor {
   descriptionId: string;
   section: StandardSectionId;
   claim: string;
-  format: string;
+  formatId: string;
   endUserLabelId: string;
   kind: "text" | "select" | "date" | "gender" | "picture";
 }
@@ -264,7 +264,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.email",
     section: "identity",
     claim: "email",
-    format: "String",
+    formatId: "UserProfile.preview.format.string",
     endUserLabelId: "UserProfile.preview.end-user.label.email",
     kind: "text",
   },
@@ -275,7 +275,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.phone_number",
     section: "identity",
     claim: "phone_number",
-    format: "String",
+    formatId: "UserProfile.preview.format.string",
     endUserLabelId: "UserProfile.preview.end-user.label.phone_number",
     kind: "text",
   },
@@ -286,7 +286,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.preferred_username",
     section: "identity",
     claim: "preferred_username",
-    format: "String",
+    formatId: "UserProfile.preview.format.string",
     endUserLabelId: "UserProfile.preview.end-user.label.preferred_username",
     kind: "text",
   },
@@ -297,7 +297,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.name",
     section: "name",
     claim: "name",
-    format: "String",
+    formatId: "UserProfile.preview.format.string",
     endUserLabelId: "UserProfile.preview.end-user.label.name",
     kind: "text",
   },
@@ -308,7 +308,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.given_name",
     section: "name",
     claim: "given_name",
-    format: "String",
+    formatId: "UserProfile.preview.format.string",
     endUserLabelId: "UserProfile.preview.end-user.label.given_name",
     kind: "text",
   },
@@ -319,7 +319,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.family_name",
     section: "name",
     claim: "family_name",
-    format: "String",
+    formatId: "UserProfile.preview.format.string",
     endUserLabelId: "UserProfile.preview.end-user.label.family_name",
     kind: "text",
   },
@@ -330,7 +330,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.middle_name",
     section: "name",
     claim: "middle_name",
-    format: "String",
+    formatId: "UserProfile.preview.format.string",
     endUserLabelId: "UserProfile.preview.end-user.label.middle_name",
     kind: "text",
   },
@@ -341,7 +341,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.nickname",
     section: "name",
     claim: "nickname",
-    format: "String",
+    formatId: "UserProfile.preview.format.string",
     endUserLabelId: "UserProfile.preview.end-user.label.nickname",
     kind: "text",
   },
@@ -352,7 +352,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.profile",
     section: "profile",
     claim: "profile",
-    format: "URL String",
+    formatId: "UserProfile.preview.format.url",
     endUserLabelId: "UserProfile.preview.end-user.label.profile",
     kind: "text",
   },
@@ -363,7 +363,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.picture",
     section: "profile",
     claim: "picture",
-    format: "URL String",
+    formatId: "UserProfile.preview.format.url",
     endUserLabelId: "UserProfile.preview.end-user.label.picture",
     kind: "picture",
   },
@@ -374,7 +374,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.website",
     section: "profile",
     claim: "website",
-    format: "URL String",
+    formatId: "UserProfile.preview.format.url",
     endUserLabelId: "UserProfile.preview.end-user.label.website",
     kind: "text",
   },
@@ -385,7 +385,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.gender",
     section: "profile",
     claim: "gender",
-    format: "male, female or custom string",
+    formatId: "UserProfile.preview.format.gender",
     endUserLabelId: "UserProfile.preview.end-user.label.gender",
     kind: "gender",
   },
@@ -396,7 +396,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.birthdate",
     section: "profile",
     claim: "birthdate",
-    format: "Date in YYYY-MM-DD",
+    formatId: "UserProfile.preview.format.date",
     endUserLabelId: "UserProfile.preview.end-user.label.birthdate",
     kind: "date",
   },
@@ -407,7 +407,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.address",
     section: "profile",
     claim: "address",
-    format: "JSON Object",
+    formatId: "UserProfile.preview.format.json-object",
     endUserLabelId: "UserProfile.preview.end-user.label.address",
     kind: "text",
   },
@@ -418,7 +418,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.zoneinfo",
     section: "local",
     claim: "zoneinfo",
-    format: "tz database zone name",
+    formatId: "UserProfile.preview.format.zoneinfo",
     endUserLabelId: "UserProfile.preview.end-user.label.zoneinfo",
     kind: "select",
   },
@@ -429,7 +429,7 @@ export const STANDARD_ATTRIBUTES: StandardAttributeDescriptor[] = [
     descriptionId: "standard-attribute.description.locale",
     section: "local",
     claim: "locale",
-    format: "BCP47 language tag",
+    formatId: "UserProfile.preview.format.locale",
     endUserLabelId: "UserProfile.preview.end-user.label.locale",
     kind: "select",
   },
@@ -543,26 +543,17 @@ export const SAMPLE_STANDARD_VALUES: Record<string, string> = {
   "/locale": "",
 };
 
-export function customClaimFormat(type: CustomAttributeType): string {
-  switch (type) {
-    case "number":
-      return "Number";
-    case "integer":
-      return "Integer";
-    case "url":
-      return "URL String";
-    case "email":
-      return "Email";
-    case "phone_number":
-      return "Phone number";
-    case "country_code":
-      return "Country code";
-    case "boolean":
-      return "Boolean";
-    default:
-      return "String";
-  }
-}
+export const CUSTOM_CLAIM_FORMAT_ID: Record<CustomAttributeType, string> = {
+  string: "UserProfile.preview.format.string",
+  enum: "UserProfile.preview.format.string",
+  number: "UserProfile.preview.format.number",
+  integer: "UserProfile.preview.format.integer",
+  url: "UserProfile.preview.format.url",
+  email: "UserProfile.preview.format.email",
+  phone_number: "UserProfile.preview.format.phone-number",
+  country_code: "UserProfile.preview.format.country-code",
+  boolean: "UserProfile.preview.format.boolean",
+};
 
 export const USERINFO_DOCS =
   "https://docs.authgear.com/integration/user-profiles/user-profile";

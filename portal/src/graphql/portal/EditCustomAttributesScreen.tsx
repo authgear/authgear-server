@@ -1,5 +1,5 @@
 import React, { useCallback, useContext, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import cn from "classnames";
 import { produce } from "immer";
 import { ChevronLeftIcon } from "@radix-ui/react-icons";
@@ -299,6 +299,16 @@ const EditCustomAttributesScreen: React.VFC =
 
     if (form.loadError) {
       return <ShowError error={form.loadError} onRetry={form.reload} />;
+    }
+
+    // Reachable by URL even with nothing to edit; the content assumes an entry.
+    if (configForm.initialState.entries.length === 0) {
+      return (
+        <Navigate
+          to={`/project/${appID}/configuration/user-profile?tab=custom`}
+          replace={true}
+        />
+      );
     }
 
     return (

@@ -43,7 +43,7 @@ import {
   STANDARD_SECTIONS,
   USERINFO_DOCS,
   UserProfileRole,
-  customClaimFormat,
+  CUSTOM_CLAIM_FORMAT_ID,
   isAllHidden,
   isDefaultFilterGroups,
   profileGroupFor,
@@ -566,6 +566,17 @@ function PortalAdminPreview({
   );
 }
 
+type UserInfoLine =
+  | { kind: "open"; claim?: string }
+  | { kind: "close"; depth: number }
+  | {
+      kind: "claim";
+      depth: number;
+      id?: string;
+      claim: string;
+      formatId: string;
+    };
+
 function TokenBearerPreview({
   selectedId,
   onSelect,
@@ -591,7 +602,7 @@ function TokenBearerPreview({
     return {
       id: item.pointer,
       claim: item.claim,
-      format: item.format,
+      formatId: item.formatId,
       label: renderToString(item.nameId),
       hidden: access.bearer === "hidden",
     };
@@ -604,7 +615,7 @@ function TokenBearerPreview({
       return {
         id: attr.id,
         claim: name,
-        format: customClaimFormat(attr.type),
+        formatId: CUSTOM_CLAIM_FORMAT_ID[attr.type],
         label: name,
         hidden: attr.access_control.bearer === "hidden",
       };
@@ -613,15 +624,50 @@ function TokenBearerPreview({
   const rows = [...standardRows, ...customRows];
   const visible = rows.filter((row) => !row.hidden);
   const hidden = rows.filter((row) => row.hidden);
+  const visibleCustom = customRows.filter((row) => !row.hidden);
 
-  const entries: { id?: string; claim: string; format: string }[] = [
-    { claim: "sub", format: "String" },
-    ...visible.map((row) => ({
-      id: row.id,
-      claim: row.claim,
-      format: row.format,
-    })),
-    { claim: "updated_at", format: "Number" },
+  // Mirrors IDTokenIssuer.GetUserInfo: custom attributes nest under one claim.
+  const lines: UserInfoLine[] = [
+    { kind: "open" },
+    {
+      kind: "claim",
+      depth: 1,
+      claim: "sub",
+      formatId: "UserProfile.preview.format.string",
+    },
+    ...standardRows
+      .filter((row) => !row.hidden)
+      .map(
+        (row): UserInfoLine => ({
+          kind: "claim",
+          depth: 1,
+          id: row.id,
+          claim: row.claim,
+          formatId: row.formatId,
+        })
+      ),
+    {
+      kind: "claim",
+      depth: 1,
+      claim: "updated_at",
+      formatId: "UserProfile.preview.format.number",
+    },
+    ...(visibleCustom.length > 0
+      ? [
+          { kind: "open", claim: "custom_attributes" } as const,
+          ...visibleCustom.map(
+            (row): UserInfoLine => ({
+              kind: "claim",
+              depth: 2,
+              id: row.id,
+              claim: row.claim,
+              formatId: row.formatId,
+            })
+          ),
+          { kind: "close", depth: 1 } as const,
+        ]
+      : []),
+    { kind: "close", depth: 0 },
   ];
 
   if (filterGroups.length > 0 && visible.length === 0 && hidden.length === 0) {
@@ -647,44 +693,75 @@ function TokenBearerPreview({
         </div>
         <pre className={styles.userinfoPre}>
           <code>
-            <span className={styles.codeLine}>
-              <span className={styles.lineNum}>1</span>
-              <span className={styles.tokPunc}>{"{"}</span>
-            </span>
-            {entries.map((entry, idx) => {
-              const selected = entry.id != null && entry.id === selectedId;
+            {lines.map((line, idx) => {
+              const next = lines[idx + 1] as UserInfoLine | undefined;
+              const comma =
+                next != null &&
+                next.kind !== "close" &&
+                (line.kind === "claim" ||
+                  (line.kind === "close" && line.depth > 0))
+                  ? ","
+                  : "";
+              const lineNum = <span className={styles.lineNum}>{idx + 1}</span>;
+              if (line.kind === "open") {
+                return (
+                  <span key={idx} className={styles.codeLine}>
+                    {lineNum}
+                    <span className={styles.lineBody}>
+                      {line.claim != null ? (
+                        <>
+                          {"  "}
+                          <span className={styles.tokKey}>
+                            &quot;{line.claim}&quot;
+                          </span>
+                          <span className={styles.tokPunc}>: </span>
+                        </>
+                      ) : null}
+                      <span className={styles.tokPunc}>{"{"}</span>
+                    </span>
+                  </span>
+                );
+              }
+              if (line.kind === "close") {
+                return (
+                  <span key={idx} className={styles.codeLine}>
+                    {lineNum}
+                    <span className={styles.lineBody}>
+                      {"  ".repeat(line.depth)}
+                      <span className={styles.tokPunc}>{"}"}</span>
+                      {comma}
+                    </span>
+                  </span>
+                );
+              }
+              const { id } = line;
+              const selected = id != null && id === selectedId;
               return (
                 <span
-                  key={`${entry.claim}-${idx}`}
-                  data-up-preview={entry.id}
+                  key={idx}
+                  data-up-preview={id}
                   className={cn(
                     styles.codeLine,
-                    entry.id != null && styles.codeLinePickable,
+                    id != null && styles.codeLinePickable,
                     selected && styles.isSelected
                   )}
-                  onClick={
-                    entry.id != null ? () => onSelect(entry.id!) : undefined
-                  }
+                  onClick={id != null ? () => onSelect(id) : undefined}
                 >
-                  <span className={styles.lineNum}>{idx + 2}</span>
+                  {lineNum}
                   <span className={styles.lineBody}>
-                    {"  "}
+                    {"  ".repeat(line.depth)}
                     <span className={styles.tokKey}>
-                      &quot;{entry.claim}&quot;
+                      &quot;{line.claim}&quot;
                     </span>
                     <span className={styles.tokPunc}>: </span>
                     <span className={styles.tokType}>
-                      &quot;{entry.format}&quot;
+                      &quot;{renderToString(line.formatId)}&quot;
                     </span>
-                    {idx === entries.length - 1 ? "" : ","}
+                    {comma}
                   </span>
                 </span>
               );
             })}
-            <span className={styles.codeLine}>
-              <span className={styles.lineNum}>{entries.length + 2}</span>
-              <span className={styles.tokPunc}>{"}"}</span>
-            </span>
           </code>
         </pre>
       </div>
@@ -706,7 +783,9 @@ function TokenBearerPreview({
                 onClick={() => onSelect(row.id)}
               >
                 <span className={styles.hiddenClaim}>{row.claim}</span>
-                <span className={styles.hiddenType}>{row.format}</span>
+                <span className={styles.hiddenType}>
+                  <FormattedMessage id={row.formatId} />
+                </span>
                 <span className={styles.hiddenLabel}>{row.label}</span>
               </div>
             ))}
