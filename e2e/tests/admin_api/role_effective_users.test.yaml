@@ -1,0 +1,94 @@
+name: Role.effectiveUsers lists users who have the role directly or through a group, once each
+before:
+  - type: custom_sql
+    custom_sql:
+      path: role_effective_users.sql
+steps:
+  - name: list_all
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        query {
+          node(id: "{{ nodeID "Role" (printf "%s-role-reader" .AppID) }}") {
+            ... on Role {
+              effectiveUsers(first: 10) {
+                edges { node { id } }
+              }
+            }
+          }
+        }
+    admin_api_output:
+      result: |
+        {
+          "data": {
+            "node": {
+              "effectiveUsers": {
+                "edges": [
+                  { "node": { "id": "{{ nodeID "User" (printf "%s-user-a" .AppID) }}" } },
+                  { "node": { "id": "{{ nodeID "User" (printf "%s-user-b" .AppID) }}" } },
+                  { "node": { "id": "{{ nodeID "User" (printf "%s-user-c" .AppID) }}" } }
+                ]
+              }
+            }
+          }
+        }
+
+  - name: first_page
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        query {
+          node(id: "{{ nodeID "Role" (printf "%s-role-reader" .AppID) }}") {
+            ... on Role {
+              effectiveUsers(first: 2) {
+                edges { cursor node { id } }
+                pageInfo { hasNextPage }
+              }
+            }
+          }
+        }
+    admin_api_output:
+      result: |
+        {
+          "data": {
+            "node": {
+              "effectiveUsers": {
+                "edges": [
+                  { "cursor": "[[string]]", "node": { "id": "{{ nodeID "User" (printf "%s-user-a" .AppID) }}" } },
+                  { "cursor": "[[string]]", "node": { "id": "{{ nodeID "User" (printf "%s-user-b" .AppID) }}" } }
+                ],
+                "pageInfo": { "hasNextPage": true }
+              }
+            }
+          }
+        }
+
+  - name: second_page
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        query {
+          node(id: "{{ nodeID "Role" (printf "%s-role-reader" .AppID) }}") {
+            ... on Role {
+              effectiveUsers(first: 2, after: "{{ (index .steps.first_page.result.data.node.effectiveUsers.edges 1).cursor }}") {
+                edges { node { id } }
+              }
+            }
+          }
+        }
+    admin_api_output:
+      result: |
+        {
+          "data": {
+            "node": {
+              "effectiveUsers": {
+                "edges": [
+                  { "node": { "id": "{{ nodeID "User" (printf "%s-user-c" .AppID) }}" } }
+                ]
+              }
+            }
+          }
+        }

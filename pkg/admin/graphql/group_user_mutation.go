@@ -83,6 +83,16 @@ var _ = registerMutationField(
 				return nil, err
 			}
 
+			group, err := gqlCtx.RolesGroupsFacade.GetGroup(ctx, groupID)
+			if err != nil {
+				return nil, err
+			}
+
+			err = gqlCtx.Events.DispatchEventOnCommit(ctx, nonblocking.NewGroupUserAddedEventPayload([]*model.Group{group}, userIDs))
+			if err != nil {
+				return nil, err
+			}
+
 			return graphqlutil.NewLazyValue(map[string]any{
 				"group": gqlCtx.Groups.Load(ctx, groupID),
 			}).Value, nil
@@ -157,6 +167,16 @@ var _ = registerMutationField(
 				UserIDs: userIDs,
 				GroupID: groupID,
 			})
+			if err != nil {
+				return nil, err
+			}
+
+			group, err := gqlCtx.RolesGroupsFacade.GetGroup(ctx, groupID)
+			if err != nil {
+				return nil, err
+			}
+
+			err = gqlCtx.Events.DispatchEventOnCommit(ctx, nonblocking.NewGroupUserRemovedEventPayload([]*model.Group{group}, userIDs))
 			if err != nil {
 				return nil, err
 			}
@@ -241,6 +261,11 @@ var _ = registerMutationField(
 				return nil, err
 			}
 
+			err = gqlCtx.Events.DispatchEventOnCommit(ctx, nonblocking.NewGroupUserAddedEventPayload(groups, []string{userID}))
+			if err != nil {
+				return nil, err
+			}
+
 			return graphqlutil.NewLazyValue(map[string]any{
 				"user": gqlCtx.Users.Load(ctx, userID),
 			}).Value, nil
@@ -317,6 +342,11 @@ var _ = registerMutationField(
 				UserID_:  userID,
 				GroupIDs: slice.Map(groups, func(g *model.Group) string { return g.ID }),
 			})
+			if err != nil {
+				return nil, err
+			}
+
+			err = gqlCtx.Events.DispatchEventOnCommit(ctx, nonblocking.NewGroupUserRemovedEventPayload(groups, []string{userID}))
 			if err != nil {
 				return nil, err
 			}
