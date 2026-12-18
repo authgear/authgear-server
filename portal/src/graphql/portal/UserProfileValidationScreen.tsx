@@ -258,6 +258,7 @@ function UserProfileValidationScreenContent({
             </nav>
 
             <SettingsSectionCard
+              stackWhenNarrow={true}
               title={
                 <FormattedMessage
                   id="UserProfile.validation.card.title"

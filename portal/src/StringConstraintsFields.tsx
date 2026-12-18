@@ -179,30 +179,33 @@ export function StringConstraintsFields({
         <Text as="p" size="2" weight="medium">
           <FormattedMessage id="StringConstraintsFields.characters" />
         </Text>
-        <CheckboxCards.Root
-          size="1"
-          columns={{ initial: "2", sm: "4" }}
-          value={selected}
-          onValueChange={onCharacters}
-        >
-          {ALLOWED_CHARACTERS.map((c) => (
-            <CheckboxCards.Item
-              key={c}
-              value={c}
-              // The last kind on stays: none would allow nothing.
-              disabled={isLastOn(c)}
-            >
-              <span className={styles.characterCard}>
-                <Text size="2" weight="medium">
-                  {renderToString(characterMessageIDs[c])}
-                </Text>
-                <Text size="1" color="gray">
-                  {renderToString(characterExampleMessageIDs[c])}
-                </Text>
-              </span>
-            </CheckboxCards.Item>
-          ))}
-        </CheckboxCards.Root>
+        <div className={styles.characters}>
+          <CheckboxCards.Root
+            className={styles.characterGrid}
+            size="1"
+            columns="1"
+            value={selected}
+            onValueChange={onCharacters}
+          >
+            {ALLOWED_CHARACTERS.map((c) => (
+              <CheckboxCards.Item
+                key={c}
+                value={c}
+                // The last kind on stays: none would allow nothing.
+                disabled={isLastOn(c)}
+              >
+                <span className={styles.characterCard}>
+                  <Text size="2" weight="medium">
+                    {renderToString(characterMessageIDs[c])}
+                  </Text>
+                  <Text size="1" color="gray">
+                    {renderToString(characterExampleMessageIDs[c])}
+                  </Text>
+                </span>
+              </CheckboxCards.Item>
+            ))}
+          </CheckboxCards.Root>
+        </div>
         <Text as="p" size="1" color="gray">
           <FormattedMessage id="StringConstraintsFields.characters.hint" />
         </Text>
@@ -293,6 +296,7 @@ export function ValidationSection({
 }): React.ReactElement {
   return (
     <SettingsSectionCard
+      stackWhenNarrow={true}
       title={
         <span className={styles.sectionTitle}>
           <FormattedMessage id="StringConstraintsFields.title" />

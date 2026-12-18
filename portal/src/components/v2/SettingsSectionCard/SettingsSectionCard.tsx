@@ -13,6 +13,11 @@ export interface SettingsSectionCardProps {
    * tablet). `stacked`: title above content in a single column.
    */
   layout?: "columns" | "stacked";
+  /**
+   * When the card is around 600px, keep the title on the left but use a
+   * narrower title column. Stack only when the card itself is small.
+   */
+  stackWhenNarrow?: boolean;
   /** Extra classes for the outer card (e.g. grid placement, save-bar clearance). */
   className?: string;
   /** Extra classes for the content column (e.g. the gap between fields). */
@@ -29,11 +34,12 @@ export function SettingsSectionCard({
   title,
   description,
   layout = "columns",
+  stackWhenNarrow = false,
   className,
   contentClassName,
   children,
 }: SettingsSectionCardProps): React.ReactElement {
-  return (
+  const card = (
     <div
       className={cn(
         styles.card,
@@ -59,4 +65,8 @@ export function SettingsSectionCard({
       <div className={cn(styles.content, contentClassName)}>{children}</div>
     </div>
   );
+  if (!stackWhenNarrow) {
+    return card;
+  }
+  return <div className={styles.frame}>{card}</div>;
 }

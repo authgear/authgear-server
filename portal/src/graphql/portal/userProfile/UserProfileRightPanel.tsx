@@ -45,7 +45,6 @@ import {
   UserProfileRole,
   CUSTOM_CLAIM_FORMAT_ID,
   isAllHidden,
-  isDefaultFilterGroups,
   profileGroupFor,
 } from "./model";
 import styles from "./UserProfileRightPanel.module.css";
@@ -61,9 +60,7 @@ function matchesFilterGroups(
   filterGroups: ProfileGroupId[]
 ): boolean {
   return (
-    filterGroups.length === 0 ||
-    isDefaultFilterGroups(filterGroups) ||
-    filterGroups.includes(profileGroupFor(access))
+    filterGroups.length === 0 || filterGroups.includes(profileGroupFor(access))
   );
 }
 
@@ -169,12 +166,22 @@ function RolePreview({
   const { appID } = useParams() as { appID: string };
   const { renderToString } = useContext(Context);
   const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [openedForId, setOpenedForId] = useState<string | null>(null);
   const [prevRole, setPrevRole] = useState<UserProfileRole>(role);
 
   if (prevRole !== role) {
     setPrevRole(role);
     setCategoryId(null);
+    setOpenedForId(null);
+  } else if (categoryId != null && openedForId !== selectedId) {
+    setCategoryId(null);
+    setOpenedForId(null);
   }
+
+  const openCategory = (id: string, attributeId: string) => {
+    setCategoryId(id);
+    setOpenedForId(attributeId);
+  };
 
   const effectiveCategoryId = (() => {
     if (categoryId == null) return null;
@@ -296,7 +303,7 @@ function RolePreview({
           <EndUserListPreview
             selectedId={selectedId}
             onSelect={onSelect}
-            onOpen={setCategoryId}
+            onOpen={openCategory}
             standardAccess={standardAccess}
             customAttributes={customAttributes}
             filterGroups={filterGroups}
@@ -305,9 +312,15 @@ function RolePreview({
         {role === "end_user" && effectiveCategoryId != null ? (
           <EndUserDetailPreview
             selectedId={selectedId}
-            onSelect={onSelect}
+            onSelect={(id) => {
+              setOpenedForId(id);
+              onSelect(id);
+            }}
             categoryId={effectiveCategoryId}
-            onBack={() => setCategoryId(null)}
+            onBack={() => {
+              setCategoryId(null);
+              setOpenedForId(null);
+            }}
             standardAccess={standardAccess}
             customAttributes={customAttributes}
             filterGroups={filterGroups}
@@ -806,7 +819,7 @@ function EndUserListPreview({
 }: {
   selectedId: string;
   onSelect: (id: string) => void;
-  onOpen: (id: string) => void;
+  onOpen: (id: string, attributeId: string) => void;
   standardAccess: Record<string, UserProfileAttributesAccessControl>;
   customAttributes: CustomAttributesAttributeConfig[];
   filterGroups: ProfileGroupId[];
@@ -901,7 +914,7 @@ function EndUserListPreview({
             )}
             onClick={() => {
               onSelect(summaryPointer);
-              onOpen(category.id);
+              onOpen(category.id, summaryPointer);
             }}
           >
             <span>
@@ -933,7 +946,7 @@ function EndUserListPreview({
               )}
               onClick={() => {
                 onSelect(attr.id);
-                onOpen(`custom:${attr.id}`);
+                onOpen(`custom:${attr.id}`, attr.id);
               }}
             >
               <span>{name}</span>
