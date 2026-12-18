@@ -34,7 +34,8 @@ steps:
         "type": "login",
         "name": "default",
         "oauth": {
-          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}"
+          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}",
+          "client_id": "e2econfidential"
         }
       }
     output:
@@ -126,7 +127,8 @@ steps:
         "type": "login",
         "name": "default",
         "oauth": {
-          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}"
+          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}",
+          "client_id": "e2econfidential"
         }
       }
     output:

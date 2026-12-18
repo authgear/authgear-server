@@ -33,6 +33,31 @@ func (s *StoreRedis) Save(ctx context.Context, entry *Entry) error {
 	})
 }
 
+// Get returns the entry without removing it.
+func (s *StoreRedis) Get(ctx context.Context, id string) (*Entry, error) {
+	key := parEntryKey(s.AppID, id)
+	var entry *Entry
+	err := s.Redis.WithConnContext(ctx, func(ctx context.Context, conn redis.Redis_6_0_Cmdable) error {
+		data, err := conn.Get(ctx, key).Bytes()
+		if errors.Is(err, goredis.Nil) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
+
+		var out Entry
+		if err := json.Unmarshal(data, &out); err != nil {
+			return err
+		}
+		entry = &out
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return entry, nil
+}
+
 // Consume returns the entry and removes it. Only the caller whose DEL removed
 // the key gets the entry, so an entry is consumed once.
 func (s *StoreRedis) Consume(ctx context.Context, id string) (*Entry, error) {

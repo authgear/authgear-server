@@ -34,7 +34,8 @@ steps:
         "type": "login",
         "name": "default",
         "oauth": {
-          "request_uri": "{{ .steps.login_push.result.http_json_body.request_uri }}"
+          "request_uri": "{{ .steps.login_push.result.http_json_body.request_uri }}",
+          "client_id": "e2e"
         }
       }
     output:
@@ -117,7 +118,8 @@ steps:
         "type": "reauth",
         "name": "default",
         "oauth": {
-          "request_uri": "{{ .steps.reauth_push.result.http_json_body.request_uri }}"
+          "request_uri": "{{ .steps.reauth_push.result.http_json_body.request_uri }}",
+          "client_id": "e2e"
         }
       }
     output:

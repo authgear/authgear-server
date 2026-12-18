@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -61,32 +62,38 @@ func TestAuthenticationFlowV1CreateHandlerOAuth(t *testing.T) {
 		newRequest := func(oauthSessionIDOK bool) *http.Request {
 			return httptest.NewRequest("POST", "/api/v1/authentication_flows", nil)
 		}
-		createWith := func(requestURI string) (*authflow.ServiceOutput, error) {
+		createWithClient := func(requestURI string, clientID string) (*authflow.ServiceOutput, error) {
 			return h.create0(context.Background(), httptest.NewRecorder(), newRequest(false), AuthenticationFlowV1NonRestfulCreateRequest{
 				Type:  authflow.FlowTypeLogin,
 				Name:  "default",
-				OAuth: &AuthenticationFlowV1CreateRequestOAuth{RequestURI: requestURI},
+				OAuth: &AuthenticationFlowV1CreateRequestOAuth{RequestURI: requestURI, ClientID: clientID},
 			})
 		}
-
-		Convey("a valid request_uri", func() {
-			authzReq := protocol.AuthorizationRequest{"client_id": "client", "scope": "openid"}
-			store.EXPECT().Consume(gomock.Any(), "abc").Return(&par.Entry{ID: "abc", AuthorizationRequest: authzReq}, nil)
+		createWith := func(requestURI string) (*authflow.ServiceOutput, error) {
+			return createWithClient(requestURI, "client")
+		}
+		authzReq := protocol.AuthorizationRequest{"client_id": "client", "scope": "openid"}
+		expectGet := func() {
+			store.EXPECT().Get(gomock.Any(), "abc").Return(&par.Entry{ID: "abc", AuthorizationRequest: authzReq}, nil)
+		}
+		expectFirstPartyClient := func() {
 			clients.EXPECT().ResolveClient(gomock.Any(), "client").Return(&config.OAuthClientConfig{
 				ClientID:        "client",
 				ApplicationType: config.OAuthClientApplicationTypeNative,
 			})
+		}
+
+		Convey("a valid request_uri", func() {
+			expectGet()
+			expectFirstPartyClient()
+			uiInfoResolver.EXPECT().ResolveForUI(gomock.Any(), authzReq).Return(&oidc.UIInfo{ClientID: "client"}, nil)
+			store.EXPECT().Consume(gomock.Any(), "abc").Return(&par.Entry{ID: "abc", AuthorizationRequest: authzReq}, nil)
 
 			var saved *oauthsession.Entry
 			sessions.EXPECT().Save(gomock.Any(), gomock.Any()).DoAndReturn(func(ctx context.Context, e *oauthsession.Entry) error {
 				saved = e
 				return nil
 			})
-			sessions.EXPECT().Get(gomock.Any(), gomock.Any()).DoAndReturn(func(ctx context.Context, id string) (*oauthsession.Entry, error) {
-				So(id, ShouldEqual, saved.ID)
-				return saved, nil
-			})
-			uiInfoResolver.EXPECT().ResolveForUI(gomock.Any(), gomock.Any()).Return(&oidc.UIInfo{ClientID: "client"}, nil)
 
 			_, err := createWith(par.RequestURIPrefix + "abc")
 			So(err, ShouldBeNil)
@@ -100,6 +107,8 @@ func TestAuthenticationFlowV1CreateHandlerOAuth(t *testing.T) {
 			So(workflows.sessionOptions.ClientID, ShouldEqual, "client")
 		})
 
+		// The cases below expect no Consume, so the request_uri stays usable.
+
 		Convey("a request_uri without the prefix", func() {
 			_, err := createWith("abc")
 			So(err, ShouldEqual, authflow.ErrOAuthRequestURIInvalid)
@@ -107,27 +116,54 @@ func TestAuthenticationFlowV1CreateHandlerOAuth(t *testing.T) {
 		})
 
 		Convey("an unknown request_uri", func() {
-			store.EXPECT().Consume(gomock.Any(), "abc").Return(nil, par.ErrNotFound)
+			store.EXPECT().Get(gomock.Any(), "abc").Return(nil, par.ErrNotFound)
 			_, err := createWith(par.RequestURIPrefix + "abc")
 			So(err, ShouldEqual, authflow.ErrOAuthRequestURIInvalid)
 			So(workflows.calls, ShouldEqual, 0)
 		})
 
+		Convey("a client_id other than the one that pushed", func() {
+			expectGet()
+			_, err := createWithClient(par.RequestURIPrefix+"abc", "other")
+			So(err, ShouldEqual, authflow.ErrOAuthRequestURIInvalid)
+			So(workflows.calls, ShouldEqual, 0)
+		})
+
 		Convey("the client no longer exists", func() {
-			store.EXPECT().Consume(gomock.Any(), "abc").Return(&par.Entry{ID: "abc", AuthorizationRequest: protocol.AuthorizationRequest{"client_id": "client"}}, nil)
+			expectGet()
 			clients.EXPECT().ResolveClient(gomock.Any(), "client").Return(nil)
 			_, err := createWith(par.RequestURIPrefix + "abc")
 			So(err, ShouldEqual, authflow.ErrOAuthRequestURIInvalid)
 		})
 
 		Convey("the client is third-party", func() {
-			store.EXPECT().Consume(gomock.Any(), "abc").Return(&par.Entry{ID: "abc", AuthorizationRequest: protocol.AuthorizationRequest{"client_id": "client"}}, nil)
+			expectGet()
 			clients.EXPECT().ResolveClient(gomock.Any(), "client").Return(&config.OAuthClientConfig{
 				ClientID:        "client",
 				ApplicationType: config.OAuthClientApplicationTypeThirdPartyApp,
 			})
 			_, err := createWith(par.RequestURIPrefix + "abc")
 			So(err, ShouldEqual, authflow.ErrOAuthRequestURIInvalid)
+		})
+
+		Convey("resolving the authorization request fails", func() {
+			expectGet()
+			expectFirstPartyClient()
+			resolveErr := errors.New("invalid id_token_hint")
+			uiInfoResolver.EXPECT().ResolveForUI(gomock.Any(), authzReq).Return(nil, resolveErr)
+			_, err := createWith(par.RequestURIPrefix + "abc")
+			So(err, ShouldEqual, resolveErr)
+			So(workflows.calls, ShouldEqual, 0)
+		})
+
+		Convey("the request_uri is consumed by another request after the checks", func() {
+			expectGet()
+			expectFirstPartyClient()
+			uiInfoResolver.EXPECT().ResolveForUI(gomock.Any(), authzReq).Return(&oidc.UIInfo{ClientID: "client"}, nil)
+			store.EXPECT().Consume(gomock.Any(), "abc").Return(nil, par.ErrNotFound)
+			_, err := createWith(par.RequestURIPrefix + "abc")
+			So(err, ShouldEqual, authflow.ErrOAuthRequestURIInvalid)
+			So(workflows.calls, ShouldEqual, 0)
 		})
 
 		Convey("without oauth, the existing path runs", func() {
@@ -152,17 +188,22 @@ func TestAuthenticationFlowV1CreateHandlerOAuth(t *testing.T) {
 			}
 
 			Convey("rejects oauth together with url_query", func() {
-				out := serve(`{"type":"login","name":"default","url_query":"client_id=a","oauth":{"request_uri":"urn:ietf:params:oauth:request_uri:abc"}}`)
+				out := serve(`{"type":"login","name":"default","url_query":"client_id=a","oauth":{"request_uri":"urn:ietf:params:oauth:request_uri:abc","client_id":"a"}}`)
 				So(out, ShouldContainSubstring, "ValidationFailed")
 			})
 
 			Convey("rejects oauth for account_recovery", func() {
-				out := serve(`{"type":"account_recovery","name":"default","oauth":{"request_uri":"urn:ietf:params:oauth:request_uri:abc"}}`)
+				out := serve(`{"type":"account_recovery","name":"default","oauth":{"request_uri":"urn:ietf:params:oauth:request_uri:abc","client_id":"a"}}`)
 				So(out, ShouldContainSubstring, "ValidationFailed")
 			})
 
 			Convey("rejects an oauth without request_uri", func() {
-				out := serve(`{"type":"login","name":"default","oauth":{}}`)
+				out := serve(`{"type":"login","name":"default","oauth":{"client_id":"a"}}`)
+				So(out, ShouldContainSubstring, "ValidationFailed")
+			})
+
+			Convey("rejects an oauth without client_id", func() {
+				out := serve(`{"type":"login","name":"default","oauth":{"request_uri":"urn:ietf:params:oauth:request_uri:abc"}}`)
 				So(out, ShouldContainSubstring, "ValidationFailed")
 			})
 		})

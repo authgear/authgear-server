@@ -250,17 +250,20 @@ Content-Type: application/json
   "type": "login",
   "name": "default",
   "oauth": {
-    "request_uri": "urn:ietf:params:oauth:request_uri:abc123"
+    "request_uri": "urn:ietf:params:oauth:request_uri:abc123",
+    "client_id": "my_app"
   }
 }
 ```
 
 - `oauth`: Binds the flow to an OAuth authorization request made to Authgear. It is unrelated to [`identification: oauth`](#identification-oauth), which signs in with an OAuth provider.
 - `oauth.request_uri`: The `request_uri` from the Pushed Authorization Request endpoint.
+- `oauth.client_id`: The `client_id` of the pushed authorization request.
 
 The request is rejected when:
 
 - `request_uri` is unknown, expired, or already used to create a flow.
+- `client_id` is not the client that pushed the authorization request. The `request_uri` can still be used.
 - `type` is `account_recovery`. Account recovery issues no tokens.
 - `url_query` is also given.
 

@@ -23,7 +23,8 @@ steps:
         "type": "login",
         "name": "default",
         "oauth": {
-          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}"
+          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}",
+          "client_id": "e2e"
         }
       }
     output:
@@ -44,13 +45,67 @@ steps:
         "type": "login",
         "name": "default",
         "oauth": {
-          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}"
+          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}",
+          "client_id": "e2e"
         }
       }
     output:
       error: |
         {
           "reason": "AuthenticationFlowInvalidOAuthRequestURI"
+        }
+---
+name: PAR - a request_uri is bound to the client that pushed it
+steps:
+  - name: pkce
+    action: generate_pkce
+
+  - name: push
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{.AppID}}.authgeare2e.localhost:4000/oauth2/par
+    http_request_form_urlencoded_body:
+      client_id: e2e
+      response_type: code
+      scope: openid
+      code_challenge: "{{ .steps.pkce.result.code_challenge }}"
+      code_challenge_method: S256
+    http_output:
+      http_status: 201
+
+  - action: create
+    input: |
+      {
+        "type": "login",
+        "name": "default",
+        "oauth": {
+          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}",
+          "client_id": "e2econfidential"
+        }
+      }
+    output:
+      error: |
+        {
+          "reason": "AuthenticationFlowInvalidOAuthRequestURI"
+        }
+
+  # The rejected attempt does not consume the request_uri.
+  - action: create
+    input: |
+      {
+        "type": "login",
+        "name": "default",
+        "oauth": {
+          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}",
+          "client_id": "e2e"
+        }
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "identify"
+          }
         }
 ---
 name: PAR - an unknown request_uri
@@ -61,7 +116,8 @@ steps:
         "type": "login",
         "name": "default",
         "oauth": {
-          "request_uri": "urn:ietf:params:oauth:request_uri:unknown"
+          "request_uri": "urn:ietf:params:oauth:request_uri:unknown",
+          "client_id": "e2e"
         }
       }
     output:
@@ -79,7 +135,8 @@ steps:
         "name": "default",
         "url_query": "client_id=e2e",
         "oauth": {
-          "request_uri": "urn:ietf:params:oauth:request_uri:unknown"
+          "request_uri": "urn:ietf:params:oauth:request_uri:unknown",
+          "client_id": "e2e"
         }
       }
     output:
@@ -96,7 +153,8 @@ steps:
         "type": "account_recovery",
         "name": "default",
         "oauth": {
-          "request_uri": "urn:ietf:params:oauth:request_uri:unknown"
+          "request_uri": "urn:ietf:params:oauth:request_uri:unknown",
+          "client_id": "e2e"
         }
       }
     output:
@@ -157,7 +215,8 @@ steps:
         "type": "login",
         "name": "default",
         "oauth": {
-          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}"
+          "request_uri": "{{ .steps.push.result.http_json_body.request_uri }}",
+          "client_id": "par_allowlist_app"
         }
       }
     output:

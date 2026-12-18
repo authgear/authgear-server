@@ -107,6 +107,21 @@ func (mr *MockAuthenticationFlowV1PushedAuthorizationRequestStoreMockRecorder) C
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Consume", reflect.TypeOf((*MockAuthenticationFlowV1PushedAuthorizationRequestStore)(nil).Consume), ctx, id)
 }
 
+// Get mocks base method.
+func (m *MockAuthenticationFlowV1PushedAuthorizationRequestStore) Get(ctx context.Context, id string) (*par.Entry, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Get", ctx, id)
+	ret0, _ := ret[0].(*par.Entry)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Get indicates an expected call of Get.
+func (mr *MockAuthenticationFlowV1PushedAuthorizationRequestStoreMockRecorder) Get(ctx, id interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Get", reflect.TypeOf((*MockAuthenticationFlowV1PushedAuthorizationRequestStore)(nil).Get), ctx, id)
+}
+
 // MockAuthenticationFlowV1OAuthClientResolver is a mock of AuthenticationFlowV1OAuthClientResolver interface.
 type MockAuthenticationFlowV1OAuthClientResolver struct {
 	ctrl     *gomock.Controller
