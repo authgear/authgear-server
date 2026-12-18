@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/authgear/authgear-server/pkg/api/apierrors"
@@ -13,10 +12,7 @@ import (
 	"github.com/authgear/authgear-server/pkg/util/clock"
 	"github.com/authgear/authgear-server/pkg/util/intl"
 	"github.com/authgear/authgear-server/pkg/util/otelutil"
-	"github.com/authgear/authgear-server/pkg/util/slogutil"
 )
-
-var logger = slogutil.NewLogger("whatsapp-service")
 
 //go:generate go tool mockgen -source=service.go -destination=service_mock_test.go -package whatsapp_test
 
@@ -301,9 +297,6 @@ func (s *Service) GetMessageStatus(ctx context.Context, messageID string) (*GetM
 		if data.Errors[0].Code == 131026 {
 			apierr = apierrors.AsAPIErrorWithContext(ctx, ErrWhatsappUndeliverable)
 		} else {
-			logger.GetLogger(ctx).With(
-				slog.Int("error_code", data.Errors[0].Code),
-			).Error(ctx, "unexpected whatsapp status error")
 			apierr = apierrors.AsAPIErrorWithContext(ctx, ErrUnexpectedWhatsappMessageStatusError)
 		}
 	}
