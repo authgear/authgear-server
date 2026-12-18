@@ -527,6 +527,17 @@ func (c *AuthflowController) createAuthflow(ctx context.Context, r *http.Request
 	// The query overrides the cookie.
 	sessionOptions := sessionOptionsFromOAuthOrSAML.PartiallyMergeFrom(sessionOptionsFromQuery)
 
+	// A link that starts a new flow need not carry ui_locales,
+	// so fall back to the locale this browser asked for earlier.
+	if sessionOptions.UILocales == "" {
+		cookie, err := c.Cookies.GetCookie(r, webapp.UILocalesCookieDef)
+		if err == nil {
+			sessionOptions.UILocales = cookie.Value
+		} else if !errors.Is(err, http.ErrNoCookie) {
+			return nil, err
+		}
+	}
+
 	output, err := c.Authflows.CreateNewFlow(ctx, flow, sessionOptions)
 	if err != nil {
 		return nil, err
