@@ -181,33 +181,8 @@ func (s *Service) SendAuthenticationOTP(ctx context.Context, opts *SendAuthentic
 		result := SendAuthenticationOTPResult(*cloudAPISendResult)
 
 		if s.Credentials.Webhook != nil {
-			// If webhook is configured, then we defer the increment of the counter until we receive the webhook, or timeout.
-			go func() {
-				// Detach the deadline so that the context is not canceled along with the request.
-				ctx := context.WithoutCancel(ctx)
-				time.Sleep(s.WhatsappConfig.MessageSentCallbackTimeout.Duration())
-				// Mark the message as failed after timeout
-				keyWasSet, err := s.MessageStore.SetMessageStatusIfNotExist(ctx, result.MessageID, &WhatsappMessageStatusData{
-					Status:    WhatsappMessageStatusFailed,
-					IsTimeout: true,
-				})
-				if err != nil {
-					metricOptions = s.transformFatalErrorIntoLabels(metricOptions, err)
-					logger.GetLogger(ctx).
-						WithError(err).
-						Error(ctx, "failed to update whatsapp message status")
-				} else if keyWasSet {
-					messageStatus := WhatsappMessageStatusFailed
-					isTimeout := true
-					metricOptions = append(metricOptions, otelauthgear.WithStatusError())
-					metricOptions = append(metricOptions, otelauthgear.WithWhatsappAPIMessageStatusAndTimeout(string(messageStatus), isTimeout)...)
-				}
-				otelutil.IntCounterAddOne(
-					ctx,
-					otelauthgear.CounterWhatsappRequestCount,
-					metricOptions...,
-				)
-			}()
+			// If webhook is configured, the increment of the counter is deferred until
+			// we receive the webhook, or timeout. See WaitForMessageStatus.
 		} else {
 			// If webhook is not configured, set it to delivered immediately.
 			// And we also increment the counter with status=ok
@@ -237,6 +212,45 @@ func (s *Service) SendAuthenticationOTP(ctx context.Context, opts *SendAuthentic
 	default:
 		panic(fmt.Errorf("whatsapp: unknown api type"))
 	}
+}
+
+// WaitForMessageStatus returns the delivery outcome of a message sent by SendAuthenticationOTP.
+// With a webhook, it first waits MessageSentCallbackTimeout and marks a message with no reported status as failed by timeout.
+func (s *Service) WaitForMessageStatus(ctx context.Context, messageID string) (*WhatsappMessageStatusData, error) {
+	switch messageID {
+	case suppressedMessageID, unknownMessageID:
+		return &WhatsappMessageStatusData{Status: WhatsappMessageStatusSent}, nil
+	}
+
+	apiType := s.GetAPIType()
+	if apiType == config.WhatsappAPITypeCloudAPI && s.Credentials != nil && s.Credentials.Webhook != nil {
+		metricOptions := []otelutil.MetricOption{otelauthgear.WithWhatsappAPIType(apiType)}
+		time.Sleep(s.WhatsappConfig.MessageSentCallbackTimeout.Duration())
+		// Mark the message as failed after timeout
+		keyWasSet, err := s.MessageStore.SetMessageStatusIfNotExist(ctx, messageID, &WhatsappMessageStatusData{
+			Status:    WhatsappMessageStatusFailed,
+			IsTimeout: true,
+		})
+		if err != nil {
+			// The caller logs the returned error.
+			metricOptions = s.transformFatalErrorIntoLabels(metricOptions, err)
+		} else if keyWasSet {
+			messageStatus := WhatsappMessageStatusFailed
+			isTimeout := true
+			metricOptions = append(metricOptions, otelauthgear.WithStatusError())
+			metricOptions = append(metricOptions, otelauthgear.WithWhatsappAPIMessageStatusAndTimeout(string(messageStatus), isTimeout)...)
+		}
+		otelutil.IntCounterAddOne(
+			ctx,
+			otelauthgear.CounterWhatsappRequestCount,
+			metricOptions...,
+		)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return s.MessageStore.GetMessageStatus(ctx, messageID)
 }
 
 func (s *Service) SendSuppressedAuthenticationOTP(ctx context.Context, opts *SendAuthenticationOTPOptions) (*SendAuthenticationOTPResult, error) {

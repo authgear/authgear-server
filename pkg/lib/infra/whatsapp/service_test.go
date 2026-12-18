@@ -139,7 +139,7 @@ func TestServiceSendAuthenticationOTP(t *testing.T) {
 			So(err, ShouldBeError, expectedError)
 		})
 
-		Convey("should call SetMessageStatusIfNotExist after MessageSentCallbackTimeout to set status to WhatsappMessageStatusFailed if webhook is configured", func() {
+		Convey("should not wait for the webhook in SendAuthenticationOTP", func() {
 			ctrl := gomock.NewController(t)
 			defer ctrl.Finish()
 			mockCloudAPIClient := NewMockServiceCloudAPIClient(ctrl)
@@ -183,18 +183,7 @@ func TestServiceSendAuthenticationOTP(t *testing.T) {
 				"en",
 			).Return(sendResult, nil).Times(1)
 
-			mockMessageStore.EXPECT().SetMessageStatusIfNotExist(
-				gomock.Any(), // context.WithoutCancel(ctx)
-				messageID,
-				&whatsapp.WhatsappMessageStatusData{
-					Status:    whatsapp.WhatsappMessageStatusFailed,
-					IsTimeout: true,
-				},
-			).Return(true, nil).Times(1)
-
 			result, err := s.SendAuthenticationOTP(ctx, opts)
-			// Wait for the goroutine to finish
-			time.Sleep(1500 * time.Millisecond)
 			So(err, ShouldBeNil)
 			So(result, ShouldResemble, &whatsapp.SendAuthenticationOTPResult{
 				MessageID:     messageID,
@@ -259,6 +248,92 @@ func TestServiceSendAuthenticationOTP(t *testing.T) {
 				MessageID:     messageID,
 				MessageStatus: whatsapp.WhatsappMessageStatusAccepted,
 			})
+		})
+	})
+}
+
+func TestServiceWaitForMessageStatus(t *testing.T) {
+	Convey("TestServiceWaitForMessageStatus", t, func() {
+		ctx := context.Background()
+
+		var ctrl *gomock.Controller
+		var mockMessageStore *MockServiceMessageStore
+		newService := func(timeout string, webhook bool) *whatsapp.Service {
+			ctrl = gomock.NewController(t)
+			mockMessageStore = NewMockServiceMessageStore(ctrl)
+			credentials := &config.WhatsappCloudAPICredentials{}
+			if webhook {
+				credentials.Webhook = &config.WhatsappCloudAPIWebhook{VerifyToken: "some-token"}
+			}
+			return &whatsapp.Service{
+				Clock: clock.NewSystemClock(),
+				WhatsappConfig: &config.WhatsappConfig{
+					APIType_NoDefault:          config.WhatsappAPITypeCloudAPI,
+					MessageSentCallbackTimeout: config.DurationString(timeout),
+				},
+				GlobalWhatsappAPIType: config.GlobalWhatsappAPIType(config.WhatsappAPITypeCloudAPI),
+				MessageStore:          mockMessageStore,
+				Credentials:           credentials,
+			}
+		}
+
+		Convey("marks the message as failed by timeout when no status was reported", func() {
+			s := newService("1s", true)
+			defer ctrl.Finish()
+			failed := &whatsapp.WhatsappMessageStatusData{Status: whatsapp.WhatsappMessageStatusFailed, IsTimeout: true}
+			mockMessageStore.EXPECT().SetMessageStatusIfNotExist(gomock.Any(), "id", failed).Return(true, nil).Times(1)
+			mockMessageStore.EXPECT().GetMessageStatus(gomock.Any(), "id").Return(failed, nil).Times(1)
+
+			start := time.Now()
+			data, err := s.WaitForMessageStatus(ctx, "id")
+			So(err, ShouldBeNil)
+			So(data, ShouldResemble, failed)
+			So(time.Since(start), ShouldBeGreaterThanOrEqualTo, time.Second)
+		})
+
+		Convey("returns the status reported by the webhook", func() {
+			s := newService("1ms", true)
+			defer ctrl.Finish()
+			reported := &whatsapp.WhatsappMessageStatusData{
+				Status: whatsapp.WhatsappMessageStatusFailed,
+				Errors: []whatsapp.WhatsappStatusError{{Code: 131000}},
+			}
+			mockMessageStore.EXPECT().SetMessageStatusIfNotExist(gomock.Any(), "id", gomock.Any()).Return(false, nil).Times(1)
+			mockMessageStore.EXPECT().GetMessageStatus(gomock.Any(), "id").Return(reported, nil).Times(1)
+
+			data, err := s.WaitForMessageStatus(ctx, "id")
+			So(err, ShouldBeNil)
+			So(data, ShouldResemble, reported)
+		})
+
+		Convey("only reads the status without webhook", func() {
+			s := newService("1ms", false)
+			defer ctrl.Finish()
+			delivered := &whatsapp.WhatsappMessageStatusData{Status: whatsapp.WhatsappMessageStatusDelivered}
+			mockMessageStore.EXPECT().GetMessageStatus(gomock.Any(), "id").Return(delivered, nil).Times(1)
+
+			data, err := s.WaitForMessageStatus(ctx, "id")
+			So(err, ShouldBeNil)
+			So(data, ShouldResemble, delivered)
+		})
+
+		Convey("treats a suppressed message as sent", func() {
+			s := newService("1ms", true)
+			defer ctrl.Finish()
+
+			data, err := s.WaitForMessageStatus(ctx, "_suppressed-message-id")
+			So(err, ShouldBeNil)
+			So(data, ShouldResemble, &whatsapp.WhatsappMessageStatusData{Status: whatsapp.WhatsappMessageStatusSent})
+		})
+
+		Convey("returns the store error", func() {
+			s := newService("1ms", true)
+			defer ctrl.Finish()
+			storeErr := errors.New("redis down")
+			mockMessageStore.EXPECT().SetMessageStatusIfNotExist(gomock.Any(), "id", gomock.Any()).Return(false, storeErr).Times(1)
+
+			_, err := s.WaitForMessageStatus(ctx, "id")
+			So(err, ShouldBeError, storeErr)
 		})
 	})
 }

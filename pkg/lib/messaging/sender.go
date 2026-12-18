@@ -48,6 +48,7 @@ type SMSSender interface {
 type WhatsappSender interface {
 	SendAuthenticationOTP(ctx context.Context, opts *whatsapp.SendAuthenticationOTPOptions) (*whatsapp.SendAuthenticationOTPResult, error)
 	SendSuppressedAuthenticationOTP(ctx context.Context, opts *whatsapp.SendAuthenticationOTPOptions) (*whatsapp.SendAuthenticationOTPResult, error)
+	WaitForMessageStatus(ctx context.Context, messageID string) (*whatsapp.WhatsappMessageStatusData, error)
 }
 
 type Sender struct {
@@ -417,6 +418,12 @@ func (s *Sender) SendWhatsappInNewGoroutine(ctx context.Context, msgType transla
 		}
 
 		resultCallback(ctx, result)
+
+		// Marks the message as failed if the webhook never reports its status.
+		_, waitErr := s.WhatsappSender.WaitForMessageStatus(ctx, result.MessageID)
+		if waitErr != nil {
+			logger.WithError(waitErr).Error(ctx, "failed to wait for whatsapp message status")
+		}
 		return nil
 	}
 
