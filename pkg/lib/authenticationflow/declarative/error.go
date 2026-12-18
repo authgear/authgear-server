@@ -13,6 +13,11 @@ var InvalidFlowConfig = apierrors.InternalError.WithReason("AuthenticationFlowIn
 var ErrDifferentUserID = authenticationflow.ErrDifferentUserID
 var ErrNoUserID = authenticationflow.ErrNoUserID
 
+// ErrNoAnonymousUserToPromote shares the reason of ErrNoUserID: the promote flow has no user.
+var ErrNoAnonymousUserToPromote = apierrors.BadRequest.
+	WithReason("AuthenticationFlowNoUserID").
+	New("promote flow needs an anonymous login_hint with jwt or promotion_code")
+
 var ErrNoPublicSignup = apierrors.Forbidden.
 	WithReason("AuthenticationFlowNoPublicSignup").
 	SkipLoggingToExternalService().
