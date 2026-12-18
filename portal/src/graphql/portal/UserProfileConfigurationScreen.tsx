@@ -114,9 +114,17 @@ function UserProfileConfigurationScreenContent({
   const [activeTab, setActiveTab] = useState<"standard" | "custom">(
     initialTabParam === "custom" ? "custom" : "standard"
   );
-  const [selectedId, setSelectedId] = useState<string>(
-    initialSelectedParam || STANDARD_ATTRIBUTES[0].pointer
-  );
+  const [selectedId, setSelectedId] = useState<string>(() => {
+    const known =
+      initialSelectedParam != null &&
+      (STANDARD_ATTRIBUTES.some(
+        (item) => item.pointer === initialSelectedParam
+      ) ||
+        state.customAttributes.some(
+          (attr) => attr.id === initialSelectedParam
+        ));
+    return known ? initialSelectedParam : STANDARD_ATTRIBUTES[0].pointer;
+  });
   const [selectionSeq, setSelectionSeq] = useState(0);
   const [previewRole, setPreviewRole] = useState<UserProfileRole>("portal_ui");
   const [showResult, setShowResult] = useState(false);
