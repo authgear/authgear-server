@@ -140,6 +140,14 @@ func (h *PushedAuthorizationRequestHandler) Handle(ctx context.Context, req *htt
 		return errorResult(err)
 	}
 
+	// Verify the hint now. Creating the flow verifies it again, but by then
+	// the request_uri is the only thing the client holds.
+	if idTokenHint, ok := r.IDTokenHint(); ok {
+		if _, err := h.IDTokenIssuer.VerifyIDToken(idTokenHint); err != nil {
+			return errorResult(protocol.NewError("invalid_request", "invalid id_token_hint"))
+		}
+	}
+
 	err := h.Database.ReadOnly(ctx, func(ctx context.Context) error {
 		_, known, granted, err := validateAuthorizationResource(ctx, h.Database, h.IDTokenIssuer.Iss(), h.ResourceScopeService, client, r)
 		if err != nil {

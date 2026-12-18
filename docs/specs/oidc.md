@@ -245,6 +245,7 @@ The parameters are those of the [Authentication Request](#authentication-request
 - `code_challenge` is absent.
 - `redirect_uri` or `response_mode` is present. Nothing is redirected.
 - `prompt` is `none`. There is no session to reuse.
+- `id_token_hint` is not an ID token issued by the project.
 - The client is third-party or an M2M client.
 
 The response is `201`:

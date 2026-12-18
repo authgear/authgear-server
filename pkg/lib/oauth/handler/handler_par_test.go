@@ -280,6 +280,33 @@ func TestPushedAuthorizationRequestHandler(t *testing.T) {
 			})
 		})
 
+		Convey("id_token_hint", func() {
+			Convey("a valid hint is accepted", func() {
+				allowLimiter()
+				idTokenIssuer.EXPECT().VerifyIDToken("valid-hint").Return(nil, nil)
+				var saved *par.Entry
+				expectSave(&saved)
+
+				r := validRequest()
+				r["id_token_hint"] = "valid-hint"
+				code, _ := run(r, nil)
+				So(code, ShouldEqual, 201)
+				So(saved.AuthorizationRequest["id_token_hint"], ShouldEqual, "valid-hint")
+			})
+
+			Convey("an invalid hint is invalid_request and nothing is saved", func() {
+				allowLimiter()
+				idTokenIssuer.EXPECT().VerifyIDToken("bad-hint").Return(nil, errors.New("bad signature"))
+
+				r := validRequest()
+				r["id_token_hint"] = "bad-hint"
+				code, body := run(r, nil)
+				So(code, ShouldEqual, 400)
+				So(body["error"], ShouldEqual, "invalid_request")
+				So(body["error_description"], ShouldEqual, "invalid id_token_hint")
+			})
+		})
+
 		Convey("rate limited", func() {
 			limiter.EXPECT().Allow(gomock.Any(), gomock.Any()).Times(1).Return(nil, ratelimit.ErrRateLimited(
 				ratelimit.RateLimitOAuthAuthorizePerIP, ratelimit.RateLimitGroupOAuthAuthorize, ratelimit.OAuthAuthorizePerIP,
