@@ -1131,6 +1131,7 @@ func (h *AuthorizationHandler) checkAuthorizeRateLimit(ctx context.Context, r pr
 		return &AuthorizationResultError{
 			ResponseMode: r.ResponseMode(),
 			Response:     protocol.NewErrorResponse("x_rate_limited", "rate limit exceeded, please try again later."),
+			StatusCode:   http.StatusTooManyRequests,
 		}
 	}
 	logger := AuthorizationHandlerLogger.GetLogger(ctx)
@@ -1178,6 +1179,7 @@ func (h *AuthorizationHandler) cimdResolutionError(
 		return &AuthorizationResultError{
 			ResponseMode: r.ResponseMode(),
 			Response:     protocol.NewErrorResponse("x_rate_limited", "rate limit exceeded, please try again later."),
+			StatusCode:   http.StatusTooManyRequests,
 		}
 	default:
 		logger := AuthorizationHandlerLogger.GetLogger(ctx)

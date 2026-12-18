@@ -296,7 +296,7 @@ func TestAuthorizationHandler(t *testing.T) {
 				resp := handle(context.Background(), protocol.AuthorizationRequest{
 					"client_id": "client-id",
 				})
-				So(resp.Result().StatusCode, ShouldEqual, 400)
+				So(resp.Result().StatusCode, ShouldEqual, 429)
 				So(resp.Body.String(), ShouldContainSubstring, "error: x_rate_limited")
 			})
 
@@ -389,7 +389,7 @@ func TestAuthorizationHandler(t *testing.T) {
 				resp := handle(ctx, protocol.AuthorizationRequest{
 					"client_id": "https://mcp-client.example.com/oauth/client-metadata.json",
 				})
-				So(resp.Result().StatusCode, ShouldEqual, 400)
+				So(resp.Result().StatusCode, ShouldEqual, 429)
 				So(resp.Body.String(), ShouldEqual,
 					"Invalid OAuth authorization request:\n"+
 						"error: x_rate_limited\n"+
