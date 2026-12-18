@@ -136,16 +136,8 @@ func (h *PushedAuthorizationRequestHandler) Handle(ctx context.Context, req *htt
 	// The secret must never reach Redis.
 	delete(r, "client_secret")
 
-	if err := validatePushedAuthorizationRequest(client, r); err != nil {
+	if err := validatePushedAuthorizationRequest(client, h.IDTokenIssuer, r); err != nil {
 		return errorResult(err)
-	}
-
-	// Verify the hint now. Creating the flow verifies it again, but by then
-	// the request_uri is the only thing the client holds.
-	if idTokenHint, ok := r.IDTokenHint(); ok {
-		if _, err := h.IDTokenIssuer.VerifyIDToken(idTokenHint); err != nil {
-			return errorResult(protocol.NewError("invalid_request", "invalid id_token_hint"))
-		}
 	}
 
 	err := h.Database.ReadOnly(ctx, func(ctx context.Context) error {
@@ -170,7 +162,7 @@ func (h *PushedAuthorizationRequestHandler) Handle(ctx context.Context, req *htt
 	}
 }
 
-func validatePushedAuthorizationRequest(client *config.OAuthClientConfig, r protocol.AuthorizationRequest) error {
+func validatePushedAuthorizationRequest(client *config.OAuthClientConfig, idTokenIssuer IDTokenIssuer, r protocol.AuthorizationRequest) error {
 	if r["request_uri"] != "" {
 		return protocol.NewError("invalid_request", "request_uri must not be present")
 	}
@@ -197,6 +189,13 @@ func validatePushedAuthorizationRequest(client *config.OAuthClientConfig, r prot
 	}
 	if r.SSOEnabled() && client.MaxConcurrentSession == 1 {
 		return protocol.NewError("invalid_request", "'sso_enabled' must be false if config 'x_max_concurrent_session' is 1")
+	}
+	// Verify the hint now. Creating the flow verifies it again, but by then
+	// the request_uri is the only thing the client holds.
+	if idTokenHint, ok := r.IDTokenHint(); ok {
+		if _, err := idTokenIssuer.VerifyIDToken(idTokenHint); err != nil {
+			return protocol.NewError("invalid_request", "invalid id_token_hint")
+		}
 	}
 	return nil
 }
