@@ -892,16 +892,15 @@ func (s *AuthflowScreenWithFlowResponse) makeVerifyOOBOTPOutputTransformer(chann
 
 				switch data.DeliveryStatus {
 				case model.OTPDeliveryStatusFailed:
+					if data.Channel == model.AuthenticatorOOBChannelWhatsapp && hasNonWhatsappChannels {
+						// Any WhatsApp failure, including the API being down,
+						// is treated as undeliverable so that the retry handler falls back to SMS.
+						return output, whatsapp.ErrWhatsappUndeliverable
+					}
 					if apierrors.IsKind(data.DeliveryError, whatsapp.WhatsappMessageStatusCallbackTimeout) {
-						if !hasNonWhatsappChannels {
-							// If it is a timeout error and whatsapp is the only channel,
-							// no fallback is needed
-							return output, nil
-						} else {
-							// If there is a fallback available,
-							// treat it as undeliverable error and fallback
-							return output, whatsapp.ErrWhatsappUndeliverable
-						}
+						// If it is a timeout error and whatsapp is the only channel,
+						// no fallback is needed
+						return output, nil
 					}
 					return output, data.DeliveryError
 				case model.OTPDeliveryStatusSent:
