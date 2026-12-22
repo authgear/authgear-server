@@ -585,6 +585,7 @@
   "v2.error.verification-code-required": "请输入您刚刚收到的验证码。",
   "v2.error.web-ui-invalid-session-return": "您可能按了后退按钮，或者有一些与cookie相关的问题。请尝试：<ol><li>从应用程序重新执行该操作。</li><li>清除cookie后重试。</li><li>如果问题仍然存在，请联系管理员。</li></ol>",
   "v2.error.web-ui-session-completed": "请稍等，您将被重定向到您的应用程序。",
+  "v2.error.whatsapp-unavailable": "WhatsApp 目前出现故障或无法连接。请稍后重试。",
   "v2.error.whatsapp-undeliverable": "WhatsApp 消息发送失败。请重试。",
   "v2.page.account-linking.default.by-email": "登录到 {IdentityDisplayName}",
   "v2.page.account-linking.default.by-phone": "登录到 {IdentityDisplayName}",

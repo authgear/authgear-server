@@ -585,6 +585,7 @@
   "v2.error.verification-code-required": "Por favor, insira o código de verificação que você acabou de receber.",
   "v2.error.web-ui-invalid-session-return": "Você pode ter pressionado o botão voltar, ou há algum problema com os cookies. Tente: <ol><li>Realizar a ação novamente a partir do aplicativo.</li><li>Tentar novamente após limpar os cookies.</li><li>Se o problema persistir, entre em contato com o administrador.</li></ol>",
   "v2.error.web-ui-session-completed": "Apenas um momento, você será redirecionado para o seu aplicativo.",
+  "v2.error.whatsapp-unavailable": "O WhatsApp está fora do ar ou inacessível no momento. Tente novamente mais tarde.",
   "v2.error.whatsapp-undeliverable": "Falha ao entregar mensagem do WhatsApp. Por favor, tente novamente.",
   "v2.page.account-linking.default.by-email": "Login em {IdentityDisplayName}",
   "v2.page.account-linking.default.by-phone": "Login em {IdentityDisplayName}",
