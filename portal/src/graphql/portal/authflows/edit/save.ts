@@ -23,6 +23,8 @@ export interface EditorState {
   drafts: EditorDraft[];
   // Flows to remove on save: an edited default reset to the generated one.
   removals: { type: FlowType; name: string }[];
+  // The type whose default flow is replaced by its standard flow on save.
+  reset?: FlowType;
   // A flow to rename on save.
   rename?: {
     type: FlowType;
@@ -30,6 +32,21 @@ export interface EditorState {
     newName: string;
     displayName?: string;
   };
+}
+
+// The state a Reset saves: the pending drafts give way to the reset.
+export function resetState(type: FlowType): EditorState {
+  return { drafts: [], removals: [], reset: type };
+}
+
+// The state after a Reset failed: the drafts it set aside come back, and
+// reset is cleared so the next save does not reset the flow.
+export function failedResetState(
+  s: EditorState,
+  drafts: EditorDraft[]
+): EditorState {
+  const { reset: _, ...rest } = s;
+  return { ...rest, drafts };
 }
 
 function flowList(
@@ -48,9 +65,9 @@ export function rawFlow(
   return flowList(raw, type).find((f) => f.name === name) ?? null;
 }
 
-// raw with the flow of this type and name replaced, or appended when there
-// is none. Nothing else changes.
-export function replaceFlow(
+// raw with the flow of this type and name written as given, or appended when
+// there is none. Nothing else changes.
+export function putFlow(
   raw: PortalAPIAppConfig,
   type: FlowType,
   name: string,
@@ -67,6 +84,18 @@ export function replaceFlow(
       list.push(flow);
     }
   });
+}
+
+// putFlow for a flow saved from the builder: it is custom from then on, so
+// the standard marker is dropped.
+export function replaceFlow(
+  raw: PortalAPIAppConfig,
+  type: FlowType,
+  name: string,
+  flow: AuthenticationFlowConfig
+): PortalAPIAppConfig {
+  const { standard: _, ...custom } = flow;
+  return putFlow(raw, type, name, custom);
 }
 
 // raw with every draft written in, as replaceFlow does for one.

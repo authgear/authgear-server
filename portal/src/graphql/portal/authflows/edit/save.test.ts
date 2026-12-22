@@ -4,6 +4,9 @@ import {
   flowPointer,
   rawFlow,
   replaceFlow,
+  putFlow,
+  resetState,
+  failedResetState,
   removeFlows,
   renameFlow,
   replaceFlows,
@@ -57,10 +60,38 @@ describe("replaceFlow", () => {
     });
   });
 
+  it("drops the standard marker: a saved flow is custom", () => {
+    const next = replaceFlow(raw, "login", "default", {
+      name: "default",
+      standard: true,
+      steps: [],
+    });
+    expect(next.authentication_flow?.login_flows?.[0]).toEqual({
+      name: "default",
+      steps: [],
+    });
+    expect(
+      replaceFlow({ id: "app" }, "login", "default", {
+        name: "default",
+        standard: true,
+      }).authentication_flow?.login_flows?.[0]
+    ).toEqual({ name: "default" });
+  });
+
   it("appends a flow that is not there yet, creating the lists", () => {
     const flow = { name: "default", steps: [{ type: "identify" }] };
     const next = replaceFlow({ id: "app" }, "reauth", "default", flow);
     expect(next.authentication_flow?.reauth_flows).toEqual([flow]);
+  });
+});
+
+describe("putFlow", () => {
+  it("writes the flow as given, marker included", () => {
+    const flow = { name: "default", standard: true, steps: [] };
+    expect(
+      putFlow(raw, "login", "default", flow).authentication_flow
+        ?.login_flows?.[0]
+    ).toEqual(flow);
   });
 });
 
@@ -225,5 +256,22 @@ describe("renameFlow", () => {
     expect(next.ui.authentication_flow.groups[0].flows[0].name).toEqual(
       "members"
     );
+  });
+});
+
+describe("failed Reset state", () => {
+  it("clears reset and brings the drafts back", () => {
+    const draft = {
+      type: "login" as const,
+      name: "default",
+      flow: raw.authentication_flow!.login_flows![0],
+    };
+    const pending = resetState("login");
+    expect(pending.reset).toBe("login");
+    expect(pending.drafts).toEqual([]);
+    const after = failedResetState(pending, [draft]);
+    expect(after.reset).toBeUndefined();
+    expect("reset" in after).toBe(false);
+    expect(after.drafts).toEqual([draft]);
   });
 });
