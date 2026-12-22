@@ -439,7 +439,7 @@ type NoProjectBaseViewModeler struct {
 func (m *NoProjectBaseViewModeler) ViewModel(r *http.Request, rw http.ResponseWriter) BaseViewModel {
 	ctx := r.Context()
 	now := m.Clock.NowUTC().Unix()
-	geoipCountryCode := "HK"
+	geoipCountryCode := "US"
 	requestIP := httputil.GetIP(r, bool(m.TrustProxy))
 	geoipInfo, ok := geoip.IPString(requestIP)
 	if ok && geoipInfo.CountryCode != "" {

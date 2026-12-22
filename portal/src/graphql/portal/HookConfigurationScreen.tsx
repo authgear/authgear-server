@@ -238,9 +238,9 @@ const BLOCKING_HOOK_EXAMPLES: Record<BlockingEvent, string> = {
   "authentication.pre_authenticated": `
 // This event is triggered right before any authentication completes, such as login. 
 //
-// For example, logins from outside \`HK\` are considered at a higher risk, 
+// For example, logins from outside \`US\` are considered at a higher risk, 
 // and MFA is enforced.
-// if (e.context.geo_location_code !== "HK") {
+// if (e.context.geo_location_code !== "US") {
 //   return {
 //     is_allowed: true,
 //     constraints:{
