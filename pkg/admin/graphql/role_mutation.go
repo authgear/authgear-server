@@ -201,11 +201,6 @@ var _ = registerMutationField(
 				return nil, err
 			}
 
-			err = gqlCtx.Events.DispatchEventOnCommit(ctx, &nonblocking.RoleUpdatedEventPayload{OldRole: *originalRole, NewRole: *newRole})
-			if err != nil {
-				return nil, err
-			}
-
 			return graphqlutil.NewLazyValue(map[string]any{
 				"role": gqlCtx.Roles.Load(ctx, roleID),
 			}).Value, nil
@@ -287,11 +282,6 @@ var _ = registerMutationField(
 				RoleUserIDs:     roleUserIDs,
 				RoleGroupIDs:    slice.Map(roleGroups, func(group *model.Group) string { return group.ID }),
 			})
-			if err != nil {
-				return nil, err
-			}
-
-			err = gqlCtx.Events.DispatchEventOnCommit(ctx, nonblocking.NewRoleDeletedEventPayload(role, roleGroups))
 			if err != nil {
 				return nil, err
 			}

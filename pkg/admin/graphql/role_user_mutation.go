@@ -83,16 +83,6 @@ var _ = registerMutationField(
 				return nil, err
 			}
 
-			role, err := gqlCtx.RolesGroupsFacade.GetRole(ctx, roleID)
-			if err != nil {
-				return nil, err
-			}
-
-			err = gqlCtx.Events.DispatchEventOnCommit(ctx, nonblocking.NewRoleUserAddedEventPayload([]*model.Role{role}, userIDs))
-			if err != nil {
-				return nil, err
-			}
-
 			return graphqlutil.NewLazyValue(map[string]any{
 				"role": gqlCtx.Roles.Load(ctx, roleID),
 			}).Value, nil
@@ -167,16 +157,6 @@ var _ = registerMutationField(
 				UserIDs: userIDs,
 				RoleKey: roleKey,
 			})
-			if err != nil {
-				return nil, err
-			}
-
-			role, err := gqlCtx.RolesGroupsFacade.GetRole(ctx, roleID)
-			if err != nil {
-				return nil, err
-			}
-
-			err = gqlCtx.Events.DispatchEventOnCommit(ctx, nonblocking.NewRoleUserRemovedEventPayload([]*model.Role{role}, userIDs))
 			if err != nil {
 				return nil, err
 			}
@@ -261,11 +241,6 @@ var _ = registerMutationField(
 				return nil, err
 			}
 
-			err = gqlCtx.Events.DispatchEventOnCommit(ctx, nonblocking.NewRoleUserAddedEventPayload(roles, []string{userID}))
-			if err != nil {
-				return nil, err
-			}
-
 			return graphqlutil.NewLazyValue(map[string]any{
 				"user": gqlCtx.Users.Load(ctx, userID),
 			}).Value, nil
@@ -341,11 +316,6 @@ var _ = registerMutationField(
 				UserID_: userID,
 				RoleIDs: slice.Map(roles, func(r *model.Role) string { return r.ID }),
 			})
-			if err != nil {
-				return nil, err
-			}
-
-			err = gqlCtx.Events.DispatchEventOnCommit(ctx, nonblocking.NewRoleUserRemovedEventPayload(roles, []string{userID}))
 			if err != nil {
 				return nil, err
 			}
