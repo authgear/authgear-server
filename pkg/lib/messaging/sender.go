@@ -21,6 +21,7 @@ import (
 	"github.com/authgear/authgear-server/pkg/lib/otelauthgear"
 	"github.com/authgear/authgear-server/pkg/lib/translation"
 	"github.com/authgear/authgear-server/pkg/util/otelutil"
+	"github.com/authgear/authgear-server/pkg/util/panicutil"
 	"github.com/authgear/authgear-server/pkg/util/phone"
 	"github.com/authgear/authgear-server/pkg/util/slogutil"
 )
@@ -152,6 +153,7 @@ func (s *Sender) SendEmailInNewGoroutine(ctx context.Context, msgType translatio
 	// Detach the deadline so that the context is not canceled along with the request.
 	ctxWithoutCancel := context.WithoutCancel(ctx)
 	go func(ctx context.Context) {
+		defer recoverSendPanic(ctx, "email")
 		// Always use a new transaction to send in async routine
 		// No need to handle the error as sendInTx is assumed to have handle it by logging.
 		_ = s.Database.ReadOnly(ctx, func(ctx context.Context) error {
@@ -280,6 +282,7 @@ func (s *Sender) sendSMS(ctx context.Context, msgType translation.MessageType, o
 		// Detach the deadline so that the context is not canceled along with the request.
 		ctxWithoutCancel := context.WithoutCancel(ctx)
 		go func(ctx context.Context) {
+			defer recoverSendPanic(ctx, "SMS")
 			// Always use a new transaction to send in async routine
 			// No need to handle the error as sendInTx is assumed to have handle it by logging.
 			_ = s.Database.ReadOnly(ctx, func(ctx context.Context) error {
@@ -414,7 +417,9 @@ func (s *Sender) SendWhatsappInNewGoroutine(ctx context.Context, msgType transla
 	// Send in new goroutine.
 	ctxWithoutCancel := context.WithoutCancel(ctx)
 	go func(ctx context.Context) {
-		err = sendSync(ctx)
+		defer recoverSendPanic(ctx, "Whatsapp")
+
+		err := sendSync(ctx)
 		if err != nil {
 			errorCallback(ctx, err)
 		}
@@ -464,6 +469,14 @@ func (s *Sender) reportWhatsappFailure(ctx context.Context, to string, err error
 	})
 	if dispatchErr != nil {
 		logger.WithError(dispatchErr).Error(ctx, "failed to emit event", slog.String("event", string(nonblocking.WhatsappError)))
+	}
+}
+
+// recoverSendPanic must be deferred directly by a send goroutine.
+// A panic in a goroutine is not caught by the request's recover, and would kill the process.
+func recoverSendPanic(ctx context.Context, channel string) {
+	if r := recover(); r != nil {
+		SenderLogger.GetLogger(ctx).WithError(panicutil.MakeError(r)).Error(ctx, "panic occurred while sending "+channel)
 	}
 }
 
