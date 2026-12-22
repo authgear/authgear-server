@@ -3242,7 +3242,7 @@
   "UserProfile.list.aria-label": "Attribute list",
   "UserProfile.role.portal": "Portal",
   "UserProfile.role.app": "App",
-  "UserProfile.role.end_user": "User Setting",
+  "UserProfile.role.end_user": "User Settings",
   "UserProfile.group.full.name": "Full Access",
   "UserProfile.group.full.description": "Standard profile info, like a name.",
   "UserProfile.group.admin-controlled.name": "Admin Controlled",
