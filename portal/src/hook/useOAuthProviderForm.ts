@@ -10,6 +10,7 @@ import {
   SSOProviderFormSecretViewModel,
 } from "../types";
 import { clearEmptyObject } from "../util/misc";
+import { useRewriteStandardFlows } from "../graphql/portal/standardFlows/standardFlows";
 import {
   AppSecretConfigFormModel,
   useAppSecretConfigForm,
@@ -124,11 +125,13 @@ export function useOAuthProviderForm(
   appID: string,
   secretVisitToken: string | null
 ): OAuthProviderFormModel {
+  const rewriteStandardFlows = useRewriteStandardFlows(appID);
   return useAppSecretConfigForm({
     appID,
     secretVisitToken,
     constructFormState,
     constructConfig,
     constructSecretUpdateInstruction,
+    transformConfig: rewriteStandardFlows,
   });
 }

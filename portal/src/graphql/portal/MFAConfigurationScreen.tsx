@@ -26,6 +26,8 @@ import { SettingsSectionCard } from "../../components/v2/SettingsSectionCard/Set
 import { SaveFunctionBar } from "../../components/v2/SaveFunctionBar/SaveFunctionBar";
 import { Callout } from "../../components/v2/Callout/Callout";
 import { useAppConfigForm } from "../../hook/useAppConfigForm";
+import { useRewriteStandardFlows } from "./standardFlows/standardFlows";
+import { StandardFlowsCustomNotice } from "./standardFlows/StandardFlowsCustomNotice";
 import FormContainer from "../../FormContainer";
 import { useFormContainerBaseContext } from "../../FormContainerBase";
 import FeatureDisabledMessageBar from "./FeatureDisabledMessageBar";
@@ -488,6 +490,8 @@ const MFAConfigurationContent: React.VFC<MFAConfigurationContentProps> =
       [setState]
     );
 
+    const { appID } = useParams() as { appID: string };
+
     return (
       <ScreenContent className={cn(isDirty ? styles.contentWithSaveBar : null)}>
         <div
@@ -500,6 +504,9 @@ const MFAConfigurationContent: React.VFC<MFAConfigurationContentProps> =
           <Text as="p" size="2" color="gray" className={styles.pageDescription}>
             <FormattedMessage id="MFAConfigurationScreen.description" />
           </Text>
+        </div>
+        <div className={styles.widget}>
+          <StandardFlowsCustomNotice appID={appID} />
         </div>
         <>
           {isAuthgearOnce &&
@@ -716,10 +723,12 @@ const MFAConfigurationScreen: React.VFC = function MFAConfigurationScreen() {
   const { appID } = useParams() as { appID: string };
   const secretConfig = useAppAndSecretConfigQuery(appID);
   const featureConfig = useAppFeatureConfigQuery(appID);
+  const rewriteStandardFlows = useRewriteStandardFlows(appID);
   const configForm = useAppConfigForm({
     appID,
     constructFormState,
     constructConfig,
+    transformConfig: rewriteStandardFlows,
   });
 
   const isLoginIDEmailEnabled = useMemo(() => {

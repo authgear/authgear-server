@@ -35,6 +35,8 @@ import { useAppSecretVisitToken } from "./mutations/generateAppSecretVisitTokenM
 import { AppSecretKey } from "./globalTypes.generated";
 import ShowError from "../../ShowError";
 import ShowLoading from "../../ShowLoading";
+import { useRewriteStandardFlows } from "./standardFlows/standardFlows";
+import { StandardFlowsCustomNotice } from "./standardFlows/StandardFlowsCustomNotice";
 import { useLocationEffect } from "../../hook/useLocationEffect";
 import { produce } from "immer";
 import { clearEmptyObject } from "../../util/misc";
@@ -1078,6 +1080,8 @@ const BotProtectionConfigurationContent: React.VFC<BotProtectionConfigurationCon
       [setState]
     );
 
+    const { appID } = useParams() as { appID: string };
+
     return (
       <ScreenContent className={cn(isDirty ? styles.contentWithSaveBar : null)}>
         {/* Page header */}
@@ -1091,6 +1095,9 @@ const BotProtectionConfigurationContent: React.VFC<BotProtectionConfigurationCon
           <Text as="p" size="2" color="gray" className={styles.pageDescription}>
             <FormattedMessage id="BotProtectionConfigurationScreen.description" />
           </Text>
+        </div>
+        <div className={styles.widget}>
+          <StandardFlowsCustomNotice appID={appID} />
         </div>
 
         {/* Settings card: enable toggle + provider config when enabled */}
@@ -1122,12 +1129,14 @@ const BotProtectionConfigurationScreen1: React.VFC<{
   appID: string;
   secretToken: string | null;
 }> = function BotProtectionConfigurationScreen1({ appID, secretToken }) {
+  const rewriteStandardFlows = useRewriteStandardFlows(appID);
   const form = useAppSecretConfigForm({
     appID,
     secretVisitToken: secretToken,
     constructFormState,
     constructConfig,
     constructSecretUpdateInstruction,
+    transformConfig: rewriteStandardFlows,
   });
 
   if (form.isLoading) {

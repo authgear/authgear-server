@@ -16,6 +16,7 @@ import SingleSignOnConfigurationWidget, {
 import ShowLoading from "../../ShowLoading";
 import ShowError from "../../ShowError";
 import ScreenContent from "../../ScreenContent";
+import { StandardFlowsCustomNotice } from "./standardFlows/StandardFlowsCustomNotice";
 import Link from "../../Link";
 import FormContainer from "../../FormContainer";
 import {
@@ -129,6 +130,9 @@ const EditSingleSignOnConfigurationContent: React.VFC<EditSingleSignOnConfigurat
           <Heading as="h1" size="5" weight="bold" className={styles.pageTitle}>
             <FormattedMessage id="EditSingleSignOnConfigurationScreen.title" />
           </Heading>
+        </div>
+        <div className={styles.widget}>
+          <StandardFlowsCustomNotice appID={appID} />
         </div>
         <>
           <OAuthClientItem

@@ -11,6 +11,7 @@ import {
 import ShowLoading from "../../ShowLoading";
 import ShowError from "../../ShowError";
 import ScreenContent from "../../ScreenContent";
+import { StandardFlowsCustomNotice } from "./standardFlows/StandardFlowsCustomNotice";
 import FeatureDisabledMessageBar from "./FeatureDisabledMessageBar";
 import FormContainer from "../../FormContainer";
 import {
@@ -63,6 +64,7 @@ const SingleSignOnConfigurationContent: React.VFC<SingleSignOnConfigurationConte
 
     const limitReached = form.state.providers.length >= oauthClientsMaximum;
 
+    const { appID } = useParams() as { appID: string };
     const navigate = useNavigate();
 
     const onAddConnection = useCallback(() => {
@@ -144,6 +146,9 @@ const SingleSignOnConfigurationContent: React.VFC<SingleSignOnConfigurationConte
               }}
             />
           ) : null}
+        </div>
+        <div className={styles.widget}>
+          <StandardFlowsCustomNotice appID={appID} />
         </div>
         <>
           <div className={styles.content}>

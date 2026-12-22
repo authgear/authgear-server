@@ -10,6 +10,7 @@ import cn from "classnames";
 import { Heading } from "@radix-ui/themes";
 import { ChevronLeftIcon } from "@radix-ui/react-icons";
 import ScreenContent from "../../ScreenContent";
+import { StandardFlowsCustomNotice } from "./standardFlows/StandardFlowsCustomNotice";
 import Link from "../../Link";
 import {
   createOAuthSSOProviderItemKey,
@@ -167,6 +168,9 @@ const AddSingleSignOnConfigurationForm: React.VFC<AddSingleSignOnConfigurationFo
           <Heading as="h1" size="5" weight="bold" className={styles.pageTitle}>
             <FormattedMessage id="AddSingleSignOnConfigurationScreen.title" />
           </Heading>
+        </div>
+        <div className={styles.widget}>
+          <StandardFlowsCustomNotice appID={appID} />
         </div>
         <>
           {newAlias != null && selectedProviderKey != null ? (
