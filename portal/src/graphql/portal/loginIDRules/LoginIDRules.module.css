@@ -1,0 +1,21 @@
+.checkboxRow {
+  @apply flex items-center gap-2 cursor-pointer;
+}
+
+/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- graceful degradation: cosmetic cursor/color only */
+.checkboxRow:has(:disabled) {
+  cursor: not-allowed;
+  color: var(--gray-a10);
+}
+
+.radioOption {
+  cursor: pointer;
+}
+
+/* Stack of SettingsSectionCards inside a tab; matches the page-level
+   row gap of ScreenContent. */
+.tabCards {
+  display: flex;
+  flex-direction: column;
+  row-gap: 20px;
+}

@@ -91,20 +91,6 @@
   @apply text-xl;
 }
 
-.checkboxRow {
-  @apply flex items-center gap-2 cursor-pointer;
-}
-
-/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- graceful degradation: cosmetic cursor/color only */
-.checkboxRow:has(:disabled) {
-  cursor: not-allowed;
-  color: var(--gray-a10);
-}
-
-.radioOption {
-  cursor: pointer;
-}
-
 .selectTrigger {
   width: 100%;
 }

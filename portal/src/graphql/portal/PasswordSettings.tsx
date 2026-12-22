@@ -180,6 +180,8 @@ export interface PasswordSettingsProps<T extends State> extends State {
   className?: string;
   isLoginIDEmailEnabled: boolean;
   isLoginIDPhoneEnabled: boolean;
+  // Skips the Reset password card, for pages that set recovery elsewhere.
+  hideReset?: boolean;
   setState: (fn: (state: T) => T) => void;
 }
 
@@ -254,6 +256,7 @@ export default function PasswordSettings<T extends State>(
     passwordPolicyFeatureConfig,
     isLoginIDEmailEnabled,
     isLoginIDPhoneEnabled,
+    hideReset = false,
     setState,
   } = props;
 
@@ -545,89 +548,91 @@ export default function PasswordSettings<T extends State>(
 
   return (
     <div className={cn(styles.cards, className)}>
-      <SettingsSectionCard
-        contentClassName="gap-4"
-        title={
-          <FormattedMessage id="LoginMethodConfigurationScreen.password.resetPassword.title" />
-        }
-      >
-        <FormField
-          size="2"
-          labelSize="2"
-          labelSpace="1"
-          label={
-            <FormattedMessage id="PasswordSettings.resetPasswordWithEmail.label" />
+      {hideReset ? null : (
+        <SettingsSectionCard
+          contentClassName="gap-4"
+          title={
+            <FormattedMessage id="LoginMethodConfigurationScreen.password.resetPassword.title" />
           }
         >
-          <Select.Root
-            value={resetPasswordWithEmailBy}
-            onValueChange={onChangeResetPasswordWithEmail}
+          <FormField
+            size="2"
+            labelSize="2"
+            labelSpace="1"
+            label={
+              <FormattedMessage id="PasswordSettings.resetPasswordWithEmail.label" />
+            }
+          >
+            <Select.Root
+              value={resetPasswordWithEmailBy}
+              onValueChange={onChangeResetPasswordWithEmail}
+              disabled={!isLoginIDEmailEnabled}
+              size="2"
+            >
+              <Select.Trigger
+                variant="surface"
+                className={styles.selectTrigger}
+              />
+              <Select.Content>
+                {resetPasswordWithEmailOptions.map((opt) => (
+                  <Select.Item key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </Select.Item>
+                ))}
+              </Select.Content>
+            </Select.Root>
+          </FormField>
+          <FormField
+            size="2"
+            labelSize="2"
+            labelSpace="1"
+            label={
+              <FormattedMessage id="PasswordSettings.resetPasswordWithPhone.label" />
+            }
+          >
+            <Select.Root
+              value={resetPasswordWithPhoneBy}
+              onValueChange={onChangeResetPasswordWithPhone}
+              disabled={!isLoginIDPhoneEnabled}
+              size="2"
+            >
+              <Select.Trigger
+                variant="surface"
+                className={styles.selectTrigger}
+              />
+              <Select.Content>
+                {resetPasswordWithPhoneOptions.map((opt) => (
+                  <Select.Item key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </Select.Item>
+                ))}
+              </Select.Content>
+            </Select.Root>
+          </FormField>
+          <TextField
+            size="2"
+            labelSize="2"
+            type="text"
+            label={
+              <FormattedMessage id="PasswordSettings.reset-link-valid-duration.label" />
+            }
+            value={forgotPasswordLinkValidPeriodSeconds?.toFixed(0) ?? ""}
+            onChange={onChangeLinkExpirySeconds}
             disabled={!isLoginIDEmailEnabled}
+          />
+          <TextField
             size="2"
-          >
-            <Select.Trigger
-              variant="surface"
-              className={styles.selectTrigger}
-            />
-            <Select.Content>
-              {resetPasswordWithEmailOptions.map((opt) => (
-                <Select.Item key={opt.value} value={opt.value}>
-                  {opt.label}
-                </Select.Item>
-              ))}
-            </Select.Content>
-          </Select.Root>
-        </FormField>
-        <FormField
-          size="2"
-          labelSize="2"
-          labelSpace="1"
-          label={
-            <FormattedMessage id="PasswordSettings.resetPasswordWithPhone.label" />
-          }
-        >
-          <Select.Root
-            value={resetPasswordWithPhoneBy}
-            onValueChange={onChangeResetPasswordWithPhone}
-            disabled={!isLoginIDPhoneEnabled}
-            size="2"
-          >
-            <Select.Trigger
-              variant="surface"
-              className={styles.selectTrigger}
-            />
-            <Select.Content>
-              {resetPasswordWithPhoneOptions.map((opt) => (
-                <Select.Item key={opt.value} value={opt.value}>
-                  {opt.label}
-                </Select.Item>
-              ))}
-            </Select.Content>
-          </Select.Root>
-        </FormField>
-        <TextField
-          size="2"
-          labelSize="2"
-          type="text"
-          label={
-            <FormattedMessage id="PasswordSettings.reset-link-valid-duration.label" />
-          }
-          value={forgotPasswordLinkValidPeriodSeconds?.toFixed(0) ?? ""}
-          onChange={onChangeLinkExpirySeconds}
-          disabled={!isLoginIDEmailEnabled}
-        />
-        <TextField
-          size="2"
-          labelSize="2"
-          type="text"
-          label={
-            <FormattedMessage id="PasswordSettings.reset-code-valid-duration.label" />
-          }
-          value={forgotPasswordCodeValidPeriodSeconds?.toFixed(0) ?? ""}
-          onChange={onChangeCodeExpirySeconds}
-          disabled={!(isLoginIDEmailEnabled || isLoginIDPhoneEnabled)}
-        />
-      </SettingsSectionCard>
+            labelSize="2"
+            type="text"
+            label={
+              <FormattedMessage id="PasswordSettings.reset-code-valid-duration.label" />
+            }
+            value={forgotPasswordCodeValidPeriodSeconds?.toFixed(0) ?? ""}
+            onChange={onChangeCodeExpirySeconds}
+            disabled={!(isLoginIDEmailEnabled || isLoginIDPhoneEnabled)}
+          />
+        </SettingsSectionCard>
+      )}
 
       <SettingsSectionCard
         contentClassName="gap-4"

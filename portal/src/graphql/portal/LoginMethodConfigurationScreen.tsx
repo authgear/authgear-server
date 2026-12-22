@@ -7,14 +7,7 @@ import React, {
   useRef,
 } from "react";
 import cn from "classnames";
-import {
-  Checkbox,
-  Flex,
-  Heading,
-  RadioGroup,
-  Select,
-  Text,
-} from "@radix-ui/themes";
+import { Heading, Select, Text } from "@radix-ui/themes";
 import { InfoCircledIcon } from "@radix-ui/react-icons";
 import {
   OverflowTabs,
@@ -47,22 +40,9 @@ import {
   AuthenticatorPhoneOTPMode_list,
   RateLimitConfig,
   UIImplementation,
-  LibphonenumberValidationMethod,
   AuthenticatorPhoneOTPMode_includesSMS,
   AuthenticatorPhoneOTPMode_includesWhatsapp,
 } from "../../types";
-import {
-  DEFAULT_TEMPLATE_LOCALE,
-  RESOURCE_EMAIL_DOMAIN_BLOCKLIST,
-  RESOURCE_EMAIL_DOMAIN_ALLOWLIST,
-  RESOURCE_USERNAME_EXCLUDED_KEYWORDS_TXT,
-} from "../../resources";
-import {
-  Resource,
-  ResourceSpecifier,
-  specifierId,
-  expandSpecifier,
-} from "../../util/resource";
 import { clearEmptyObject } from "../../util/misc";
 import ShowLoading from "../../ShowLoading";
 import ShowError from "../../ShowError";
@@ -70,10 +50,7 @@ import ScreenContent from "../../ScreenContent";
 import WidgetTitle from "../../WidgetTitle";
 import WidgetSubtitle from "../../WidgetSubtitle";
 import Link from "../../Link";
-import {
-  AppConfigFormModel,
-  useAppConfigForm,
-} from "../../hook/useAppConfigForm";
+import { useAppConfigForm } from "../../hook/useAppConfigForm";
 import FormContainer from "../../FormContainer";
 import { useFormContainerBaseContext } from "../../FormContainerBase";
 import { SaveFunctionBar } from "../../components/v2/SaveFunctionBar/SaveFunctionBar";
@@ -82,12 +59,8 @@ import { FormField } from "../../components/v2/FormField/FormField";
 import PriorityList from "../../PriorityList";
 import WidgetDescription from "../../WidgetDescription";
 import FeatureDisabledMessageBar from "./FeatureDisabledMessageBar";
-import CheckboxWithTooltip from "../../CheckboxWithTooltip";
-import CheckboxWithContentLayout from "../../CheckboxWithContentLayout";
-import CustomTagPicker from "../../CustomTagPicker";
 import { TextField } from "../../components/v2/TextField/TextField";
 import { Toggle } from "../../components/v2/Toggle/Toggle";
-import PhoneInputListWidget from "./PhoneInputListWidget";
 import PasswordSettings, {
   ResetPasswordWithEmailMethod,
   ResetPasswordWithPhoneMethod,
@@ -95,7 +68,6 @@ import PasswordSettings, {
   getResetPasswordWithPhoneMethod,
   setUIForgotPasswordConfig,
 } from "./PasswordSettings";
-import { useTagPickerWithNewTags } from "../../hook/useInput";
 import {
   ResourcesFormState,
   useResourceForm,
@@ -114,9 +86,6 @@ import {
   IconRadioCardOption,
 } from "../../components/v2/IconRadioCards/IconRadioCards";
 import { formatDuration, parseDuration } from "../../util/duration";
-import { makeHelpDeskURL } from "../../util/helpDesk";
-import { useViewerQuery } from "./query/viewerQuery";
-import { useAppContext } from "../../context/AppContext";
 import { useUIImplementation } from "../../hook/useUIImplementation";
 import { useSystemConfig } from "../../context/SystemConfigContext";
 import { useAppAndSecretConfigQuery } from "./query/appAndSecretConfigQuery";
@@ -127,17 +96,10 @@ import {
 import { Tooltip } from "../../components/v2/Tooltip/Tooltip";
 import { Callout } from "../../components/v2/Callout/Callout";
 import ExternalLink from "../../ExternalLink";
-
-function splitByNewline(text: string): string[] {
-  return text
-    .split(/\r?\n/)
-    .map((x) => x.trim())
-    .filter(Boolean);
-}
-
-function joinByNewline(list: string[]): string {
-  return list.join("\n");
-}
+import { EmailRules } from "./loginIDRules/EmailRules";
+import { PhoneRules } from "./loginIDRules/PhoneRules";
+import { UsernameRules } from "./loginIDRules/UsernameRules";
+import { ControlList, loginIDRuleSpecifiers } from "./loginIDRules/shared";
 
 const DEFAULT_EMAIL_OTP_MODE: AuthenticatorEmailOTPMode = "code";
 const DEFAULT_PHONE_OTP_MODE: AuthenticatorPhoneOTPMode = "whatsapp_sms";
@@ -166,32 +128,6 @@ const LOGIN_ID_KEY_CONFIGS: LoginIDKeyConfig[] = [
   { type: "email" },
   { type: "phone" },
   { type: "username" },
-];
-
-// email domain lists are not language specific
-// so the locale in ResourceSpecifier is not important
-const emailDomainBlocklistSpecifier: ResourceSpecifier = {
-  def: RESOURCE_EMAIL_DOMAIN_BLOCKLIST,
-  locale: DEFAULT_TEMPLATE_LOCALE,
-  extension: null,
-};
-
-const emailDomainAllowlistSpecifier: ResourceSpecifier = {
-  def: RESOURCE_EMAIL_DOMAIN_ALLOWLIST,
-  locale: DEFAULT_TEMPLATE_LOCALE,
-  extension: null,
-};
-
-const usernameExcludeKeywordsTXTSpecifier: ResourceSpecifier = {
-  def: RESOURCE_USERNAME_EXCLUDED_KEYWORDS_TXT,
-  locale: DEFAULT_TEMPLATE_LOCALE,
-  extension: null,
-};
-
-const specifiers: ResourceSpecifier[] = [
-  emailDomainBlocklistSpecifier,
-  emailDomainAllowlistSpecifier,
-  usernameExcludeKeywordsTXTSpecifier,
 ];
 
 type LoginMethodPasswordlessLoginID = "email" | "phone" | "phone-email";
@@ -243,12 +179,6 @@ export type LoginMethod =
   | "oauth"
   | "custom";
 
-interface ControlOf<T> {
-  isChecked: boolean;
-  isDisabled: boolean;
-  value: T;
-}
-
 // ControlList augments T with isChecked and isDisabled.
 //
 // controlListOf creates a list of ControlOf that this screen recognize.
@@ -263,8 +193,6 @@ interface ControlOf<T> {
 // controlListIsEqualToPlainList determines whether a ControlList is equal to a plain list.
 //
 // controlListCheckWithPlainList checks a ControlList with a plain list.
-type ControlList<T> = ControlOf<T>[];
-
 function controlListOf<T>(
   eq: (a: T, b: T) => boolean,
   all: T[],
@@ -1287,37 +1215,6 @@ export function WidgetSubsection(
   return <div className={styles.widgetSubsection}>{children}</div>;
 }
 
-interface LabeledCheckboxProps {
-  label?: ReactNode;
-  checked?: boolean;
-  disabled?: boolean;
-  className?: string;
-  onCheckedChange?: (checked: boolean) => void;
-}
-
-function LabeledCheckbox(props: LabeledCheckboxProps) {
-  const { label, checked, disabled, className, onCheckedChange } = props;
-  const handleCheckedChange = useCallback(
-    (checked: boolean | "indeterminate") => {
-      if (checked === "indeterminate") {
-        return;
-      }
-      onCheckedChange?.(checked);
-    },
-    [onCheckedChange]
-  );
-  return (
-    <label className={cn(styles.checkboxRow, className)}>
-      <Checkbox
-        checked={checked ?? false}
-        disabled={disabled}
-        onCheckedChange={handleCheckedChange}
-      />
-      <Text size="2">{label}</Text>
-    </label>
-  );
-}
-
 const LOGIN_METHOD_ICON: Record<LoginMethodFirstLevelOption, string> = {
   email: "mail",
   phone: "device-tablet",
@@ -1970,798 +1867,6 @@ function CustomLoginMethods(props: CustomLoginMethodsProps) {
         />
       </SettingsSectionCard>
     </div>
-  );
-}
-
-function useEmailConfigCheckboxOnChange(
-  setState: AppConfigFormModel<FormState>["setState"],
-  key: keyof LoginIDEmailConfig
-): (checked: boolean) => void {
-  const onChange = useCallback(
-    (checked: boolean) => {
-      setState((prev) =>
-        produce(prev, (prev) => {
-          prev.loginIDEmailConfig[key] = checked;
-        })
-      );
-    },
-    [key, setState]
-  );
-  return onChange;
-}
-
-function useLinesValue(
-  resources: Partial<Record<string, Resource>>,
-  specifier: ResourceSpecifier
-) {
-  return useMemo(() => {
-    const value = resources[specifierId(specifier)]?.nullableValue;
-    if (value == null) {
-      return [];
-    }
-    return splitByNewline(value);
-  }, [resources, specifier]);
-}
-
-function useUpdateLinesValue(
-  setState: FormModel["setState"],
-  specifier: ResourceSpecifier
-) {
-  return useCallback(
-    (value: string[]) => {
-      setState((prev) => {
-        const updatedResources = { ...prev.resources };
-        const newResource: Resource = {
-          specifier,
-          path: expandSpecifier(specifier),
-          nullableValue: joinByNewline(value),
-        };
-        updatedResources[specifierId(newResource.specifier)] = newResource;
-        return {
-          ...prev,
-          resources: updatedResources,
-        };
-      });
-    },
-    [setState, specifier]
-  );
-}
-
-function useOnChangeModifyDisabled(
-  setState: FormModel["setState"],
-  typ: LoginIDKeyType,
-  fieldKey: "create_disabled" | "update_disabled" | "delete_disabled"
-) {
-  return useCallback(
-    (checked: boolean) => {
-      setState((prev) =>
-        produce(prev, (prev) => {
-          const c = prev.loginIDKeyConfigsControl.find(
-            (a) => a.value.type === typ
-          );
-          if (c != null) {
-            c.value[fieldKey] = checked;
-          }
-        })
-      );
-    },
-    [setState, typ, fieldKey]
-  );
-}
-
-interface EmailSettingsProps {
-  resources: Partial<Record<string, Resource>>;
-  loginIDKeyConfigsControl: ControlList<LoginIDKeyConfig>;
-  loginIDEmailConfig: Required<LoginIDEmailConfig>;
-  setState: AppConfigFormModel<FormState>["setState"];
-}
-
-function EmailSettings(props: EmailSettingsProps) {
-  const { resources, loginIDEmailConfig, loginIDKeyConfigsControl, setState } =
-    props;
-  const { renderToString } = useContext(Context);
-
-  const onChangeCaseSensitive = useEmailConfigCheckboxOnChange(
-    setState,
-    "case_sensitive"
-  );
-  const onChangeIgnoreDotSign = useEmailConfigCheckboxOnChange(
-    setState,
-    "ignore_dot_sign"
-  );
-  const onChangeBlockPlusSign = useEmailConfigCheckboxOnChange(
-    setState,
-    "block_plus_sign"
-  );
-
-  const onChangeBlocklistEnabled = useCallback(
-    (checked: boolean) => {
-      setState((prev) =>
-        produce(prev, (prev) => {
-          prev.loginIDEmailConfig.domain_blocklist_enabled = checked;
-          if (prev.loginIDEmailConfig.domain_blocklist_enabled) {
-            prev.loginIDEmailConfig.domain_allowlist_enabled = false;
-          }
-        })
-      );
-    },
-    [setState]
-  );
-  const {
-    selectedItems: blocklist,
-    onChange: onChangeBlocklist,
-    onResolveSuggestions: onResolveSuggestionsBlocklist,
-    onAdd: onAddBlocklist,
-  } = useTagPickerWithNewTags(
-    useLinesValue(resources, emailDomainBlocklistSpecifier),
-    useUpdateLinesValue(setState, emailDomainBlocklistSpecifier)
-  );
-
-  const onChangeAllowlistEnabled = useCallback(
-    (checked: boolean) => {
-      setState((prev) =>
-        produce(prev, (prev) => {
-          prev.loginIDEmailConfig.domain_allowlist_enabled = checked;
-          if (prev.loginIDEmailConfig.domain_allowlist_enabled) {
-            prev.loginIDEmailConfig.domain_blocklist_enabled = false;
-            prev.loginIDEmailConfig.block_free_email_provider_domains = false;
-            prev.loginIDEmailConfig.block_disposable_email_domains = false;
-          }
-        })
-      );
-    },
-    [setState]
-  );
-  const {
-    selectedItems: allowlist,
-    onChange: onChangeAllowlist,
-    onResolveSuggestions: onResolveSuggestionsAllowlist,
-    onAdd: onAddAllowlist,
-  } = useTagPickerWithNewTags(
-    useLinesValue(resources, emailDomainAllowlistSpecifier),
-    useUpdateLinesValue(setState, emailDomainAllowlistSpecifier)
-  );
-
-  const onChangeBlockFreeEmailProviderDomains = useCallback(
-    (checked: boolean) => {
-      setState((prev) =>
-        produce(prev, (prev) => {
-          prev.loginIDEmailConfig.block_free_email_provider_domains = checked;
-          if (prev.loginIDEmailConfig.block_free_email_provider_domains) {
-            prev.loginIDEmailConfig.domain_allowlist_enabled = false;
-          }
-        })
-      );
-    },
-    [setState]
-  );
-
-  const onChangeBlockDisposableEmailDomains = useCallback(
-    (checked: boolean) => {
-      setState((prev) =>
-        produce(prev, (prev) => {
-          prev.loginIDEmailConfig.block_disposable_email_domains = checked;
-          if (prev.loginIDEmailConfig.block_disposable_email_domains) {
-            prev.loginIDEmailConfig.domain_allowlist_enabled = false;
-          }
-        })
-      );
-    },
-    [setState]
-  );
-
-  const onChangeCreateDisabled = useOnChangeModifyDisabled(
-    setState,
-    "email",
-    "create_disabled"
-  );
-  const onChangeUpdateDisabled = useOnChangeModifyDisabled(
-    setState,
-    "email",
-    "update_disabled"
-  );
-  const onChangeDeleteDisabled = useOnChangeModifyDisabled(
-    setState,
-    "email",
-    "delete_disabled"
-  );
-
-  return (
-    <div className={styles.tabCards}>
-      <SettingsSectionCard
-        contentClassName="gap-4"
-        title={
-          <FormattedMessage id="LoginMethodConfigurationScreen.email.section.format.title" />
-        }
-        description={
-          <FormattedMessage id="LoginMethodConfigurationScreen.email.section.format.description" />
-        }
-      >
-        <LabeledCheckbox
-          label={renderToString(
-            "LoginIDConfigurationScreen.email.caseSensitive"
-          )}
-          checked={loginIDEmailConfig.case_sensitive}
-          onCheckedChange={onChangeCaseSensitive}
-        />
-        <LabeledCheckbox
-          label={renderToString(
-            "LoginIDConfigurationScreen.email.ignoreDotLocal"
-          )}
-          checked={loginIDEmailConfig.ignore_dot_sign}
-          onCheckedChange={onChangeIgnoreDotSign}
-        />
-        <CheckboxWithTooltip
-          label={renderToString("LoginIDConfigurationScreen.email.blockPlus")}
-          checked={loginIDEmailConfig.block_plus_sign}
-          tooltipMessageId="LoginIDConfigurationScreen.email.blockPlusTooltipMessage"
-          onCheckedChange={onChangeBlockPlusSign}
-        />
-      </SettingsSectionCard>
-      <SettingsSectionCard
-        contentClassName="gap-4"
-        title={
-          <FormattedMessage id="LoginMethodConfigurationScreen.email.section.domains.title" />
-        }
-        description={
-          <FormattedMessage id="LoginMethodConfigurationScreen.email.section.domains.description" />
-        }
-      >
-        <CheckboxWithContentLayout>
-          <CheckboxWithTooltip
-            label={renderToString(
-              "LoginIDConfigurationScreen.email.domainBlocklist"
-            )}
-            checked={loginIDEmailConfig.domain_blocklist_enabled}
-            onCheckedChange={onChangeBlocklistEnabled}
-            disabled={loginIDEmailConfig.domain_allowlist_enabled}
-            tooltipMessageId="LoginIDConfigurationScreen.email.domainBlocklistTooltipMessage"
-          />
-          <CustomTagPicker
-            inputProps={{
-              "aria-label": renderToString(
-                "LoginIDConfigurationScreen.email.domainBlocklist"
-              ),
-            }}
-            disabled={!loginIDEmailConfig.domain_blocklist_enabled}
-            selectedItems={blocklist}
-            onChange={onChangeBlocklist}
-            onResolveSuggestions={onResolveSuggestionsBlocklist}
-            onAdd={onAddBlocklist}
-          />
-        </CheckboxWithContentLayout>
-        <LabeledCheckbox
-          label={
-            <FormattedMessage
-              id={
-                "LoginIDConfigurationScreen.email.blockFreeEmailProviderDomains"
-              }
-              values={{
-                // eslint-disable-next-line react/no-unstable-nested-components
-                externalLink: (chunks: React.ReactNode) => (
-                  <ExternalLink
-                    href="https://github.com/Kikobeats/free-email-domains/blob/master/domains.json"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {chunks}
-                  </ExternalLink>
-                ),
-              }}
-            />
-          }
-          checked={loginIDEmailConfig.block_free_email_provider_domains}
-          disabled={loginIDEmailConfig.domain_allowlist_enabled}
-          onCheckedChange={onChangeBlockFreeEmailProviderDomains}
-        />
-        <LabeledCheckbox
-          label={
-            <FormattedMessage
-              id={
-                "LoginIDConfigurationScreen.email.blockDisposableEmailDomains"
-              }
-              values={{
-                // eslint-disable-next-line react/no-unstable-nested-components
-                externalLink: (chunks: React.ReactNode) => (
-                  <ExternalLink
-                    href="https://github.com/disposable-email-domains/disposable-email-domains/blob/main/disposable_email_blocklist.conf"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {chunks}
-                  </ExternalLink>
-                ),
-              }}
-            />
-          }
-          checked={loginIDEmailConfig.block_disposable_email_domains}
-          disabled={loginIDEmailConfig.domain_allowlist_enabled}
-          onCheckedChange={onChangeBlockDisposableEmailDomains}
-        />
-        <CheckboxWithContentLayout>
-          <CheckboxWithTooltip
-            label={renderToString(
-              "LoginIDConfigurationScreen.email.domainAllowlist"
-            )}
-            checked={loginIDEmailConfig.domain_allowlist_enabled}
-            onCheckedChange={onChangeAllowlistEnabled}
-            disabled={loginIDEmailConfig.domain_blocklist_enabled}
-            tooltipMessageId="LoginIDConfigurationScreen.email.domainAllowlistTooltipMessage"
-          />
-          <CustomTagPicker
-            inputProps={{
-              "aria-label": renderToString(
-                "LoginIDConfigurationScreen.email.domainAllowlist"
-              ),
-            }}
-            disabled={!loginIDEmailConfig.domain_allowlist_enabled}
-            selectedItems={allowlist}
-            onChange={onChangeAllowlist}
-            onResolveSuggestions={onResolveSuggestionsAllowlist}
-            onAdd={onAddAllowlist}
-          />
-        </CheckboxWithContentLayout>
-      </SettingsSectionCard>
-      <SettingsSectionCard
-        contentClassName="gap-4"
-        title={
-          <FormattedMessage id="LoginMethodConfigurationScreen.email.section.userEmailPermissions.title" />
-        }
-        description={
-          <FormattedMessage id="LoginMethodConfigurationScreen.email.section.userEmailPermissions.description" />
-        }
-      >
-        <LabeledCheckbox
-          label={renderToString(
-            "LoginIDConfigurationScreen.email.create-disabled"
-          )}
-          checked={
-            loginIDKeyConfigsControl.find((a) => a.value.type === "email")
-              ?.value.create_disabled ?? false
-          }
-          onCheckedChange={onChangeCreateDisabled}
-        />
-        <LabeledCheckbox
-          label={renderToString(
-            "LoginIDConfigurationScreen.email.update-disabled"
-          )}
-          checked={
-            loginIDKeyConfigsControl.find((a) => a.value.type === "email")
-              ?.value.update_disabled ?? false
-          }
-          onCheckedChange={onChangeUpdateDisabled}
-        />
-        <LabeledCheckbox
-          label={renderToString(
-            "LoginIDConfigurationScreen.email.delete-disabled"
-          )}
-          checked={
-            loginIDKeyConfigsControl.find((a) => a.value.type === "email")
-              ?.value.delete_disabled ?? false
-          }
-          onCheckedChange={onChangeDeleteDisabled}
-        />
-      </SettingsSectionCard>
-    </div>
-  );
-}
-
-interface PhoneSettingsProps {
-  appID: string;
-  loginIDKeyConfigsControl: ControlList<LoginIDKeyConfig>;
-  phoneInputConfig: Required<PhoneInputConfig>;
-  phoneInputFeatureConfig?: PhoneInputFeatureConfig;
-  setState: AppConfigFormModel<FormState>["setState"];
-}
-
-function PhoneSettings(props: PhoneSettingsProps) {
-  const {
-    appID,
-    phoneInputConfig,
-    loginIDKeyConfigsControl,
-    phoneInputFeatureConfig,
-    setState,
-  } = props;
-  const { renderToString } = useContext(Context);
-  // The header already loads the viewer. If it failed, the link still works
-  // and the help desk form just asks for email and name.
-  const { viewer } = useViewerQuery({ fetchPolicy: "cache-first" });
-  // appID here is the GraphQL node ID; the help desk wants the plain project ID.
-  const { appID: rawAppID } = useAppContext();
-  const helpDeskURL = makeHelpDeskURL({
-    purpose: "sms-otp",
-    projectID: rawAppID,
-    email: viewer?.email,
-    fullName: viewer?.formattedName,
-  });
-
-  const onChangePhoneList = useCallback(
-    (allowlist: string[], pinnedList: string[]) => {
-      setState((prev) =>
-        produce(prev, (prev) => {
-          prev.phoneInputConfig.allowlist = allowlist;
-          prev.phoneInputConfig.pinned_list = pinnedList;
-        })
-      );
-    },
-    [setState]
-  );
-
-  const onChangePreselectByIP = useCallback(
-    (checked: boolean) => {
-      setState((prev) =>
-        produce(prev, (prev) => {
-          prev.phoneInputConfig.preselect_by_ip_disabled = !checked;
-        })
-      );
-    },
-    [setState]
-  );
-
-  const onChangeCreateDisabled = useOnChangeModifyDisabled(
-    setState,
-    "phone",
-    "create_disabled"
-  );
-  const onChangeUpdateDisabled = useOnChangeModifyDisabled(
-    setState,
-    "phone",
-    "update_disabled"
-  );
-  const onChangeDeleteDisabled = useOnChangeModifyDisabled(
-    setState,
-    "phone",
-    "delete_disabled"
-  );
-
-  const phoneValidationOptions = useMemo(() => {
-    return [
-      {
-        value: LibphonenumberValidationMethod.isPossibleNumber,
-        label: (
-          <FormattedMessage id="LoginMethodConfigurationScreen.phone.validation.options.isPossibleNumber" />
-        ),
-      },
-      {
-        value: LibphonenumberValidationMethod.isValidNumber,
-        label: (
-          <FormattedMessage
-            id="LoginMethodConfigurationScreen.phone.validation.options.isValidNumber"
-            values={{
-              // eslint-disable-next-line react/no-unstable-nested-components
-              ExternalLink: (chunks: React.ReactNode) => (
-                <ExternalLink href="https://github.com/google/libphonenumber/blob/master/FAQ.md#what-does-it-mean-for-a-phone-number-to-be-valid">
-                  {chunks}
-                </ExternalLink>
-              ),
-            }}
-          />
-        ),
-      },
-    ];
-  }, []);
-
-  const onPhoneValidationMethodChange = useCallback(
-    (value: string) => {
-      setState((prev) => {
-        return {
-          ...prev,
-          phoneInputConfig: {
-            ...prev.phoneInputConfig,
-            validation: {
-              implementation: "libphonenumber",
-              libphonenumber: {
-                validation_method: value as LibphonenumberValidationMethod,
-              },
-            },
-          },
-        };
-      });
-    },
-    [setState]
-  );
-
-  return (
-    <div className={styles.tabCards}>
-      <SettingsSectionCard
-        contentClassName="gap-4"
-        title={
-          <FormattedMessage id="LoginMethodConfigurationScreen.phone.section.countries.title" />
-        }
-        description={
-          <FormattedMessage id="LoginMethodConfigurationScreen.phone.section.countries.description" />
-        }
-      >
-        <>
-          {phoneInputFeatureConfig?.allowlist &&
-          phoneInputFeatureConfig.allowlist.length > 0 ? (
-            <Callout
-              type="info"
-              showCloseButton={false}
-              text={
-                <FormattedMessage
-                  id="FeatureConfig.phone-input.allowlist.restricted"
-                  values={{
-                    // eslint-disable-next-line react/no-unstable-nested-components
-                    applicationLink: (chunks: React.ReactNode) => (
-                      <ExternalLink href={helpDeskURL}>{chunks}</ExternalLink>
-                    ),
-                    // eslint-disable-next-line react/no-unstable-nested-components
-                    billingLink: (chunks: React.ReactNode) => (
-                      <Link to={`/project/${appID}/billing`}>{chunks}</Link>
-                    ),
-                  }}
-                />
-              }
-            />
-          ) : null}
-          <PhoneInputListWidget
-            disabled={false}
-            allowedAlpha2={phoneInputConfig.allowlist}
-            pinnedAlpha2={phoneInputConfig.pinned_list}
-            featureAllowlist={phoneInputFeatureConfig?.allowlist}
-            onChange={onChangePhoneList}
-          />
-        </>
-      </SettingsSectionCard>
-
-      <SettingsSectionCard
-        contentClassName="gap-4"
-        title={
-          <FormattedMessage id="LoginMethodConfigurationScreen.phone.section.preSelectCountryCode.title" />
-        }
-        description={
-          <FormattedMessage id="LoginMethodConfigurationScreen.phone.section.preSelectCountryCode.description" />
-        }
-      >
-        <Toggle
-          text={renderToString(
-            "LoginIDConfigurationScreen.phone.preselect-by-ip"
-          )}
-          checked={phoneInputConfig.preselect_by_ip_disabled !== true}
-          onCheckedChange={onChangePreselectByIP}
-        />
-      </SettingsSectionCard>
-
-      <SettingsSectionCard
-        contentClassName="gap-4"
-        title={
-          <FormattedMessage id="LoginMethodConfigurationScreen.phone.section.phoneNumberValidation.title" />
-        }
-        description={
-          <FormattedMessage id="LoginMethodConfigurationScreen.phone.section.phoneNumberValidation.description" />
-        }
-      >
-        <RadioGroup.Root
-          value={
-            phoneInputConfig.validation.libphonenumber?.validation_method ?? ""
-          }
-          onValueChange={onPhoneValidationMethodChange}
-        >
-          <Flex direction="column" gap="3">
-            {phoneValidationOptions.map((option) => (
-              <Text
-                key={option.value}
-                as="label"
-                size="2"
-                className={styles.radioOption}
-              >
-                <Flex gap="2" align="center">
-                  <RadioGroup.Item value={option.value} />
-                  <span>{option.label}</span>
-                </Flex>
-              </Text>
-            ))}
-          </Flex>
-        </RadioGroup.Root>
-      </SettingsSectionCard>
-
-      <SettingsSectionCard
-        contentClassName="gap-4"
-        title={
-          <FormattedMessage id="LoginMethodConfigurationScreen.phone.section.userPhoneNumberPermissions.title" />
-        }
-        description={
-          <FormattedMessage id="LoginMethodConfigurationScreen.phone.section.userPhoneNumberPermissions.description" />
-        }
-      >
-        <>
-          <LabeledCheckbox
-            label={renderToString(
-              "LoginIDConfigurationScreen.phone.create-disabled"
-            )}
-            checked={
-              loginIDKeyConfigsControl.find((a) => a.value.type === "phone")
-                ?.value.create_disabled ?? false
-            }
-            onCheckedChange={onChangeCreateDisabled}
-          />
-          <LabeledCheckbox
-            label={renderToString(
-              "LoginIDConfigurationScreen.phone.update-disabled"
-            )}
-            checked={
-              loginIDKeyConfigsControl.find((a) => a.value.type === "phone")
-                ?.value.update_disabled ?? false
-            }
-            onCheckedChange={onChangeUpdateDisabled}
-          />
-          <LabeledCheckbox
-            label={renderToString(
-              "LoginIDConfigurationScreen.phone.delete-disabled"
-            )}
-            checked={
-              loginIDKeyConfigsControl.find((a) => a.value.type === "phone")
-                ?.value.delete_disabled ?? false
-            }
-            onCheckedChange={onChangeDeleteDisabled}
-          />
-        </>
-      </SettingsSectionCard>
-    </div>
-  );
-}
-
-function useUsernameConfigCheckboxOnChange(
-  setState: AppConfigFormModel<FormState>["setState"],
-  key: keyof LoginIDUsernameConfig
-): (checked: boolean) => void {
-  const onChange = useCallback(
-    (checked: boolean) => {
-      setState((prev) =>
-        produce(prev, (prev) => {
-          prev.loginIDUsernameConfig[key] = checked;
-        })
-      );
-    },
-    [key, setState]
-  );
-  return onChange;
-}
-
-interface UsernameSettingsProps {
-  resources: Partial<Record<string, Resource>>;
-  loginIDKeyConfigsControl: ControlList<LoginIDKeyConfig>;
-  loginIDUsernameConfig: Required<LoginIDUsernameConfig>;
-  setState: AppConfigFormModel<FormState>["setState"];
-}
-
-function UsernameSettings(props: UsernameSettingsProps) {
-  const {
-    loginIDUsernameConfig,
-    loginIDKeyConfigsControl,
-    resources,
-    setState,
-  } = props;
-  const { renderToString } = useContext(Context);
-
-  const onChangeBlockReservedUsernames = useUsernameConfigCheckboxOnChange(
-    setState,
-    "block_reserved_usernames"
-  );
-
-  const onChangeExcludeKeywordsEnabled = useUsernameConfigCheckboxOnChange(
-    setState,
-    "exclude_keywords_enabled"
-  );
-  const {
-    selectedItems: excludedKeywords,
-    onChange: onChangeExcludedKeywords,
-    onResolveSuggestions: onResolveSuggestionsExcludedKeywords,
-    onAdd: onAddExcludedKeywords,
-  } = useTagPickerWithNewTags(
-    useLinesValue(resources, usernameExcludeKeywordsTXTSpecifier),
-    useUpdateLinesValue(setState, usernameExcludeKeywordsTXTSpecifier)
-  );
-
-  const onChangeCaseSensitive = useUsernameConfigCheckboxOnChange(
-    setState,
-    "case_sensitive"
-  );
-
-  const onChangeASCIIOnly = useUsernameConfigCheckboxOnChange(
-    setState,
-    "ascii_only"
-  );
-
-  const onChangeCreateDisabled = useOnChangeModifyDisabled(
-    setState,
-    "username",
-    "create_disabled"
-  );
-  const onChangeUpdateDisabled = useOnChangeModifyDisabled(
-    setState,
-    "username",
-    "update_disabled"
-  );
-  const onChangeDeleteDisabled = useOnChangeModifyDisabled(
-    setState,
-    "username",
-    "delete_disabled"
-  );
-
-  return (
-    <SettingsSectionCard
-      contentClassName="gap-4"
-      title={
-        <FormattedMessage id="LoginMethodConfigurationScreen.username.title" />
-      }
-      description={
-        <FormattedMessage id="LoginMethodConfigurationScreen.username.description" />
-      }
-    >
-      <LabeledCheckbox
-        label={renderToString(
-          "LoginIDConfigurationScreen.username.blockReservedUsername"
-        )}
-        checked={loginIDUsernameConfig.block_reserved_usernames}
-        onCheckedChange={onChangeBlockReservedUsernames}
-      />
-      <CheckboxWithContentLayout>
-        <CheckboxWithTooltip
-          label={renderToString(
-            "LoginIDConfigurationScreen.username.excludeKeywords"
-          )}
-          checked={loginIDUsernameConfig.exclude_keywords_enabled}
-          onCheckedChange={onChangeExcludeKeywordsEnabled}
-          tooltipMessageId="LoginIDConfigurationScreen.username.excludeKeywordsTooltipMessage"
-        />
-        <CustomTagPicker
-          inputProps={{
-            "aria-label": renderToString(
-              "LoginIDConfigurationScreen.username.excludeKeywords"
-            ),
-          }}
-          disabled={!loginIDUsernameConfig.exclude_keywords_enabled}
-          selectedItems={excludedKeywords}
-          onChange={onChangeExcludedKeywords}
-          onResolveSuggestions={onResolveSuggestionsExcludedKeywords}
-          onAdd={onAddExcludedKeywords}
-        />
-      </CheckboxWithContentLayout>
-      <LabeledCheckbox
-        label={renderToString(
-          "LoginIDConfigurationScreen.username.caseSensitive"
-        )}
-        checked={loginIDUsernameConfig.case_sensitive}
-        onCheckedChange={onChangeCaseSensitive}
-      />
-      <LabeledCheckbox
-        label={renderToString("LoginIDConfigurationScreen.username.asciiOnly")}
-        checked={loginIDUsernameConfig.ascii_only}
-        onCheckedChange={onChangeASCIIOnly}
-      />
-      <LabeledCheckbox
-        label={renderToString(
-          "LoginIDConfigurationScreen.username.create-disabled"
-        )}
-        checked={
-          loginIDKeyConfigsControl.find((a) => a.value.type === "username")
-            ?.value.create_disabled ?? false
-        }
-        onCheckedChange={onChangeCreateDisabled}
-      />
-      <LabeledCheckbox
-        label={renderToString(
-          "LoginIDConfigurationScreen.username.update-disabled"
-        )}
-        checked={
-          loginIDKeyConfigsControl.find((a) => a.value.type === "username")
-            ?.value.update_disabled ?? false
-        }
-        onCheckedChange={onChangeUpdateDisabled}
-      />
-      <LabeledCheckbox
-        label={renderToString(
-          "LoginIDConfigurationScreen.username.delete-disabled"
-        )}
-        checked={
-          loginIDKeyConfigsControl.find((a) => a.value.type === "username")
-            ?.value.delete_disabled ?? false
-        }
-        onCheckedChange={onChangeDeleteDisabled}
-      />
-    </SettingsSectionCard>
   );
 }
 
@@ -3759,7 +2864,7 @@ const LoginMethodConfigurationContent: React.VFC<LoginMethodConfigurationContent
               ) : null}
               {activeTab === "email" ? (
                 <div className={styles.tabContent}>
-                  <EmailSettings
+                  <EmailRules
                     resources={resources}
                     loginIDKeyConfigsControl={loginIDKeyConfigsControl}
                     loginIDEmailConfig={loginIDEmailConfig}
@@ -3769,7 +2874,7 @@ const LoginMethodConfigurationContent: React.VFC<LoginMethodConfigurationContent
               ) : null}
               {activeTab === "phone" ? (
                 <div className={styles.tabContent}>
-                  <PhoneSettings
+                  <PhoneRules
                     appID={appID}
                     loginIDKeyConfigsControl={loginIDKeyConfigsControl}
                     phoneInputConfig={phoneInputConfig}
@@ -3780,7 +2885,7 @@ const LoginMethodConfigurationContent: React.VFC<LoginMethodConfigurationContent
               ) : null}
               {activeTab === "username" ? (
                 <div className={styles.tabContent}>
-                  <UsernameSettings
+                  <UsernameRules
                     resources={resources}
                     loginIDKeyConfigsControl={loginIDKeyConfigsControl}
                     loginIDUsernameConfig={loginIDUsernameConfig}
@@ -3855,7 +2960,7 @@ const LoginMethodConfigurationScreen: React.VFC =
       constructConfig,
     });
 
-    const resourceForm = useResourceForm(appID, specifiers);
+    const resourceForm = useResourceForm(appID, loginIDRuleSpecifiers);
 
     const state = useMemo<FormState>(() => {
       return {
