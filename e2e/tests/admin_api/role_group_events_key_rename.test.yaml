@@ -1,0 +1,66 @@
+name: Renaming the key of a role or group sends role.updated or group.updated with the old and new key
+authgear.yaml:
+  override: |
+    hook:
+      non_blocking_handlers:
+      - events:
+        - role.updated
+        - group.updated
+        url: 'http://127.0.0.1:2626/[[.AppID]]/role-group'
+before:
+  - type: custom_sql
+    custom_sql:
+      path: role_group_events.sql
+steps:
+  - name: rename_role
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          updateRole(input: {
+            id: "{{ nodeID "Role" (printf "%s-role-reader" .AppID) }}",
+            key: "reader_v2"
+          }) { role { key } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "updateRole": { "role": { "key": "reader_v2" } } } }
+
+  - name: rename_group
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          updateGroup(input: {
+            id: "{{ nodeID "Group" (printf "%s-group-staff" .AppID) }}",
+            key: "staff_v2"
+          }) { group { key } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "updateGroup": { "group": { "key": "staff_v2" } } } }
+
+  - name: query_hook_server
+    action: hook_server_query
+    hook_server_path: "{{ .AppID }}/role-group"
+    hook_server_min_count: 2
+    hook_server_output:
+      rows: |
+        [
+          {
+            "type": "role.updated",
+            "payload": {
+              "old_role": { "id": "{{ .AppID }}-role-reader", "key": "reader" },
+              "new_role": { "id": "{{ .AppID }}-role-reader", "key": "reader_v2" }
+            }
+          },
+          {
+            "type": "group.updated",
+            "payload": {
+              "old_group": { "id": "{{ .AppID }}-group-staff", "key": "staff" },
+              "new_group": { "id": "{{ .AppID }}-group-staff", "key": "staff_v2" }
+            }
+          }
+        ]
