@@ -19,7 +19,7 @@ func (e *AdminAPIMutationUnscheduleAccountDeletionExecutedEventPayload) NonBlock
 }
 
 func (e *AdminAPIMutationUnscheduleAccountDeletionExecutedEventPayload) UserID() string {
-	return e.UserModel.ID
+	return e.UserRef.ID
 }
 
 func (e *AdminAPIMutationUnscheduleAccountDeletionExecutedEventPayload) GetTriggeredBy() event.TriggeredByType {

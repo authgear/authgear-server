@@ -20,7 +20,7 @@ func (e *AdminAPIMutationResetAccountLockoutExecutedEventPayload) NonBlockingEve
 }
 
 func (e *AdminAPIMutationResetAccountLockoutExecutedEventPayload) UserID() string {
-	return e.UserModel.ID
+	return e.UserRef.ID
 }
 
 func (e *AdminAPIMutationResetAccountLockoutExecutedEventPayload) GetTriggeredBy() event.TriggeredByType {

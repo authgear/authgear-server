@@ -20,7 +20,7 @@ func (e *AdminAPIMutationSetPasswordExpiredExecutedEventPayload) NonBlockingEven
 }
 
 func (e *AdminAPIMutationSetPasswordExpiredExecutedEventPayload) UserID() string {
-	return e.UserModel.ID
+	return e.UserRef.ID
 }
 
 func (e *AdminAPIMutationSetPasswordExpiredExecutedEventPayload) GetTriggeredBy() event.TriggeredByType {

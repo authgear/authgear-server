@@ -50,3 +50,16 @@ func NewLog(e *event.Event) (*Log, error) {
 		Data:         data,
 	}, nil
 }
+
+// TargetUserID returns the ID of the user the entry is about, or an empty string.
+// Admin API mutations used to be logged without UserID; for those entries,
+// the ID is only in the payload.
+func (l *Log) TargetUserID() string {
+	if l.UserID != "" {
+		return l.UserID
+	}
+	payload, _ := l.Data["payload"].(map[string]any)
+	user, _ := payload["user"].(map[string]any)
+	id, _ := user["id"].(string)
+	return id
+}
