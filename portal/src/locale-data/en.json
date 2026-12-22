@@ -1975,7 +1975,7 @@
   "StringConstraintsFields.characters.spaces": "Spaces",
   "StringConstraintsFields.characters.symbols": "Symbols",
   "StringConstraintsFields.pattern": "Pattern (optional)",
-  "StringConstraintsFields.pattern.placeholder": "e.g. ^[A-Z]{2}[0-9]{6}$",
+  "StringConstraintsFields.pattern.placeholder": "e.g. ^[A-Z]'{2}'[0-9]'{6}'$",
   "StringConstraintsFields.pattern.invalid": "Not a valid regular expression.",
   "StringConstraintsFields.pattern.hint": "An RE2 regular expression. It isn't anchored, so use ^ and $ to match the whole value.",
   "StringConstraintsFields.pattern-message": "Error message",
