@@ -19,6 +19,7 @@ steps:
     oauth_setup_client_id: e2ethirdparty
     oauth_setup_scope:
       - openid
+      - offline_access
 
   - name: create_flow
     action: create
@@ -85,6 +86,7 @@ steps:
           "access_token": "[[string]]"
         }
 
+  # A third-party client gets only the claims its scopes allow; openid allows none.
   - name: userinfo_accepts_token
     action: http_request
     http_request_method: GET
@@ -95,7 +97,10 @@ steps:
       http_status: 200
       json_body: |
         {
-          "sub": "[[string]]"
+          "sub": "[[string]]",
+          "preferred_username": "[[never]]",
+          "https://authgear.com/claims/user/identities": "[[never]]",
+          "https://authgear.com/claims/user/authenticators": "[[never]]"
         }
 
   - name: account_management_rejects_token
