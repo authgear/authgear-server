@@ -18,6 +18,11 @@ import {
   AuditLogEntryFragment,
 } from "./query/auditLogEntryQuery.generated";
 
+import {
+  AuditLogActorLabel,
+  getActorFromAuditLogData,
+} from "../../components/audit-log/AuditLogActorLabel";
+import { PROJECT_ACTIVITY_TYPES } from "./auditLogActivityTypes";
 import styles from "./AuditLogEntryScreen.module.css";
 import CodeEditor from "../../CodeEditor";
 
@@ -81,6 +86,10 @@ const AuditLogEntryScreen: React.VFC = function AuditLogEntryScreen() {
   }, [data]);
 
   const activityType = auditLog?.activityType;
+  const actor = getActorFromAuditLogData(auditLog?.data);
+  const isTargetUser =
+    actor != null ||
+    (activityType != null && PROJECT_ACTIVITY_TYPES.includes(activityType));
   const loggedAt =
     auditLog != null
       ? formatDatetime(locale, auditLog.createdAt) ?? undefined
@@ -163,10 +172,21 @@ const AuditLogEntryScreen: React.VFC = function AuditLogEntryScreen() {
                   />
                 ) : null}
 
+                {actor != null ? (
+                  <TableRow
+                    label={<FormattedMessage id="AuditLogList.column.actor" />}
+                    value={<AuditLogActorLabel appID={appID} actor={actor} />}
+                  />
+                ) : null}
+
                 {rawUserID != null ? (
                   <TableRow
                     label={
-                      <FormattedMessage id="AuditLogEntryScreen.field.user-id" />
+                      isTargetUser ? (
+                        <FormattedMessage id="AuditLogList.column.target-user" />
+                      ) : (
+                        <FormattedMessage id="AuditLogEntryScreen.field.user-id" />
+                      )
                     }
                     value={
                       deleted ? (
