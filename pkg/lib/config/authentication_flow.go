@@ -55,6 +55,13 @@ var _ = Schema.Add("AuthenticationFlowDisplayName", `
 }
 `)
 
+// Set by the portal's Sign Up and Log In page; the runtime ignores it.
+var _ = Schema.Add("AuthenticationFlowStandard", `
+{
+	"type": "boolean"
+}
+`)
+
 var _ = Schema.Add("AuthenticationFlowObjectName", `
 {
 	"type": "string",
@@ -69,6 +76,7 @@ var _ = Schema.Add("AuthenticationFlowSignupFlow", `
 	"properties": {
 		"name": { "$ref": "#/$defs/AuthenticationFlowObjectName" },
 		"display_name": { "$ref": "#/$defs/AuthenticationFlowDisplayName" },
+		"standard": { "$ref": "#/$defs/AuthenticationFlowStandard" },
 		"steps": {
 			"type": "array",
 			"minItems": 1,
@@ -316,6 +324,7 @@ var _ = Schema.Add("AuthenticationFlowLoginFlow", `
 	"properties": {
 		"name": { "$ref": "#/$defs/AuthenticationFlowObjectName" },
 		"display_name": { "$ref": "#/$defs/AuthenticationFlowDisplayName" },
+		"standard": { "$ref": "#/$defs/AuthenticationFlowStandard" },
 		"steps": {
 			"type": "array",
 			"minItems": 1,
@@ -481,6 +490,7 @@ var _ = Schema.Add("AuthenticationFlowSignupLoginFlow", `
 	"properties": {
 		"name": { "$ref": "#/$defs/AuthenticationFlowObjectName" },
 		"display_name": { "$ref": "#/$defs/AuthenticationFlowDisplayName" },
+		"standard": { "$ref": "#/$defs/AuthenticationFlowStandard" },
 		"steps": {
 			"type": "array",
 			"minItems": 1,
@@ -590,6 +600,7 @@ var _ = Schema.Add("AuthenticationFlowReauthFlow", `
 	"properties": {
 		"name": { "$ref": "#/$defs/AuthenticationFlowObjectName" },
 		"display_name": { "$ref": "#/$defs/AuthenticationFlowDisplayName" },
+		"standard": { "$ref": "#/$defs/AuthenticationFlowStandard" },
 		"steps": {
 			"type": "array",
 			"minItems": 1,
@@ -708,6 +719,7 @@ var _ = Schema.Add("AuthenticationFlowAccountRecoveryFlow", `
 	"properties": {
 		"name": { "$ref": "#/$defs/AuthenticationFlowObjectName" },
 		"display_name": { "$ref": "#/$defs/AuthenticationFlowDisplayName" },
+		"standard": { "$ref": "#/$defs/AuthenticationFlowStandard" },
 		"steps": {
 			"type": "array",
 			"minItems": 1,
@@ -923,6 +935,7 @@ type AuthenticationFlowConfig struct {
 type AuthenticationFlowSignupFlow struct {
 	Name        string                              `json:"name,omitempty"`
 	DisplayName string                              `json:"display_name,omitempty"`
+	Standard    bool                                `json:"standard,omitempty"`
 	Steps       []*AuthenticationFlowSignupFlowStep `json:"steps,omitempty"`
 }
 
@@ -1093,6 +1106,7 @@ type AuthenticationFlowSignupFlowUserProfile struct {
 type AuthenticationFlowLoginFlow struct {
 	Name        string                             `json:"name,omitempty"`
 	DisplayName string                             `json:"display_name,omitempty"`
+	Standard    bool                               `json:"standard,omitempty"`
 	Steps       []*AuthenticationFlowLoginFlowStep `json:"steps,omitempty"`
 }
 
@@ -1252,6 +1266,7 @@ func (f *AuthenticationFlowLoginFlowOneOf) GetTargetStepName() string {
 type AuthenticationFlowSignupLoginFlow struct {
 	Name        string                                   `json:"name,omitempty"`
 	DisplayName string                                   `json:"display_name,omitempty"`
+	Standard    bool                                     `json:"standard,omitempty"`
 	Steps       []*AuthenticationFlowSignupLoginFlowStep `json:"steps,omitempty"`
 }
 
@@ -1332,6 +1347,7 @@ func (s *AuthenticationFlowSignupLoginFlowOneOf) GetBotProtectionConfig() *Authe
 type AuthenticationFlowReauthFlow struct {
 	Name        string                              `json:"name,omitempty"`
 	DisplayName string                              `json:"display_name,omitempty"`
+	Standard    bool                                `json:"standard,omitempty"`
 	Steps       []*AuthenticationFlowReauthFlowStep `json:"steps,omitempty"`
 }
 
@@ -1429,6 +1445,7 @@ func (f *AuthenticationFlowReauthFlowOneOf) GetBotProtectionConfig() *Authentica
 type AuthenticationFlowAccountRecoveryFlow struct {
 	Name        string                                       `json:"name,omitempty"`
 	DisplayName string                                       `json:"display_name,omitempty"`
+	Standard    bool                                         `json:"standard,omitempty"`
 	Steps       []*AuthenticationFlowAccountRecoveryFlowStep `json:"steps,omitempty"`
 }
 

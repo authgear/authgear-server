@@ -189,6 +189,19 @@ export interface IdentityConfig {
   oauth?: OAuthSSOConfig;
   biometric?: BiometricConfig;
   on_conflict?: IdentityConflictConfig;
+  ldap?: LDAPConfig;
+}
+
+export interface LDAPServerConfig {
+  name: string;
+  url: string;
+  base_dn: string;
+  search_filter_template: string;
+  user_id_attribute_name: string;
+}
+
+export interface LDAPConfig {
+  servers?: LDAPServerConfig[];
 }
 
 // AuthenticatorConfig
@@ -350,6 +363,7 @@ export interface AuthenticationConfig {
   device_token?: DeviceTokenConfig;
   rate_limits?: AuthenticationRateLimitsConfig;
   lockout?: AuthenticationLockoutConfig;
+  public_signup_disabled?: boolean;
 }
 
 export interface VerificationClaimConfig {
@@ -840,6 +854,8 @@ export interface AuthenticationFlowConfig {
   name: string;
   // A label for the portal; flows are referred to by name.
   display_name?: string;
+  // Written by the Sign Up and Log In page to tell standard flows from custom ones.
+  standard?: boolean;
   steps?: AuthenticationFlowStepConfig[];
 }
 

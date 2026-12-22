@@ -1335,6 +1335,35 @@ config:
       steps:
       - type: terminate_other_sessions
 ---
+name: authentication-flow-standard
+error: null
+config:
+  id: test
+  http:
+    public_origin: http://test
+  authentication_flow:
+    login_flows:
+    - name: default
+      standard: true
+      steps:
+      - type: terminate_other_sessions
+---
+name: authentication-flow-standard-not-boolean
+error: |-
+  invalid configuration:
+  /authentication_flow/login_flows/0/standard: type
+    map[actual:[string] expected:[boolean]]
+config:
+  id: test
+  http:
+    public_origin: http://test
+  authentication_flow:
+    login_flows:
+    - name: default
+      standard: "yes"
+      steps:
+      - type: terminate_other_sessions
+---
 name: authentication-flow-group-valid-custom
 error: null
 config:

@@ -110,6 +110,7 @@ If the User identifies themselves with the OAuth Identity `johndoe@gmail.com`, t
 
 - A flow has one or more `steps`.
 - A flow MAY have a `display_name`, 1 to 100 characters. It labels the flow in the portal and has no effect at runtime: flows are always referred to by `name`.
+- A flow MAY have `standard: true`. It is written by the portal's Sign Up and Log In page; the portal's only use for it is telling standard flows from custom ones. It has no effect at runtime.
 - A step MAY optionally have an `id`.
 - A step must have a `type`.
 - A `type` step is specific to the kind of the flow. For example, only SignupFlow has the `type: verify` step.
