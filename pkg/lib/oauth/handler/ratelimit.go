@@ -1,9 +1,24 @@
 package handler
 
 import (
+	"context"
+	"net/http"
+
+	"github.com/authgear/authgear-server/pkg/api/apierrors"
 	"github.com/authgear/authgear-server/pkg/lib/config"
+	"github.com/authgear/authgear-server/pkg/lib/oauth/protocol"
 	"github.com/authgear/authgear-server/pkg/lib/ratelimit"
 )
+
+// NewBucketSpecOAuthAuthorizePerIP is shared by the authorization endpoint
+// and the Pushed Authorization Request endpoint.
+func NewBucketSpecOAuthAuthorizePerIP(ip string) ratelimit.BucketSpec {
+	return ratelimit.NewBucketSpec(ratelimit.RateLimitOAuthAuthorizePerIP, ratelimit.RateLimitGroupOAuthAuthorize, &config.RateLimitConfig{
+		Enabled: func() *bool { var t = true; return &t }(),
+		Period:  "1m",
+		Burst:   120,
+	}, ratelimit.OAuthAuthorizePerIP, ip)
+}
 
 func NewBucketSpecOAuthTokenPerIP(ip string) ratelimit.BucketSpec {
 	return ratelimit.NewBucketSpec(ratelimit.RateLimitOAuthTokenGeneralPerIP, ratelimit.RateLimitGroupOAuthTokenGeneral, &config.RateLimitConfig{
@@ -35,4 +50,25 @@ func NewBucketSpecOAuthRegisterPerIP(rateLimits *config.OAuthDynamicClientRegist
 
 func NewBucketSpecOAuthRegisterPerProject(rateLimits *config.OAuthDynamicClientRegistrationRateLimitsConfig) ratelimit.BucketSpec {
 	return ratelimit.NewBucketSpec(ratelimit.RateLimitOAuthRegisterPerProject, ratelimit.RateLimitGroupOAuthRegister, rateLimits.PerProject, ratelimit.OAuthRegisterPerProject)
+}
+
+type RateLimiter interface {
+	Allow(ctx context.Context, spec ratelimit.BucketSpec) (*ratelimit.FailedReservation, error)
+}
+
+// checkRateLimit maps a rate limit failure to an OAuth error with status 429.
+func checkRateLimit(ctx context.Context, limiter RateLimiter, spec ratelimit.BucketSpec) error {
+	var err error
+
+	failedReservation, allowErr := limiter.Allow(ctx, spec)
+	if allowErr != nil {
+		err = allowErr
+	} else if resvErr := failedReservation.Error(); resvErr != nil {
+		err = resvErr
+	}
+
+	if err != nil && apierrors.IsKind(err, ratelimit.RateLimited) {
+		return protocol.NewErrorStatusCode("x_rate_limited", "rate limit exceeded, please try again later.", http.StatusTooManyRequests)
+	}
+	return err
 }

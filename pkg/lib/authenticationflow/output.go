@@ -37,3 +37,12 @@ type DataFinishRedirectURI struct {
 var _ Data = &DataFinishRedirectURI{}
 
 func (*DataFinishRedirectURI) Data() {}
+
+// DataFinishCode replaces DataFinishRedirectURI for a flow created with an authorization request.
+type DataFinishCode struct {
+	Code string `json:"code"`
+}
+
+var _ Data = &DataFinishCode{}
+
+func (*DataFinishCode) Data() {}

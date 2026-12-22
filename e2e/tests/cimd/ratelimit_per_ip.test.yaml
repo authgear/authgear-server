@@ -106,7 +106,7 @@ steps:
       scope: openid
     http_request_follow_redirects: false
     http_output:
-      http_status: 400
+      http_status: 429
       html_text_contains:
         - x_rate_limited
 

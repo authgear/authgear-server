@@ -46,6 +46,9 @@ const (
 	RateLimitGroupOAuthTokenGeneral           RateLimitGroup = "oauth.token.general"            // #nosec G101
 	RateLimitGroupOAuthTokenClientCredentials RateLimitGroup = "oauth.token.client_credentials" // #nosec G101
 
+	// Authorization endpoint rate limits
+	RateLimitGroupOAuthAuthorize RateLimitGroup = "oauth.authorize"
+
 	// Dynamic Client Registration rate limits
 	RateLimitGroupOAuthRegister RateLimitGroup = "oauth.register"
 
@@ -120,6 +123,9 @@ const (
 	// OAuth Token
 	RateLimitOAuthTokenGeneralPerIP   RateLimitName = "oauth.token.general.per_ip"   // #nosec G101
 	RateLimitOAuthTokenGeneralPerUser RateLimitName = "oauth.token.general.per_user" // #nosec G101
+
+	// Authorization endpoint and Pushed Authorization Request
+	RateLimitOAuthAuthorizePerIP RateLimitName = "oauth.authorize.per_ip"
 
 	// Dynamic Client Registration
 	RateLimitOAuthRegisterPerIP      RateLimitName = "oauth.register.per_ip"
@@ -218,6 +224,8 @@ const (
 	OAuthTokenPerUser                     BucketName = "OAuthTokenPerUser" // #nosec G101
 	OAuthTokenClientCredentialsPerClient  BucketName = "OAuthTokenClientCredentialsPerClient"
 	OAuthTokenClientCredentialsPerProject BucketName = "OAuthTokenClientCredentialsPerProject"
+
+	OAuthAuthorizePerIP BucketName = "OAuthAuthorizePerIP"
 
 	OAuthRegisterPerIP      BucketName = "OAuthRegisterPerIP"
 	OAuthRegisterPerProject BucketName = "OAuthRegisterPerProject"

@@ -70,6 +70,13 @@ type OAuthSessionStore interface {
 	Save(ctx context.Context, entry *oauthsession.Entry) (err error)
 }
 
+type OAuthCodeIssuer interface {
+	IssueCodeForAuthenticationFlow(ctx context.Context, oauthSessionID string, authInfoEntry *authenticationinfo.Entry) (code string, err error)
+	// DeleteConsumedState deletes what the code was issued from.
+	// It is called after the transaction that issued the code has committed.
+	DeleteConsumedState(ctx context.Context, oauthSessionID string, authInfoEntry *authenticationinfo.Entry) error
+}
+
 type Service struct {
 	Deps                *Dependencies
 	Store               Store
@@ -78,6 +85,7 @@ type Service struct {
 	UIInfoResolver      ServiceUIInfoResolver
 	OAuthClientResolver OAuthClientResolver
 	OAuthSessionStore   OAuthSessionStore
+	OAuthCodeIssuer     OAuthCodeIssuer
 }
 
 func (s *Service) CreateNewFlow(ctx context.Context, publicFlow PublicFlow, sessionOptions *SessionOptions) (output *ServiceOutput, err error) {
@@ -132,20 +140,7 @@ func (s *Service) createNewFlowWithSession(ctx context.Context, publicFlow Publi
 
 	var cookies []*http.Cookie
 	if isEOF {
-		err = s.Database.WithTx(ctx, func(ctx context.Context) error {
-			cookies, err = s.finishFlow(ctx, flow)
-			return err
-		})
-		if err != nil {
-			return
-		}
-
-		err = s.Store.DeleteSession(ctx, session)
-		if err != nil {
-			return
-		}
-
-		err = s.Store.DeleteFlow(ctx, flow)
+		cookies, err = s.finish(ctx, session, flow, flowAction)
 		if err != nil {
 			return
 		}
@@ -367,20 +362,7 @@ func (s *Service) FeedInput(ctx context.Context, stateToken string, rawMessage j
 
 	var cookies []*http.Cookie
 	if isEOF {
-		err = s.Database.WithTx(ctx, func(ctx context.Context) error {
-			cookies, err = s.finishFlow(ctx, flow)
-			return err
-		})
-		if err != nil {
-			return
-		}
-
-		err = s.Store.DeleteSession(ctx, session)
-		if err != nil {
-			return
-		}
-
-		err = s.Store.DeleteFlow(ctx, flow)
+		cookies, err = s.finish(ctx, session, flow, flowAction)
 		if err != nil {
 			return
 		}
@@ -425,20 +407,7 @@ func (s *Service) FeedSyntheticInput(ctx context.Context, stateToken string, syn
 
 	var cookies []*http.Cookie
 	if isEOF {
-		err = s.Database.WithTx(ctx, func(ctx context.Context) error {
-			cookies, err = s.finishFlow(ctx, flow)
-			return err
-		})
-		if err != nil {
-			return
-		}
-
-		err = s.Store.DeleteSession(ctx, session)
-		if err != nil {
-			return
-		}
-
-		err = s.Store.DeleteFlow(ctx, flow)
+		cookies, err = s.finish(ctx, session, flow, flowAction)
 		if err != nil {
 			return
 		}
@@ -617,6 +586,58 @@ func (s *Service) feedSyntheticInput(ctx context.Context, session *Session, stat
 	if isEOF {
 		err = ErrEOF
 	}
+	return
+}
+
+// finish finishes flow, and deletes it and its session.
+// For a flow created with an authorization request, it also replaces the
+// finish data of flowAction with a code. The code is issued in the same
+// transaction as the effects of the flow, and what it was issued from is
+// deleted after the commit, so a failed commit leaves the flow retryable.
+func (s *Service) finish(ctx context.Context, session *Session, flow *Flow, flowAction *FlowAction) (cookies []*http.Cookie, err error) {
+	var issuedFrom *authenticationinfo.Entry
+	err = s.Database.WithTx(ctx, func(ctx context.Context) error {
+		cookies, err = s.finishFlow(ctx, flow)
+		if err != nil {
+			return err
+		}
+
+		if session.FinishWithOAuthCode {
+			e, ok := GetAuthenticationInfoEntry(ctx, s.Deps, NewFlows(flow))
+			if !ok {
+				return ErrNoAuthenticationInfo
+			}
+			code, err := s.OAuthCodeIssuer.IssueCodeForAuthenticationFlow(ctx, session.OAuthSessionID, e)
+			if err != nil {
+				return err
+			}
+			flowAction.Data = &DataFinishCode{Code: code}
+			issuedFrom = e
+		}
+		return nil
+	})
+	if err != nil {
+		return
+	}
+
+	if issuedFrom != nil {
+		// Best effort, as at consent. Both are Redis keys.
+		deleteErr := s.OAuthCodeIssuer.DeleteConsumedState(ctx, session.OAuthSessionID, issuedFrom)
+		if deleteErr != nil {
+			ServiceLogger.GetLogger(ctx).WithError(deleteErr).Warn(ctx, "failed to delete the state consumed by the oauth code")
+		}
+	}
+
+	err = s.Store.DeleteSession(ctx, session)
+	if err != nil {
+		return
+	}
+
+	err = s.Store.DeleteFlow(ctx, flow)
+	if err != nil {
+		return
+	}
+
 	return
 }
 
