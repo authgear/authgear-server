@@ -516,7 +516,7 @@ export const SAMPLE_USER_ID = "8f3c1a2e-6b40-4d1a-9c77-0a51e2b84f19";
 
 export const SAMPLE_STANDARD_VALUES: Record<string, string> = {
   "/email": "jane.doe@example.com",
-  "/phone_number": "+852 9123 4567",
+  "/phone_number": "+1 202-555-0123",
   "/preferred_username": "jane",
   "/name": "Jane Doe",
   "/given_name": "Jane",
