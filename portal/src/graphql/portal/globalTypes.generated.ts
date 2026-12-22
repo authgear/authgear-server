@@ -88,6 +88,8 @@ export type App = Node & {
   samlIdpEntityID: Scalars['String']['output'];
   secretConfig: SecretConfig;
   secretConfigChecksum: Scalars['String']['output'];
+  /** The standard authentication flows generated from the given app config and options. */
+  standardAuthenticationFlows: StandardAuthenticationFlows;
   subscription?: Maybe<Subscription>;
   subscriptionUsage?: Maybe<SubscriptionUsage>;
   tutorialStatus: TutorialStatus;
@@ -105,6 +107,14 @@ export type AppResourcesArgs = {
 /** Authgear app */
 export type AppSecretConfigArgs = {
   token?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+/** Authgear app */
+export type AppStandardAuthenticationFlowsArgs = {
+  appConfig: Scalars['AppConfig']['input'];
+  signupFormFields: Array<StandardFlowFormFieldInput>;
+  signupLoginIDs: StandardFlowSignupLoginIDs;
 };
 
 
@@ -956,6 +966,30 @@ export type SmtpSecretUpdateInstructionsInput = {
   action: Scalars['String']['input'];
   data?: InputMaybe<SmtpSecretInput>;
 };
+
+/** The standard authentication flow of each type that Authgear generates */
+export type StandardAuthenticationFlows = {
+  __typename?: 'StandardAuthenticationFlows';
+  /** Null when the app's settings give no way to recover an account. */
+  accountRecoveryFlow?: Maybe<Scalars['AuthenticationFlowAccountRecoveryFlow']['output']>;
+  loginFlow: Scalars['AuthenticationFlowLoginFlow']['output'];
+  promoteFlow: Scalars['AuthenticationFlowSignupFlow']['output'];
+  reauthFlow: Scalars['AuthenticationFlowReauthFlow']['output'];
+  signupFlow: Scalars['AuthenticationFlowSignupFlow']['output'];
+  signupLoginFlow: Scalars['AuthenticationFlowSignupLoginFlow']['output'];
+};
+
+/** A user profile field that the standard sign-up flow asks for */
+export type StandardFlowFormFieldInput = {
+  pointer: Scalars['String']['input'];
+  required: Scalars['Boolean']['input'];
+};
+
+/** Whether the standard sign-up flow asks for one of the login IDs or all of them */
+export enum StandardFlowSignupLoginIDs {
+  AllOf = 'ALL_OF',
+  OneOf = 'ONE_OF'
+}
 
 export type Subscription = {
   __typename?: 'Subscription';

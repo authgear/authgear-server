@@ -95,6 +95,11 @@ type App implements Node {
   """"""
   secretConfigChecksum: String!
 
+  """
+  The standard authentication flows generated from the given app config and options.
+  """
+  standardAuthenticationFlows(appConfig: AppConfig!, signupFormFields: [StandardFlowFormFieldInput!]!, signupLoginIDs: StandardFlowSignupLoginIDs!): StandardAuthenticationFlows!
+
   """"""
   subscription: Subscription
 
@@ -1230,6 +1235,47 @@ input SmtpSecretUpdateInstructionsInput {
 
   """"""
   data: SMTPSecretInput
+}
+
+"""The standard authentication flow of each type that Authgear generates"""
+type StandardAuthenticationFlows {
+  """Null when the app's settings give no way to recover an account."""
+  accountRecoveryFlow: AuthenticationFlowAccountRecoveryFlow
+
+  """"""
+  loginFlow: AuthenticationFlowLoginFlow!
+
+  """"""
+  promoteFlow: AuthenticationFlowSignupFlow!
+
+  """"""
+  reauthFlow: AuthenticationFlowReauthFlow!
+
+  """"""
+  signupFlow: AuthenticationFlowSignupFlow!
+
+  """"""
+  signupLoginFlow: AuthenticationFlowSignupLoginFlow!
+}
+
+"""A user profile field that the standard sign-up flow asks for"""
+input StandardFlowFormFieldInput {
+  """"""
+  pointer: String!
+
+  """"""
+  required: Boolean!
+}
+
+"""
+Whether the standard sign-up flow asks for one of the login IDs or all of them
+"""
+enum StandardFlowSignupLoginIDs {
+  """"""
+  ALL_OF
+
+  """"""
+  ONE_OF
 }
 
 """The `StripeError` scalar type represents Stripe error"""

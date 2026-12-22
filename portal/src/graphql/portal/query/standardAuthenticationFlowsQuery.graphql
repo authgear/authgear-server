@@ -1,0 +1,25 @@
+query standardAuthenticationFlowsQuery(
+  $id: ID!
+  $appConfig: AppConfig!
+  $signupLoginIDs: StandardFlowSignupLoginIDs!
+  $signupFormFields: [StandardFlowFormFieldInput!]!
+) {
+  node(id: $id) {
+    __typename
+    ... on App {
+      id
+      standardAuthenticationFlows(
+        appConfig: $appConfig
+        signupLoginIDs: $signupLoginIDs
+        signupFormFields: $signupFormFields
+      ) {
+        signupFlow
+        promoteFlow
+        loginFlow
+        signupLoginFlow
+        reauthFlow
+        accountRecoveryFlow
+      }
+    }
+  }
+}

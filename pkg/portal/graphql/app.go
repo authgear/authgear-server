@@ -587,6 +587,14 @@ var nodeApp = node(
 					return p.Source.(*model.App).Context.Config.AppConfig, nil
 				},
 			},
+			"standardAuthenticationFlows": &graphql.Field{
+				Description: "The standard authentication flows generated from the given app config and options.",
+				Type:        graphql.NewNonNull(standardAuthenticationFlows),
+				Args:        standardAuthenticationFlowsArgs,
+				Resolve: func(p graphql.ResolveParams) (any, error) {
+					return resolveStandardAuthenticationFlows(p.Context, p.Args)
+				},
+			},
 			"usage": &graphql.Field{
 				Type: usage,
 				Args: graphql.FieldConfigArgument{
