@@ -18,6 +18,8 @@ make logs-summary A=2026-01-01.0 B=2026-02-01.0
 
 ## [Unreleased]
 
+## [2026-12-16.0]
+
 ### A login flow can return an account linking step for an unknown OAuth identity
 
 A login flow used to fail with `UserNotFound` when the user identifies with an OAuth provider whose identity does not belong to any user. Now, when the identity matches existing identities and every match has `action: login_and_link`, the flow returns an `identify` action with data type `account_linking_identification_data` instead. See [Account Linking in Login Flow](./specs/account-linking.md#account-linking-in-login-flow).
