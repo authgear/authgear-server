@@ -464,7 +464,7 @@ func (s *Sender) reportWhatsappFailure(ctx context.Context, to string, err error
 	}
 
 	dispatchErr := s.DispatchEventImmediatelyWithTx(ctx, &nonblocking.WhatsappErrorEventPayload{
-		Description: s.errorToDescription(ctx, err),
+		Description: whatsapp.DescribeError(err),
 		Recipient:   to,
 	})
 	if dispatchErr != nil {
