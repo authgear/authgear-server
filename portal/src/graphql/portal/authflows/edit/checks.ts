@@ -2,7 +2,9 @@ import {
   AuthenticationFlowConfig,
   AuthenticationFlowOptionConfig,
   AuthenticationFlowStepConfig,
+  LoginIDKeyType,
   PortalAPIAppConfig,
+  loginIDKeyTypes,
 } from "../../../../types";
 import { FlowType } from "../model";
 import { InsertionPoint, getAt, parsePointer } from "./pointer";
@@ -233,6 +235,31 @@ export function stepChecks(
     });
     if (checks.length > 0) {
       out.set(pointer, checks);
+    }
+  });
+  return out;
+}
+
+// The login IDs each identify step offers that the project does not allow;
+// the server rejects such a flow ("login ID key is not allowed").
+export function notAllowedLoginIDs(
+  flow: AuthenticationFlowConfig,
+  allowed: readonly LoginIDKeyType[]
+): Map<string, LoginIDKeyType[]> {
+  const out = new Map<string, LoginIDKeyType[]>();
+  walk(flow.steps, "/steps", (step, pointer) => {
+    if (step.type !== "identify") {
+      return;
+    }
+    const found: LoginIDKeyType[] = [];
+    for (const o of step.one_of ?? []) {
+      const type = loginIDKeyTypes.find((t) => t === o.identification);
+      if (type != null && !allowed.includes(type) && !found.includes(type)) {
+        found.push(type);
+      }
+    }
+    if (found.length > 0) {
+      out.set(pointer, found);
     }
   });
   return out;

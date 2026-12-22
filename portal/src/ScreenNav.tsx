@@ -229,7 +229,10 @@ const ScreenNav: React.VFC<ScreenNavProps> = function ScreenNav(props) {
         children: [
           {
             type: "link" as const,
-            textKey: "ScreenNav.login-methods",
+            // The Sign Up and Log In page replaces Login Methods there.
+            textKey: isEnabled("authFlowBuilder")
+              ? "ScreenNav.sign-up-and-log-in"
+              : "ScreenNav.login-methods",
             url: `/project/${appID}/configuration/authentication/login-methods`,
           },
           {
@@ -246,12 +249,6 @@ const ScreenNav: React.VFC<ScreenNavProps> = function ScreenNav(props) {
             type: "link" as const,
             textKey: "ScreenNav.mfa",
             url: `/project/${appID}/configuration/authentication/2fa`,
-          },
-          {
-            type: "link" as const,
-            textKey: "ScreenNav.auth-flows",
-            url: `/project/${appID}/configuration/authentication/flows`,
-            feature: "authFlowBuilder",
           },
           {
             type: "link" as const,

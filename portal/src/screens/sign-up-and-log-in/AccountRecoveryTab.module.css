@@ -1,0 +1,42 @@
+.tab {
+  @apply flex flex-col;
+  row-gap: 20px;
+}
+
+.sectionContent {
+  @apply gap-4;
+}
+
+.heading {
+  @apply flex flex-col gap-1;
+}
+
+.heading p {
+  margin: 0;
+}
+
+.row {
+  @apply flex items-start gap-3 border-0 border-t border-solid pt-4;
+  border-color: var(--gray-a5);
+}
+
+.rowText {
+  @apply flex min-w-0 flex-1 flex-col gap-0.5;
+}
+
+.rowText p {
+  margin: 0;
+}
+
+.validity {
+  @apply pt-2;
+  max-width: 240px;
+}
+
+.empty {
+  margin: 0;
+}
+
+.goToMethods {
+  align-self: flex-start;
+}

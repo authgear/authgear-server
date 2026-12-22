@@ -1,6 +1,6 @@
 import { describe, it, expect } from "@jest/globals";
 import { AuthenticationFlowsConfig } from "../../../../types";
-import { flowSections } from "./rows";
+import { FlowRow, rowsOf } from "./rows";
 
 const generated: AuthenticationFlowsConfig = {
   signup_login_flows: [{ name: "default", steps: [] }],
@@ -9,19 +9,18 @@ const generated: AuthenticationFlowsConfig = {
   account_recovery_flows: [{ name: "default", steps: [] }],
 };
 
-const names = (custom: AuthenticationFlowsConfig | undefined) =>
-  flowSections(custom, generated).map((s) => [
-    s.key,
-    s.rows.map((r) => `${r.name}${r.generated ? " (generated)" : ""}`),
-  ]);
+const names = (rows: FlowRow[]) =>
+  rows.map((r) => `${r.name}${r.generated ? " (generated)" : ""}`);
 
-describe("flowSections", () => {
-  it("lists the generated defaults of the three creatable types only", () => {
-    expect(names(undefined)).toEqual([
-      ["signup_login", ["default (generated)"]],
-      ["signup", ["default (generated)"]],
-      ["login", ["default (generated)"]],
+describe("rowsOf", () => {
+  it("lists the generated default of a type with none written", () => {
+    expect(names(rowsOf(undefined, generated, "login"))).toEqual([
+      "default (generated)",
     ]);
+  });
+
+  it("lists nothing for a type with no flows at all", () => {
+    expect(rowsOf(undefined, generated, "reauth")).toEqual([]);
   });
 
   it("puts a custom default in place of the generated one", () => {
@@ -31,16 +30,19 @@ describe("flowSections", () => {
         { name: "staff", steps: [] },
       ],
     };
-    expect(names(custom)[2]).toEqual(["login", ["default", "staff"]]);
+    expect(names(rowsOf(custom, generated, "login"))).toEqual([
+      "default",
+      "staff",
+    ]);
   });
 
   it("lists custom flows after the generated default of their type", () => {
     const custom: AuthenticationFlowsConfig = {
       signup_flows: [{ name: "members", steps: [] }],
     };
-    expect(names(custom)[1]).toEqual([
-      "signup",
-      ["default (generated)", "members"],
+    expect(names(rowsOf(custom, generated, "signup"))).toEqual([
+      "default (generated)",
+      "members",
     ]);
   });
 
@@ -51,14 +53,18 @@ describe("flowSections", () => {
         { name: "default", steps: [] },
       ],
     };
-    expect(names(custom)[2]).toEqual(["login", ["default", "staff"]]);
+    expect(names(rowsOf(custom, generated, "login"))).toEqual([
+      "default",
+      "staff",
+    ]);
   });
 
   it("marks the flow named default", () => {
-    const rows = flowSections(
+    const rows = rowsOf(
       { login_flows: [{ name: "staff", steps: [] }] },
-      generated
-    )[2].rows;
+      generated,
+      "login"
+    );
     expect(rows.map((r) => [r.name, r.isDefault])).toEqual([
       ["default", true],
       ["staff", false],
@@ -68,14 +74,36 @@ describe("flowSections", () => {
 
 describe("display names", () => {
   it("carries a custom flow's display name", () => {
-    const [login] = flowSections(
+    const [row] = rowsOf(
       {
         login_flows: [
           { name: "staff", display_name: "Staff login", steps: [] },
         ],
       },
-      {}
+      {},
+      "login"
     );
-    expect(login.rows[0].displayName).toBe("Staff login");
+    expect(row.displayName).toBe("Staff login");
+  });
+
+  it("marks a written standard default as generated", () => {
+    const custom = {
+      login_flows: [
+        { name: "default", standard: true, steps: [] },
+        { name: "staff", steps: [] },
+      ],
+    } as AuthenticationFlowsConfig;
+    const rows = rowsOf(custom, generated, "login");
+    expect(rows.map((r) => [r.name, r.generated])).toEqual([
+      ["default", true],
+      ["staff", false],
+    ]);
+  });
+
+  it("does not mark a written default without the marker", () => {
+    const custom = {
+      login_flows: [{ name: "default", standard: false, steps: [] }],
+    } as AuthenticationFlowsConfig;
+    expect(rowsOf(custom, generated, "login")[0].generated).toBe(false);
   });
 });

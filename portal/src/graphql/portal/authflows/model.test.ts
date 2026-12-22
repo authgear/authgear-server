@@ -2,6 +2,8 @@ import { describe, it, expect } from "@jest/globals";
 import {
   accountRecoveryDestinations,
   DEFAULT_FLOW_NAME,
+  flowListPath,
+  flowPath,
   generatedFlowsConfig,
   listFlowNames,
   resolveFlow,
@@ -138,5 +140,19 @@ describe("generatedFlowsConfig", () => {
         accountRecoveryFlow: { name: "default" },
       }).account_recovery_flows
     ).toEqual([{ name: "default" }]);
+  });
+});
+
+describe("flow paths", () => {
+  it("opens the Flows tab of Sign Up and Log In for the list", () => {
+    expect(flowListPath("my app")).toBe(
+      "/project/my%20app/configuration/authentication/login-methods?tab=flows"
+    );
+  });
+
+  it("puts the editor under Sign Up and Log In", () => {
+    expect(flowPath("app1", "login", "staff login")).toBe(
+      "/project/app1/configuration/authentication/login-methods/flows/login/staff%20login"
+    );
   });
 });

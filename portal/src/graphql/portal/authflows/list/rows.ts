@@ -28,17 +28,8 @@ export interface FlowRow {
   generated: boolean;
 }
 
-// Only the creatable types are listed for now; other flows stay in
-// authgear.yaml, untouched.
-export type SectionKey = CreatableType;
-
-export interface FlowSection {
-  key: SectionKey;
-  rows: FlowRow[];
-}
-
 // A type with no custom default runs the generated one. default comes first.
-function rowsOf(
+export function rowsOf(
   custom: AuthenticationFlowsConfig | undefined,
   generated: AuthenticationFlowsConfig,
   type: FlowType
@@ -56,13 +47,14 @@ function rowsOf(
       generated: true,
     });
   }
-  for (const { name, display_name } of customs) {
+  for (const { name, display_name, standard } of customs) {
     rows.push({
       type,
       name,
       displayName: display_name,
       isDefault: name === DEFAULT_FLOW_NAME,
-      generated: false,
+      // A standard default was written by Sign Up and Log In, not edited.
+      generated: name === DEFAULT_FLOW_NAME && standard === true,
     });
   }
   // default leads its section, wherever authgear.yaml has it.
@@ -70,15 +62,4 @@ function rowsOf(
     ...rows.filter((r) => r.isDefault),
     ...rows.filter((r) => !r.isDefault),
   ];
-}
-
-// Sections with no flows are left out.
-export function flowSections(
-  custom: AuthenticationFlowsConfig | undefined,
-  generated: AuthenticationFlowsConfig
-): FlowSection[] {
-  return CREATABLE_TYPES.map((key) => ({
-    key,
-    rows: rowsOf(custom, generated, key),
-  })).filter((s) => s.rows.length > 0);
 }

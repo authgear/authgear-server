@@ -103,6 +103,7 @@ import {
   fillablePointers,
   flowChecks,
   knownPointers,
+  notAllowedLoginIDs,
   stepChecks,
 } from "./authflows/edit/checks";
 import { describeCause, flowErrorRule } from "./authflows/edit/causes";
@@ -110,13 +111,24 @@ import { ValidationFailedErrorInfoCause } from "../../error/validation";
 import {
   EditorDraft,
   EditorState,
+  failedResetState,
   flowPointer,
   rawFlow,
   removeFlows,
   renameFlow,
   replaceFlows,
+  resetState,
   stepErrors,
 } from "./authflows/edit/save";
+import {
+  isStandardMode,
+  resetStandardFlow,
+  useStandardFlows,
+} from "./standardFlows/standardFlows";
+import {
+  allowedLoginIDsOf,
+  loginIDNameIDs,
+} from "../../screens/sign-up-and-log-in/model";
 import styles from "./AuthFlowsScreen.module.css";
 
 type EditorForm = AppConfigFormModel<EditorState>;
@@ -185,10 +197,21 @@ const AuthFlowsScreen: React.VFC = function AuthFlowsScreen() {
     variables: { id: appID },
     fetchPolicy: "network-only",
   });
+  const { build } = useStandardFlows(appID);
+  // The standard flow is built from the server at save time; a failure
+  // surfaces as a failed save.
+  const transformConfig = useCallback(
+    async (config: PortalAPIAppConfig, state: EditorState) =>
+      state.reset != null
+        ? resetStandardFlow(config, state.reset, build)
+        : Promise.resolve(config),
+    [build]
+  );
   const configForm = useAppConfigForm<EditorState>({
     appID,
     constructFormState,
     constructConfig,
+    transformConfig,
   });
   // Form text, per language; the default language first.
   const fallbackLanguage =
@@ -607,6 +630,34 @@ function AuthFlowsContent({
     },
     [renderToString, shownFlow, customAttributes]
   );
+  // Login IDs an identify step offers that the saved config does not allow.
+  // Where to allow them depends on the mode Sign Up and Log In is in.
+  const allowedLoginIDs = useMemo(
+    () => allowedLoginIDsOf(appConfig),
+    [appConfig]
+  );
+  const customMode = form.rawConfig != null && !isStandardMode(form.rawConfig);
+  const loginIDProblems = useMemo(() => {
+    const out = new Map<string, StepProblem[]>();
+    if (shownFlow == null) {
+      return out;
+    }
+    for (const [id, types] of notAllowedLoginIDs(shownFlow, allowedLoginIDs)) {
+      out.set(
+        id,
+        types.map((t) => ({
+          tone: "warning" as const,
+          text: renderToString(
+            customMode
+              ? "SignUpAndLogInScreen.flows.builder.not-allowed.custom"
+              : "SignUpAndLogInScreen.flows.builder.not-allowed.standard",
+            { loginID: renderToString(loginIDNameIDs[t]) }
+          ),
+        }))
+      );
+    }
+    return out;
+  }, [shownFlow, allowedLoginIDs, customMode, renderToString]);
   // Each step's first problem, for its card.
   const problems = useMemo(() => {
     const out = new Map<string, StepProblem>();
@@ -620,8 +671,13 @@ function AuthFlowsContent({
         out.set(id, checkProblem(checks[0], id));
       }
     }
+    for (const [id, list] of loginIDProblems) {
+      if (!out.has(id)) {
+        out.set(id, list[0]);
+      }
+    }
     return out;
-  }, [errorsByStep, checksByStep, causeText, checkProblem]);
+  }, [errorsByStep, checksByStep, loginIDProblems, causeText, checkProblem]);
   // The selected step's problems, for the panel. Field checks are marked: a
   // form step's fields show their own while editing.
   const selectedProblems = useMemo(() => {
@@ -642,8 +698,19 @@ function AuthFlowsContent({
           (selectedItem.step.type === "fill_form" || "option" in c) &&
           (c.kind === "field_not_fillable" || c.kind === "field_duplicate"),
       })),
+      ...(loginIDProblems.get(id) ?? []).map((p) => ({
+        ...p,
+        fieldCheck: false,
+      })),
     ]);
-  }, [selectedItem, errorsByStep, checksByStep, causeText, checkProblem]);
+  }, [
+    selectedItem,
+    errorsByStep,
+    checksByStep,
+    loginIDProblems,
+    causeText,
+    checkProblem,
+  ]);
   // Why the last dropped card did not move; cleared by the next edit.
   const [dropNotice, setDropNotice] = useState<string | null>(null);
   // The flow whose flow-level warning was closed; shown again for another.
@@ -856,13 +923,21 @@ function AuthFlowsContent({
       return;
     }
     attemptSave(async (ignoreConflict) => {
-      await saveWith(
-        () => ({ drafts: [], removals: [{ type: routeType, name }] }),
-        ignoreConflict
-      );
+      let kept: EditorDraft[] = [];
+      try {
+        await saveWith((s) => {
+          kept = s.drafts;
+          return resetState(routeType);
+        }, ignoreConflict);
+      } catch (e: unknown) {
+        // The failed reset is not left pending, or the next save would run
+        // it over the draft; Overwrite retries it.
+        setState((s) => failedResetState(s, kept));
+        throw e;
+      }
       forgetStored([{ type: routeType, name }]);
     });
-  }, [attemptSave, saveWith, forgetStored, routeType, name]);
+  }, [attemptSave, saveWith, setState, forgetStored, routeType, name]);
   // Renaming saves at once, like on the list, then moves to the new name's
   // page; until then the old page would find no flow.
   const [renaming, setRenaming] = useState<"dialog" | "saving" | null>(null);
@@ -1261,7 +1336,13 @@ function AuthFlowsContent({
             />
           }
           description={
-            <FormattedMessage id="AuthFlowsScreen.reset.description" />
+            <FormattedMessage
+              id={
+                customMode
+                  ? "AuthFlowsScreen.reset.description.custom"
+                  : "AuthFlowsScreen.reset.description"
+              }
+            />
           }
           confirmText={<FormattedMessage id="AuthFlowsScreen.reset" />}
           cancelText={<FormattedMessage id="AuthFlowsScreen.edit.cancel" />}

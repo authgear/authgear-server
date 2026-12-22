@@ -150,3 +150,18 @@ export function freeName(
     }
   }
 }
+
+// A copy of flow under newName. A copy is custom, so the standard marker is
+// dropped. An empty displayName leaves the copy without one.
+export function duplicateFlow(
+  flow: AuthenticationFlowConfig,
+  newName: string,
+  displayName: string
+): AuthenticationFlowConfig {
+  const { display_name: _, standard: __, ...rest } = flow;
+  return {
+    ...rest,
+    name: newName,
+    ...(displayName !== "" ? { display_name: displayName } : {}),
+  };
+}

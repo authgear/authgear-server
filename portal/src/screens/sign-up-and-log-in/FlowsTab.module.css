@@ -1,0 +1,40 @@
+.tab {
+  @apply flex flex-col;
+  row-gap: 28px;
+}
+
+.section {
+  @apply flex flex-col gap-3;
+}
+
+.heading {
+  margin: 0;
+}
+
+.colStatus {
+  flex: none;
+  justify-content: flex-end;
+  width: 96px;
+}
+
+.sectionHeader {
+  @apply flex flex-wrap items-start justify-between gap-3;
+}
+
+.sectionHeaderText {
+  @apply flex min-w-0 flex-1 flex-col gap-1;
+}
+
+.hint {
+  margin: 0;
+}
+
+.colFlow {
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  /* The name and its warnings start left. */
+  align-items: flex-start;
+  width: 30%;
+  min-width: 0;
+}

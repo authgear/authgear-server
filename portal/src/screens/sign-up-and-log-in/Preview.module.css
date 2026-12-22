@@ -1,0 +1,108 @@
+.preview {
+  @apply flex flex-col overflow-hidden rounded-lg border border-solid;
+  border-color: var(--gray-a5);
+  background-color: var(--color-panel-solid);
+  min-width: 0;
+}
+
+.head {
+  @apply flex flex-wrap items-center justify-between gap-2 border-0 border-b border-solid px-4 py-3;
+  border-color: var(--gray-a5);
+}
+
+.stage {
+  @apply px-4 py-5;
+  background-color: var(--gray-a2);
+  min-height: 380px;
+}
+
+/* A sketch of the Auth UI page, not the real thing: it follows the portal's
+   theme so it reads in both modes. */
+.screen {
+  @apply mx-auto flex flex-col rounded-xl border border-solid px-5 py-6;
+  max-width: 300px;
+  row-gap: 11px;
+  border-color: var(--gray-a5);
+  background-color: var(--color-panel-solid);
+  box-shadow: var(--shadow-2);
+}
+
+.screen p {
+  margin: 0;
+}
+
+.screenTitle {
+  @apply mb-1 text-center;
+}
+
+.input {
+  @apply rounded-lg border border-solid px-2.5 py-2;
+  border-color: var(--gray-a7);
+  color: var(--gray-11);
+}
+
+.primary {
+  @apply rounded-lg px-2.5 py-2 text-center font-semibold;
+  background-color: var(--accent-9);
+  color: var(--accent-contrast);
+}
+
+.alt {
+  @apply rounded-lg border border-solid px-2.5 py-2 text-center font-medium;
+  border-color: var(--gray-a7);
+}
+
+.accent {
+  @apply font-semibold;
+  color: var(--accent-11);
+}
+
+.center {
+  @apply text-center;
+}
+
+.steps {
+  @apply m-0 flex list-none flex-col gap-2 p-0;
+}
+
+.step {
+  @apply flex items-start gap-2.5 rounded-lg px-3 py-2.5;
+  background-color: var(--color-panel-solid);
+  box-shadow: var(--shadow-1);
+}
+
+.step p {
+  margin: 0;
+}
+
+.stepNumber {
+  @apply inline-grid flex-shrink-0 place-items-center rounded-full text-xs font-bold;
+  width: 20px;
+  height: 20px;
+  background-color: var(--accent-a3);
+  color: var(--accent-11);
+}
+
+.stepText {
+  @apply flex min-w-0 flex-col gap-0.5;
+}
+
+.yaml {
+  @apply m-0 overflow-auto p-4;
+  max-height: 470px;
+  background-color: var(--gray-a2);
+  font-family: var(--code-font-family);
+  font-size: var(--font-size-1);
+  line-height: 1.55;
+  color: var(--gray-12);
+}
+
+.yamlHint {
+  @apply px-4 py-3;
+  margin: 0;
+}
+
+.waiting {
+  @apply px-4 py-5;
+  margin: 0;
+}

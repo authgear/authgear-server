@@ -10,3 +10,16 @@
   display: flex;
   justify-content: flex-end;
 }
+
+.colFlows {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.colApps {
+  flex: none;
+  width: 26%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

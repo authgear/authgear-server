@@ -119,17 +119,41 @@ export function listFlowNames(
   return names;
 }
 
-// The editor's URL for a flow, or for a bundle when type is signup_login.
-export function flowPath(appID: string, type: FlowType, name: string): string {
+// Sign Up and Log In, on its first tab.
+export function signUpAndLogInPath(appID: string): string {
   return `/project/${encodeURIComponent(
     appID
-  )}/configuration/authentication/flows/${type}/${encodeURIComponent(name)}`;
+  )}/configuration/authentication/login-methods`;
 }
 
+// The tabs of Sign Up and Log In, named in the URL by this query parameter.
+export type SignUpAndLogInTab =
+  | "methods"
+  | "recovery"
+  | "profile"
+  | "flows"
+  | "login-ids";
+export const SIGN_UP_AND_LOG_IN_TAB_PARAM = "tab";
+
+// A tab of Sign Up and Log In.
+export function signUpAndLogInTabPath(
+  appID: string,
+  tab: SignUpAndLogInTab
+): string {
+  const query = new URLSearchParams({ [SIGN_UP_AND_LOG_IN_TAB_PARAM]: tab });
+  return `${signUpAndLogInPath(appID)}?${query.toString()}`;
+}
+
+// The editor's URL for a flow, or for a bundle when type is signup_login.
+export function flowPath(appID: string, type: FlowType, name: string): string {
+  return `${signUpAndLogInPath(appID)}/flows/${type}/${encodeURIComponent(
+    name
+  )}`;
+}
+
+// The Flows tab of Sign Up and Log In.
 export function flowListPath(appID: string): string {
-  return `/project/${encodeURIComponent(
-    appID
-  )}/configuration/authentication/flows`;
+  return signUpAndLogInTabPath(appID, "flows");
 }
 
 export interface AccountRecoveryDestination {

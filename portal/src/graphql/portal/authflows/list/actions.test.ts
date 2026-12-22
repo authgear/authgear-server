@@ -4,6 +4,7 @@ import {
   apiNameFrom,
   applyFlowAction,
   deleteBlockers,
+  duplicateFlow,
   freeName,
   nameError,
 } from "./actions";
@@ -157,5 +158,26 @@ describe("apiNameFrom", () => {
     expect(apiNameFrom("Staff login")).toBe("staff_login");
     expect(apiNameFrom("  2FA -- for admins! ")).toBe("_2fa_for_admins");
     expect(apiNameFrom("職員")).toBe("");
+  });
+});
+
+describe("duplicateFlow", () => {
+  it("renames, sets the display name and drops the standard marker", () => {
+    const copy = duplicateFlow(
+      { name: "default", display_name: "Old", standard: true, steps: [] },
+      "copy",
+      "Copy"
+    );
+    expect(copy).toEqual({ name: "copy", display_name: "Copy", steps: [] });
+  });
+
+  it("leaves out an empty display name", () => {
+    expect(
+      duplicateFlow(
+        { name: "default", display_name: "Old", steps: [] },
+        "copy",
+        ""
+      )
+    ).toEqual({ name: "copy", steps: [] });
   });
 });

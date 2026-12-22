@@ -7,7 +7,12 @@ import { Badge } from "../../../../components/v2/Badge/Badge";
 import { CardTable } from "../../../../components/v2/CardTable/CardTable";
 import { ConfirmationDialog } from "../../../../components/v2/ConfirmationDialog/ConfirmationDialog";
 import { Tooltip } from "../../../../components/v2/Tooltip/Tooltip";
-import { PortalAPIAppConfig } from "../../../../types";
+import {
+  PortalAPIAppConfig,
+  UIAuthenticationFlowGroup,
+} from "../../../../types";
+import { DEFAULT_FLOW_NAME, FlowType, flowListKey, isFlowType } from "../model";
+import { flowDisplayName } from "../labels";
 import { FlowGroupDialog, groupNameErrorMessageIDs } from "./FlowGroupDialog";
 import { FlowNameDialog } from "./FlowNameDialog";
 import {
@@ -19,7 +24,7 @@ import {
   groupUsers,
   standardGroupUsers,
 } from "./groups";
-import styles from "../../AuthFlowsListScreen.module.css";
+import styles from "./FlowList.module.css";
 import groupStyles from "./FlowGroupsSection.module.css";
 
 type Pending =
@@ -30,13 +35,22 @@ type Pending =
 export interface FlowGroupsSectionProps {
   appID: string;
   config: PortalAPIAppConfig | null;
-  // Saves at once, like the flow list's actions.
+  // What groups are, above the list; the Flows tab's when absent.
+  description?: React.ReactNode;
+  // Names each flow type in the Flows column.
+  typeTitleIDs: Record<FlowType, string>;
+  // Shows New group.
+  canCreate: boolean;
+  // A group edit the user confirmed.
   onRun: (action: GroupAction) => void;
 }
 
 export function FlowGroupsSection({
   appID,
   config,
+  description,
+  typeTitleIDs,
+  canCreate,
   onRun,
 }: FlowGroupsSectionProps): React.ReactElement {
   const { renderToString } = useContext(Context);
@@ -54,13 +68,33 @@ export function FlowGroupsSection({
       : name === DEFAULT_GROUP_NAME
       ? standardGroupUsers(config)
       : groupUsers(config, name);
-  const usedByLine = (name: string) => {
+  const appsCell = (name: string) => {
     const apps = users(name);
     return apps.length > 0
-      ? renderToString("AuthFlowsScreen.groups.used-by", {
-          names: apps.join(" · "),
-        })
+      ? apps.join(", ")
       : renderToString("AuthFlowsScreen.groups.unused");
+  };
+  // The flows a group runs in place of the default ones, by type.
+  const flowsCell = (group: UIAuthenticationFlowGroup | null) => {
+    const picked = (group?.flows ?? []).flatMap((f) =>
+      isFlowType(f.type) && f.name !== DEFAULT_FLOW_NAME
+        ? [{ type: f.type, name: f.name }]
+        : []
+    );
+    if (picked.length === 0) {
+      return renderToString("SignUpAndLogInScreen.flows.groups.default-flows");
+    }
+    return picked
+      .map((f) => {
+        const flow = config?.authentication_flow?.[flowListKey(f.type)]?.find(
+          (c) => c.name === f.name
+        );
+        return renderToString("SignUpAndLogInScreen.flows.groups.flow", {
+          type: renderToString(typeTitleIDs[f.type]),
+          name: flowDisplayName(f.name, renderToString, flow?.display_name),
+        });
+      })
+      .join(" · ");
   };
   // Undefined, the default group is built in: shown first, not editable.
   const hasBuiltIn = !groups.some((g) => g.name === DEFAULT_GROUP_NAME);
@@ -79,32 +113,52 @@ export function FlowGroupsSection({
 
   return (
     <section className={styles.section}>
-      <Text as="p" size="2" className={groupStyles.about}>
-        <FormattedMessage
-          id="AuthFlowsScreen.groups.description"
-          values={{
-            // eslint-disable-next-line react/no-unstable-nested-components
-            apps: (chunks: React.ReactNode) => (
-              <Link
-                to={`/project/${encodeURIComponent(appID)}/configuration/apps`}
-              >
-                {chunks}
-              </Link>
-            ),
-          }}
-        />
-      </Text>
-      <div className={groupStyles.actions}>
-        <Button
-          type="button"
-          size="1"
-          variant="soft"
-          onClick={() => setPending({ kind: "new" })}
-        >
-          <FormattedMessage id="AuthFlowsScreen.groups.new" />
-        </Button>
-      </div>
+      {description !== undefined ? (
+        description
+      ) : (
+        <Text as="p" size="2" className={groupStyles.about}>
+          <FormattedMessage
+            id="AuthFlowsScreen.groups.description"
+            values={{
+              // eslint-disable-next-line react/no-unstable-nested-components
+              apps: (chunks: React.ReactNode) => (
+                <Link
+                  to={`/project/${encodeURIComponent(
+                    appID
+                  )}/configuration/apps`}
+                >
+                  {chunks}
+                </Link>
+              ),
+            }}
+          />
+        </Text>
+      )}
+      {canCreate ? (
+        <div className={groupStyles.actions}>
+          <Button
+            type="button"
+            size="1"
+            variant="soft"
+            onClick={() => setPending({ kind: "new" })}
+          >
+            <FormattedMessage id="AuthFlowsScreen.groups.new" />
+          </Button>
+        </div>
+      ) : null}
       <CardTable>
+        <CardTable.Header>
+          <CardTable.HeaderCell className={styles.colName}>
+            {renderToString("SignUpAndLogInScreen.flows.groups.column.group")}
+          </CardTable.HeaderCell>
+          <CardTable.HeaderCell className={groupStyles.colFlows}>
+            {renderToString("SignUpAndLogInScreen.flows.groups.column.flows")}
+          </CardTable.HeaderCell>
+          <CardTable.HeaderCell className={groupStyles.colApps}>
+            {renderToString("SignUpAndLogInScreen.flows.groups.column.apps")}
+          </CardTable.HeaderCell>
+          <CardTable.HeaderCell className={styles.colActions} />
+        </CardTable.Header>
         {hasBuiltIn ? (
           <CardTable.Row>
             <CardTable.Cell className={styles.colName}>
@@ -116,25 +170,15 @@ export function FlowGroupsSection({
                   text={renderToString("AuthFlowsScreen.groups.built-in")}
                 />
               </span>
-              <Text size="1" color="gray">
-                <FormattedMessage
-                  id="AuthFlowsScreen.groups.standard.description"
-                  values={{
-                    // eslint-disable-next-line react/no-unstable-nested-components
-                    flows: (chunks: React.ReactNode) => (
-                      <Link
-                        to={`/project/${encodeURIComponent(
-                          appID
-                        )}/configuration/authentication/flows?tab=flows`}
-                      >
-                        {chunks}
-                      </Link>
-                    ),
-                  }}
-                />
+            </CardTable.Cell>
+            <CardTable.Cell className={groupStyles.colFlows}>
+              <Text size="2" color="gray">
+                {flowsCell(null)}
               </Text>
-              <Text size="1" color="gray">
-                {usedByLine(DEFAULT_GROUP_NAME)}
+            </CardTable.Cell>
+            <CardTable.Cell className={groupStyles.colApps}>
+              <Text size="2" color="gray">
+                {appsCell(DEFAULT_GROUP_NAME)}
               </Text>
             </CardTable.Cell>
             <CardTable.Cell className={styles.colActions} />
@@ -150,8 +194,15 @@ export function FlowGroupsSection({
                     <FormattedMessage id="AuthFlowsScreen.groups.default-note" />
                   </Text>
                 ) : null}
-                <Text size="1" color="gray">
-                  {usedByLine(g.name)}
+              </CardTable.Cell>
+              <CardTable.Cell className={groupStyles.colFlows}>
+                <Text size="2" color="gray">
+                  {flowsCell(g)}
+                </Text>
+              </CardTable.Cell>
+              <CardTable.Cell className={groupStyles.colApps}>
+                <Text size="2" color="gray">
+                  {appsCell(g.name)}
                 </Text>
               </CardTable.Cell>
               <CardTable.Cell className={styles.colActions}>

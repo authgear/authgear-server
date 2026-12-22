@@ -1,0 +1,39 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.colName {
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  /* Table cells centre their content; the name and its sublines start left. */
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.nameLine {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.colActions {
+  flex: none;
+  justify-content: flex-end;
+  width: 56px;
+}
+
+.colType {
+  flex: none;
+  width: 22%;
+  min-width: 0;
+}
+
+.colUsedBy {
+  flex: none;
+  width: 26%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

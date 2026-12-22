@@ -1,0 +1,118 @@
+.tab {
+  @apply flex flex-col;
+  row-gap: 20px;
+}
+
+.sectionContent {
+  @apply gap-4;
+}
+
+.heading {
+  @apply flex flex-col gap-1;
+}
+
+.headingText {
+  @apply flex flex-wrap items-center gap-x-2 gap-y-1;
+  margin: 0;
+}
+
+.row {
+  @apply flex flex-wrap items-center gap-x-4 gap-y-2 border-0 border-t border-solid pt-4;
+  border-color: var(--gray-a5);
+}
+
+.rowText {
+  @apply flex min-w-0 flex-1 flex-col gap-0.5;
+  min-width: 180px;
+}
+
+.rowText p {
+  margin: 0;
+}
+
+.verify {
+  @apply flex cursor-pointer items-center gap-2;
+}
+
+.removeSpacer {
+  width: var(--space-6);
+}
+
+.addRow {
+  @apply flex;
+}
+
+.methodRow {
+  @apply flex items-start gap-3;
+}
+
+.methodText {
+  @apply flex min-w-0 flex-1 flex-col gap-0.5;
+}
+
+.methodText p {
+  margin: 0;
+}
+
+.methodInner {
+  @apply flex flex-wrap items-center gap-x-4 gap-y-2 pt-2;
+}
+
+.checkboxRow {
+  @apply flex cursor-pointer items-center gap-2;
+}
+
+.channel {
+  @apply flex flex-col gap-3 border-0 border-t border-solid pt-4;
+  border-color: var(--gray-a5);
+}
+
+.channelHead {
+  @apply flex flex-wrap items-center gap-x-4 gap-y-2;
+}
+
+.numbers {
+  @apply grid gap-4;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+.providers {
+  @apply flex flex-col gap-2;
+}
+
+.provider {
+  @apply flex items-baseline gap-2;
+}
+
+.provider p {
+  margin: 0;
+}
+
+.note {
+  @apply flex flex-wrap items-center gap-3 rounded-lg border border-dashed p-3;
+  border-color: var(--gray-a6);
+}
+
+.noteText {
+  @apply min-w-0 flex-1;
+  min-width: 200px;
+  margin: 0;
+}
+
+/* Radix positions dialog content in the centre; pin it to the right edge as
+   a full-height drawer. Two classes to outrank .rt-BaseDialogContent. */
+.drawer.drawer {
+  @apply fixed inset-y-0 right-0 flex flex-col p-0;
+  width: min(720px, 100%);
+  margin: 0;
+  border-radius: 0;
+}
+
+.drawerHeader {
+  @apply flex items-center justify-between gap-3 border-0 border-b border-solid px-5 py-4;
+  border-color: var(--gray-a5);
+}
+
+.drawerBody {
+  @apply flex flex-col gap-5 overflow-auto px-5 py-5;
+}

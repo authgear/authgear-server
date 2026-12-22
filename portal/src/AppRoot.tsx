@@ -18,10 +18,13 @@ import RequireUser from "./RequireUser";
 import RequireAPIResource from "./RequireAPIResource";
 import RequireRole from "./RequireRole";
 import RequireGroup from "./RequireGroup";
+import AppFeatureGate from "./AppFeatureGate";
+import {
+  flowListPath,
+  flowPath,
+  isFlowType,
+} from "./graphql/portal/authflows/model";
 
-const AuthFlowsListScreen = lazy(
-  async () => import("./graphql/portal/AuthFlowsListScreen")
-);
 const AuthFlowsScreen = lazy(
   async () => import("./graphql/portal/AuthFlowsScreen")
 );
@@ -122,6 +125,9 @@ const AdminAPIConfigurationScreen = lazy(
 );
 const LoginMethodConfigurationScreen = lazy(
   async () => import("./graphql/portal/LoginMethodConfigurationScreen")
+);
+const SignUpAndLogInScreen = lazy(
+  async () => import("./screens/sign-up-and-log-in/SignUpAndLogInScreen")
 );
 const BiometricConfigurationScreen = lazy(
   async () => import("./graphql/portal/BiometricConfigurationScreen")
@@ -224,6 +230,25 @@ const ClientApplicationsScreen = lazy(
 const AIAgentsScreen = lazy(
   async () => import("./screens/dynamic-clients/AIAgentsScreen")
 );
+
+const RedirectToFlowList: React.VFC = function RedirectToFlowList() {
+  const { appID } = useParams() as { appID: string };
+  return <Navigate to={flowListPath(appID)} replace={true} />;
+};
+
+const RedirectToFlow: React.VFC = function RedirectToFlow() {
+  const { appID, type, name } = useParams() as {
+    appID: string;
+    type: string;
+    name: string;
+  };
+  return (
+    <Navigate
+      to={isFlowType(type) ? flowPath(appID, type, name) : flowListPath(appID)}
+      replace={true}
+    />
+  );
+};
 
 const AppRoot: React.VFC = function AppRoot() {
   const { appID } = useParams() as { appID: string };
@@ -618,15 +643,32 @@ const AppRoot: React.VFC = function AppRoot() {
                 index={true}
                 element={<Navigate to="login-methods" replace={true} />}
               />
-              <AppRoute
-                feature={null}
-                path="login-methods"
-                element={
-                  <Suspense fallback={<ShowLoading />}>
-                    <LoginMethodConfigurationScreen />
-                  </Suspense>
-                }
-              />
+              <AppRoute feature={null} path="login-methods">
+                <AppRoute
+                  feature={null}
+                  index={true}
+                  element={
+                    <Suspense fallback={<ShowLoading />}>
+                      <AppFeatureGate
+                        feature="authFlowBuilder"
+                        fallback={<LoginMethodConfigurationScreen />}
+                        loading={<ShowLoading />}
+                      >
+                        <SignUpAndLogInScreen />
+                      </AppFeatureGate>
+                    </Suspense>
+                  }
+                />
+                <AppRoute
+                  feature="authFlowBuilder"
+                  path="flows/:type/:name"
+                  element={
+                    <Suspense fallback={<ShowLoading />}>
+                      <AuthFlowsScreen />
+                    </Suspense>
+                  }
+                />
+              </AppRoute>
               <AppRoute feature={null} path="external-oauth">
                 <AppRoute
                   feature={null}
@@ -674,24 +716,17 @@ const AppRoot: React.VFC = function AppRoot() {
                   </Suspense>
                 }
               />
+              {/* The editor moved under Sign Up and Log In. */}
               <AppRoute feature="authFlowBuilder" path="flows">
                 <AppRoute
                   feature={null}
                   index={true}
-                  element={
-                    <Suspense fallback={<ShowLoading />}>
-                      <AuthFlowsListScreen />
-                    </Suspense>
-                  }
+                  element={<RedirectToFlowList />}
                 />
                 <AppRoute
                   feature={null}
                   path=":type/:name"
-                  element={
-                    <Suspense fallback={<ShowLoading />}>
-                      <AuthFlowsScreen />
-                    </Suspense>
-                  }
+                  element={<RedirectToFlow />}
                 />
               </AppRoute>
               <AppRoute

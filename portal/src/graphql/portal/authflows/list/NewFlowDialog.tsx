@@ -30,7 +30,7 @@ import {
   TimerIcon,
   UploadIcon,
 } from "@radix-ui/react-icons";
-import { flowPath } from "../model";
+import { flowPath, signUpAndLogInTabPath } from "../model";
 import { CreatableType } from "./rows";
 import { apiNameFrom, freeName, nameError } from "./actions";
 import {
@@ -410,11 +410,7 @@ export function NewFlowDialog({
                     ))}
                   </ul>
                   <Text size="2">
-                    <Link
-                      to={`/project/${encodeURIComponent(
-                        appID
-                      )}/configuration/authentication/login-methods`}
-                    >
+                    <Link to={signUpAndLogInTabPath(appID, "login-ids")}>
                       {renderToString("AuthFlowsScreen.new.missing.link")}
                     </Link>
                   </Text>

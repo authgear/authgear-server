@@ -66,6 +66,8 @@ import {
   getDefaultOAuthClientSAMLFormState,
 } from "../../components/applications/OAuthClientSAMLForm";
 import { useAppAndSecretConfigQuery } from "./query/appAndSecretConfigQuery";
+import { isStandardMode } from "./standardFlows/standardFlows";
+import { hasLegacyFlows } from "../../screens/sign-up-and-log-in/model";
 import iconSaml from "../../images/saml-logo.svg";
 import { usePivotNavigation } from "../../hook/usePivot";
 import {
@@ -969,7 +971,7 @@ const EditOAuthClientScreen1: React.VFC<{
   const customUIEnabled = features.isEnabled("customUI");
   const app2appEnabled = features.isEnabled("app2app");
 
-  // Behind the auth flow builder flag, like the Auth Flows page.
+  // Behind the auth flow builder flag, like the Flows tab of Sign Up and Log In.
   const authFlowBuilderEnabled = features.isEnabled("authFlowBuilder");
   const authFlowOptions = useMemo((): AuthFlowOptions | null => {
     if (!authFlowBuilderEnabled) {
@@ -978,6 +980,10 @@ const EditOAuthClientScreen1: React.VFC<{
     return {
       groups: rawAppConfig?.ui?.authentication_flow?.groups ?? [],
       flows: rawAppConfig?.authentication_flow,
+      customMode: rawAppConfig != null && !isStandardMode(rawAppConfig),
+      flowsTab:
+        rawAppConfig != null &&
+        (!isStandardMode(rawAppConfig) || hasLegacyFlows(rawAppConfig)),
     };
   }, [authFlowBuilderEnabled, rawAppConfig]);
 

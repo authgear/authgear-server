@@ -10,6 +10,7 @@ import {
   knownPointers,
   flowChecks,
   identifiedBefore,
+  notAllowedLoginIDs,
   stepChecks,
 } from "./checks";
 
@@ -401,5 +402,46 @@ describe("knownPointers", () => {
       },
     } as PortalAPIAppConfig;
     expect(knownPointers(config)).toEqual(["/gender", "/x_team"]);
+  });
+});
+
+describe("notAllowedLoginIDs", () => {
+  it("lists each identify step's login IDs that are not allowed", () => {
+    const flow: AuthenticationFlowConfig = {
+      name: "default",
+      steps: [
+        {
+          type: "identify",
+          one_of: [
+            { identification: "email" },
+            {
+              identification: "oauth",
+              steps: [
+                {
+                  type: "identify",
+                  one_of: [
+                    { identification: "phone" },
+                    { identification: "username" },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: "authenticate",
+          one_of: [{ authentication: "primary_password" }],
+        },
+      ],
+    };
+    expect(notAllowedLoginIDs(flow, ["email", "username"])).toEqual(
+      new Map([["/steps/0/one_of/1/steps/0", ["phone"]]])
+    );
+    expect(notAllowedLoginIDs(flow, [])).toEqual(
+      new Map([
+        ["/steps/0", ["email"]],
+        ["/steps/0/one_of/1/steps/0", ["phone", "username"]],
+      ])
+    );
   });
 });

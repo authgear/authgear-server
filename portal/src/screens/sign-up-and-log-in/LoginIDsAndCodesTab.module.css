@@ -1,0 +1,16 @@
+.eyebrow {
+  @apply block text-xs font-medium uppercase tracking-wide;
+  color: var(--gray-a11);
+}
+
+.titleText {
+  @apply block;
+}
+
+.loginID {
+  @apply flex flex-col gap-2;
+}
+
+.footer {
+  margin: 0;
+}

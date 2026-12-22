@@ -24,6 +24,10 @@ import {
   UIAuthenticationFlowGroup,
 } from "../../types";
 import { DEFAULT_GROUP_NAME } from "../../graphql/portal/authflows/list/groups";
+import {
+  flowListPath,
+  signUpAndLogInPath,
+} from "../../graphql/portal/authflows/model";
 import styles from "./AuthFlowAllowlistCard.module.css";
 
 // The dropdown's value for "no group": not a valid group name, so it never
@@ -44,6 +48,10 @@ export interface CustomUIOption {
 export interface AuthFlowOptions {
   groups: UIAuthenticationFlowGroup[];
   flows: AuthenticationFlowsConfig | undefined;
+  // Flow groups are made only in custom mode.
+  customMode: boolean;
+  // Sign Up and Log In has a Flows tab.
+  flowsTab: boolean;
 }
 
 export interface AuthFlowAllowlistCardProps {
@@ -245,12 +253,10 @@ export function AuthFlowAllowlistCard({
     ...(groupNames.includes(DEFAULT_GROUP_NAME) ? [] : [DEFAULT_GROUP_NAME]),
     ...groupNames,
   ].filter((n) => !groups.includes(n));
-  const flowsPath = `/project/${encodeURIComponent(
-    appID
-  )}/configuration/authentication/flows`;
-  const groupsPath = `/project/${encodeURIComponent(
-    appID
-  )}/configuration/authentication/flows?tab=groups`;
+  // Flows and flow groups are both on the Flows tab, when the page has one.
+  const flowsPath = options.flowsTab
+    ? flowListPath(appID)
+    : signUpAndLogInPath(appID);
   const linkTo =
     (to: string) =>
     // eslint-disable-next-line react/no-unstable-nested-components
@@ -290,7 +296,7 @@ export function AuthFlowAllowlistCard({
                 // eslint-disable-next-line react/no-unstable-nested-components
                 code: (chunks: React.ReactNode) => <code>{chunks}</code>,
                 flows: linkTo(flowsPath),
-                groups: linkTo(groupsPath),
+                groups: linkTo(flowsPath),
               }}
             />
           </Text>
@@ -339,8 +345,12 @@ export function AuthFlowAllowlistCard({
       {groupNames.length === 0 && mode === "default" ? (
         <Text as="p" size="1" color="gray" className={styles.indent}>
           <FormattedMessage
-            id="AuthFlowAllowlistCard.mode.group.none"
-            values={{ link: linkTo(groupsPath) }}
+            id={
+              options.customMode
+                ? "AuthFlowAllowlistCard.mode.group.none"
+                : "AuthFlowAllowlistCard.mode.group.none.standard"
+            }
+            values={{ link: linkTo(flowsPath) }}
           />
         </Text>
       ) : null}
