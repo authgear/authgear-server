@@ -70,7 +70,8 @@ steps:
     output:
       result: |
         {
-          "access_token": "[[string]]"
+          "access_token": "[[string]]",
+          "refresh_token": "[[string]]"
         }
 
   # A first-party client always gets the standard attributes, but identities
@@ -139,4 +140,27 @@ steps:
       json_body: |
         {
           "error": "invalid_grant"
+        }
+
+  # /oauth2/app_session_token checks the scopes the user has ever authorized
+  # for the client, not those of this refresh token. This user never
+  # authorized e2e with full access, so the exchange is rejected.
+  - name: app_session_token_rejects_refresh_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{ .AppID }}.authgeare2e.localhost:4000/oauth2/app_session_token
+    http_request_headers:
+      Content-Type: application/json
+    http_request_body: |
+      {
+        "refresh_token": "{{ .steps.exchange_code.result.refresh_token }}"
+      }
+    http_output:
+      http_status: 403
+      json_body: |
+        {
+          "error": {
+            "name": "Forbidden",
+            "code": 403
+          }
         }
