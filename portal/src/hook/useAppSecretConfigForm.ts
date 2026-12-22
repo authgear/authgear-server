@@ -52,6 +52,11 @@ interface UseAppSecretConfigFormOptions<State> {
   constructSecretUpdateInstruction?: SecretUpdateInstructionConstructor<State>;
   constructInitialCurrentState?: InitialCurrentStateConstructor<State>;
   postSave?: (state: State) => Promise<void>;
+  // Async step run once per save on the app config part, before the write.
+  transformConfig?: (
+    config: PortalAPIAppConfig,
+    currentState: State
+  ) => Promise<PortalAPIAppConfig>;
 }
 
 export function useAppSecretConfigForm<State>(
@@ -65,6 +70,7 @@ export function useAppSecretConfigForm<State>(
     constructSecretUpdateInstruction,
     constructInitialCurrentState,
     postSave,
+    transformConfig,
   } = options;
 
   const {
@@ -84,6 +90,7 @@ export function useAppSecretConfigForm<State>(
   } = useUpdateAppAndSecretConfigMutation(appID);
 
   const [isUpdating, setIsUpdating] = useState(false);
+  const [transformError, setTransformError] = useState<unknown>(null);
 
   const effectiveConfig = useMemo(
     () => effectiveAppConfig ?? { id: appID },
@@ -157,6 +164,7 @@ export function useAppSecretConfigForm<State>(
       return;
     }
     resetError();
+    setTransformError(null);
     setCurrentState(null);
   }, [isUpdating, resetError, setCurrentState]);
 
@@ -174,16 +182,26 @@ export function useAppSecretConfigForm<State>(
         effectiveConfig
       );
 
-      // The app and secret config that pass to constructSecretUpdateInstruction
-      // are the updated config that we are going to send to the server
+      // Built from the config before transformConfig runs, which is safe
+      // because transformConfig only rewrites authentication flows.
       const secretUpdateInstruction = constructSecretUpdateInstruction
         ? constructSecretUpdateInstruction(newConfig[0], newConfig[1], state)
         : undefined;
 
       setIsUpdating(true);
+      setTransformError(null);
       try {
+        let appConfig = newConfig[0];
+        if (transformConfig) {
+          try {
+            appConfig = await transformConfig(appConfig, state);
+          } catch (e: unknown) {
+            setTransformError(e);
+            throw e;
+          }
+        }
         await updateConfig({
-          appConfig: newConfig[0],
+          appConfig,
           appConfigChecksum: rawAppConfigChecksum,
           secretConfigUpdateInstructions: secretUpdateInstruction,
           secretConfigUpdateInstructionsChecksum: secretConfigChecksum,
@@ -208,6 +226,7 @@ export function useAppSecretConfigForm<State>(
       secretConfigChecksum,
       reload,
       postSave,
+      transformConfig,
       setIsUpdating,
       setCurrentState,
     ]
@@ -251,7 +270,7 @@ export function useAppSecretConfigForm<State>(
     isLoading,
     isUpdating,
     loadError,
-    updateError,
+    updateError: transformError ?? updateError,
     state,
     setState,
     // eslint-disable-next-line @typescript-eslint/no-misused-promises, @typescript-eslint/strict-void-return

@@ -67,6 +67,11 @@ interface UseAppConfigFormOptions<State> {
   constructConfig: ConfigConstructor<State>;
   constructInitialCurrentState?: InitialCurrentStateConstructor<State>;
   validate?: (state: State) => APIError | null;
+  // Async step run once per save, after constructConfig and before the write.
+  transformConfig?: (
+    config: PortalAPIAppConfig,
+    currentState: State
+  ) => Promise<PortalAPIAppConfig>;
   initialCanSave?: boolean;
 }
 
@@ -79,6 +84,7 @@ export function useAppConfigForm<State>(
     constructConfig,
     constructInitialCurrentState,
     validate,
+    transformConfig,
     initialCanSave,
   } = options;
 
@@ -158,7 +164,7 @@ export function useAppConfigForm<State>(
         return;
       }
 
-      const newConfig = constructConfig(
+      const constructedConfig = constructConfig(
         rawConfig!,
         initialState,
         stateToSave,
@@ -168,6 +174,9 @@ export function useAppConfigForm<State>(
       setIsUpdating(true);
       setUpdateError(null);
       try {
+        const newConfig = transformConfig
+          ? await transformConfig(constructedConfig, stateToSave)
+          : constructedConfig;
         await updateConfig({
           appConfig: newConfig,
           appConfigChecksum: rawAppConfigChecksum,
@@ -186,6 +195,7 @@ export function useAppConfigForm<State>(
     },
     [
       validate,
+      transformConfig,
       constructConfig,
       rawConfig,
       initialState,
