@@ -55,10 +55,9 @@ func newBodyLimitMiddleware(p *deps.RootProvider) httproute.Middleware {
 	))
 }
 
-func newSessionMiddleware(p *deps.RequestProvider) httproute.Middleware {
+func newBaseSessionMiddleware(p *deps.RequestProvider) *session.Middleware {
 	panic(wire.Build(
 		DependencySet,
-		wire.Bind(new(httproute.Middleware), new(*session.Middleware)),
 	))
 }
 

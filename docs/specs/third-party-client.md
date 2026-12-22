@@ -73,7 +73,7 @@ A scope marked **No** is dropped from the grant rather than rejected; see [Scope
 
 ## Token Behavior
 
-By default (no `resource` parameter), a third-party client receives an **opaque** access token. The opaque token can only be used with the userinfo endpoint and cannot be validated independently by a resource server.
+By default (no `resource` parameter), a third-party client receives an **opaque** access token. The opaque token can only be used with the userinfo endpoint and cannot be validated independently by a resource server. No third-party access token, opaque or resource-bound, is accepted by any other Authgear endpoint; see [OIDC — Access Token Acceptance](./oidc.md#access-token-acceptance).
 
 When the `resource` parameter is specified and the referenced Resource permits access, a **JWT** access token is issued with `aud` set to the resource URI only.
 

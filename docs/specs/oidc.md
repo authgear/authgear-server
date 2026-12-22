@@ -135,7 +135,7 @@ Two things the exception does not cover:
 
 - `openid`: Makes the request an OpenID Connect request. It is required to issue an ID token. Without it, the request is a plain OAuth 2.0 request. See also [UserInfo Endpoint](#userinfo-endpoint).
 - `offline_access`: It is required to issue refresh token.
-- `https://authgear.com/scopes/full-access`: Full access scope allows access to privileged user operations.
+- `https://authgear.com/scopes/full-access`: Full access scope allows access to privileged user operations. See [Access Token Acceptance](#access-token-acceptance).
 - `https://authgear.com/scopes/full-userinfo`: Returns the complete userinfo in the id_token or through the userinfo endpoint.
 - `device_sso` and `https://authgear.com/scopes/pre-authenticated-url`: See [Pre-Authenticated URL](./pre-authenticated-url.md).
 
@@ -328,6 +328,19 @@ These still fail with `invalid_scope`, because they are malformed requests rathe
 | `device_sso`, `https://authgear.com/scopes/pre-authenticated-url` | Clients with `x_pre_authenticated_url_enabled: true` |
 
 An `m2m` client is granted no built-in scope.
+
+## Access Token Acceptance
+
+An access token authenticates a request to Authgear only if its `scope` contains `https://authgear.com/scopes/full-access`. This holds whether it is sent in the `Authorization` header or set as a cookie by a [Pre-Authenticated URL](./pre-authenticated-url.md). See [Built-in scopes](#built-in-scopes) for the clients that can obtain it.
+
+Two endpoints accept other access tokens, each by its own rule:
+
+| Endpoint | Rule |
+|---|---|
+| `/oauth2/userinfo` | [UserInfo Endpoint](#userinfo-endpoint) |
+| `/resolve` | [Session resolver API](./api-resolver.md) |
+
+Everywhere else, such as the [Account Management API](./account-management-api.md), the settings pages, and token endpoint grants that act on the current session, any other access token is an invalid session and the request is handled as unauthenticated. The scope checked is the access token's own, which may be narrower than its refresh token's. Session cookies and app session tokens are not access tokens and are unaffected.
 
 ## UserInfo Endpoint
 

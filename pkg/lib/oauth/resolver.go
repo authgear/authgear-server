@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -48,7 +49,7 @@ type Resolver struct {
 	OfflineGrantService ResolverOfflineGrantService
 }
 
-func (re *Resolver) Resolve(ctx context.Context, rw http.ResponseWriter, r *http.Request) (session.ResolvedSession, error) {
+func (re *Resolver) Resolve(ctx context.Context, rw http.ResponseWriter, r *http.Request, opts session.ResolveOptions) (session.ResolvedSession, error) {
 	// The resolve function has the following outcomes:
 	// - (nil, nil) which means no session was found and no error.
 	// - (nil, err) in which err is ErrInvalidSession, which means the session was found but was invalid.
@@ -56,14 +57,14 @@ func (re *Resolver) Resolve(ctx context.Context, rw http.ResponseWriter, r *http
 	// - (s, nil)  which means a session was resolved successfully.
 	//
 	// Here we want to try the next resolve function iff the outcome is (nil, nil).
-	funcs := []func(context.Context, *http.Request) (session.ResolvedSession, error){
+	funcs := []func(context.Context, *http.Request, session.ResolveOptions) (session.ResolvedSession, error){
 		re.resolveHeader,
 		re.resolveAppSessionCookie,
 		re.resolveAccessTokenCookie,
 	}
 
 	for _, f := range funcs {
-		s, err := f(ctx, r)
+		s, err := f(ctx, r, opts)
 		if err != nil {
 			if errors.Is(err, session.ErrInvalidSession) {
 				continue
@@ -79,7 +80,23 @@ func (re *Resolver) Resolve(ctx context.Context, rw http.ResponseWriter, r *http
 	return nil, nil
 }
 
-func (re *Resolver) resolveAccessToken(ctx context.Context, token string) (session.ResolvedSession, error) {
+// isAccessTokenAccepted applies opts to the scopes of an access token.
+// See docs/specs/oidc.md § Access Token Acceptance.
+func isAccessTokenAccepted(opts session.ResolveOptions, scopes []string) bool {
+	if opts.AnyScope {
+		return true
+	}
+	anyOf, allOf := opts.RequireAnyOfScopes, opts.RequireAllOfScopes
+	if len(anyOf) == 0 && len(allOf) == 0 {
+		allOf = []string{FullAccessScope}
+	}
+	if len(anyOf) > 0 && !slices.ContainsFunc(anyOf, func(s string) bool { return slices.Contains(scopes, s) }) {
+		return false
+	}
+	return ContainsAllScopes(scopes, allOf)
+}
+
+func (re *Resolver) resolveAccessToken(ctx context.Context, token string, opts session.ResolveOptions) (session.ResolvedSession, error) {
 	tok, isHash, err := re.AccessTokenDecoder.DecodeAccessToken(token)
 	if err != nil {
 		return nil, session.ErrInvalidSession
@@ -97,6 +114,10 @@ func (re *Resolver) resolveAccessToken(ctx context.Context, token string) (sessi
 		return nil, session.ErrInvalidSession
 	} else if err != nil {
 		return nil, err
+	}
+
+	if !isAccessTokenAccepted(opts, grant.Scopes) {
+		return nil, session.ErrInvalidSession
 	}
 
 	_, err = re.Authorizations.GetByID(ctx, grant.AuthorizationID)
@@ -166,27 +187,28 @@ func (re *Resolver) resolveAccessToken(ctx context.Context, token string) (sessi
 	return authSession, nil
 }
 
-func (re *Resolver) resolveHeader(ctx context.Context, r *http.Request) (session.ResolvedSession, error) {
+func (re *Resolver) resolveHeader(ctx context.Context, r *http.Request, opts session.ResolveOptions) (session.ResolvedSession, error) {
 	token := parseAuthorizationHeader(r)
 	if token == "" {
 		// No bearer token in Authorization header. Simply proceed.
 		return nil, nil
 	}
 
-	return re.resolveAccessToken(ctx, token)
+	return re.resolveAccessToken(ctx, token, opts)
 }
 
-func (re *Resolver) resolveAccessTokenCookie(ctx context.Context, r *http.Request) (session.ResolvedSession, error) {
+func (re *Resolver) resolveAccessTokenCookie(ctx context.Context, r *http.Request, opts session.ResolveOptions) (session.ResolvedSession, error) {
 	cookie, err := re.Cookies.GetCookie(r, session.AppAccessTokenCookieDef)
 	if err != nil {
 		// No access token cookie. Simply proceed.
 		return nil, nil
 	}
 
-	return re.resolveAccessToken(ctx, cookie.Value)
+	return re.resolveAccessToken(ctx, cookie.Value, opts)
 }
 
-func (re *Resolver) resolveAppSessionCookie(ctx context.Context, r *http.Request) (session.ResolvedSession, error) {
+// An app session token always has full access, so opts never rejects it.
+func (re *Resolver) resolveAppSessionCookie(ctx context.Context, r *http.Request, _ session.ResolveOptions) (session.ResolvedSession, error) {
 	cookie, err := re.Cookies.GetCookie(r, session.AppSessionTokenCookieDef)
 	if err != nil {
 		// No session cookie. Simply proceed.

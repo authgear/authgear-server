@@ -15,6 +15,7 @@ import (
 	"github.com/authgear/authgear-server/pkg/lib/deps"
 	"github.com/authgear/authgear-server/pkg/lib/infra/middleware"
 	"github.com/authgear/authgear-server/pkg/lib/oauth"
+	"github.com/authgear/authgear-server/pkg/lib/session"
 	"github.com/authgear/authgear-server/pkg/lib/useragentblocklist"
 	"github.com/authgear/authgear-server/pkg/util/httproute"
 	"github.com/authgear/authgear-server/pkg/util/httputil"
@@ -25,14 +26,15 @@ func newProjectRootDynamicCSPMiddleware(deps *deps.RequestProvider) httproute.Mi
 	return newDynamicCSPMiddleware(deps, webapp.AllowFrameAncestorsFromEnv(true), webapp.AllowFrameAncestorsFromCustomUI(true))
 }
 
-func newAllSessionMiddleware(deps *deps.RequestProvider) httproute.Middleware {
-	return newSessionMiddleware(deps)
+// newSessionMiddleware accepts the access tokens opts allows.
+func newSessionMiddleware(opts session.ResolveOptions) func(*deps.RequestProvider) httproute.Middleware {
+	return session.NewMiddlewareFactory(opts, newBaseSessionMiddleware)
 }
 
 func NewRouter(ctx context.Context, p *deps.RootProvider, configSource *configsource.ConfigSource) http.Handler {
 
-	newSessionMiddleware := func() httproute.Middleware {
-		return p.Middleware(newAllSessionMiddleware)
+	sessionMiddleware := func() httproute.Middleware {
+		return p.Middleware(newSessionMiddleware(session.ResolveOptions{}))
 	}
 
 	router := httproute.NewRouter()
@@ -95,7 +97,7 @@ func NewRouter(ctx context.Context, p *deps.RootProvider, configSource *configso
 		projectRootChain,
 		p.Middleware(newCORSMiddleware),
 		p.Middleware(newPublicOriginMiddleware),
-		newSessionMiddleware(),
+		sessionMiddleware(),
 		httproute.MiddlewareFunc(httputil.NoStore),
 		p.Middleware(newWebAppWeChatRedirectURIMiddleware),
 	)
@@ -111,7 +113,7 @@ func NewRouter(ctx context.Context, p *deps.RootProvider, configSource *configso
 			projectRootChain,
 			p.Middleware(newCORSMiddleware),
 			p.Middleware(newPublicOriginMiddleware),
-			newSessionMiddleware(),
+			sessionMiddleware(),
 			httproute.MiddlewareFunc(httputil.NoStore),
 			p.Middleware(newWebAppWeChatRedirectURIMiddleware),
 		)
@@ -128,7 +130,7 @@ func NewRouter(ctx context.Context, p *deps.RootProvider, configSource *configso
 		projectRootChain,
 		p.Middleware(newCORSMiddleware),
 		p.Middleware(newPublicOriginMiddleware),
-		p.Middleware(newAllSessionMiddleware),
+		p.Middleware(newSessionMiddleware(session.ResolveOptions{})),
 		httproute.MiddlewareFunc(httputil.NoStore),
 	)
 	dpopApiChain := httproute.Chain(
@@ -158,11 +160,11 @@ func NewRouter(ctx context.Context, p *deps.RootProvider, configSource *configso
 		p.Middleware(newAPIRRequireAuthenticatedMiddlewareMiddleware),
 	)
 
-	oauthAPIScopedChain := httproute.Chain(
+	userInfoChain := httproute.Chain(
 		projectRootChain,
 		p.Middleware(newCORSMiddleware),
 		p.Middleware(newPublicOriginMiddleware),
-		p.Middleware(newAllSessionMiddleware),
+		p.Middleware(newSessionMiddleware(session.ResolveOptions{AnyScope: true})),
 		httproute.MiddlewareFunc(httputil.NoStore),
 		httproute.MiddlewareFunc(oauth.RequireUserInfoScope()),
 	)
@@ -172,7 +174,7 @@ func NewRouter(ctx context.Context, p *deps.RootProvider, configSource *configso
 			projectRootChain,
 			p.Middleware(newPublicOriginMiddleware),
 			p.Middleware(newPanicWebAppMiddleware),
-			newSessionMiddleware(),
+			sessionMiddleware(),
 			httproute.MiddlewareFunc(httputil.NoStore),
 			httproute.MiddlewareFunc(webapp.IntlMiddleware),
 			p.Middleware(newWebAppSessionMiddleware),
@@ -285,7 +287,7 @@ func NewRouter(ctx context.Context, p *deps.RootProvider, configSource *configso
 	authenticationFlowRoute := httproute.Route{Middleware: authenticationFlowChain}
 	apiAuthenticatedRoute := httproute.Route{Middleware: apiAuthenticatedChain}
 	accountManagementRoute := httproute.Route{Middleware: accountManagementChain}
-	oauthAPIScopedRoute := httproute.Route{Middleware: oauthAPIScopedChain}
+	userInfoRoute := httproute.Route{Middleware: userInfoChain}
 	webappPageRoute := httproute.Route{Middleware: webappPageChain}
 	webappNotFoundRoute := httproute.Route{Middleware: webappNotFoundChain}
 	webappPromoteRoute := httproute.Route{Middleware: webappPromoteChain}
@@ -476,7 +478,7 @@ func NewRouter(ctx context.Context, p *deps.RootProvider, configSource *configso
 	router.Add(oauthhandler.ConfigureAppSessionTokenRoute(dpopApiRoute), p.Handler(newOAuthAppSessionTokenHandler))
 	router.Add(oauthhandler.ConfigureProxyRedirectRoute(apiRoute), p.Handler(newOAuthProxyRedirectHandler))
 
-	router.Add(oauthhandler.ConfigureUserInfoRoute(oauthAPIScopedRoute), p.Handler(newOAuthUserInfoHandler))
+	router.Add(oauthhandler.ConfigureUserInfoRoute(userInfoRoute), p.Handler(newOAuthUserInfoHandler))
 
 	router.Add(oauthhandler.ConfigureConsentRoute(webappPageRoute), p.Handler(newOAuthConsentHandler))
 

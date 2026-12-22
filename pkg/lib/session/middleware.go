@@ -13,8 +13,27 @@ import (
 
 var ErrInvalidSession = errors.New("provided session is invalid")
 
+// ResolveOptions sets which access tokens a route accepts; session cookies
+// and app session tokens are unaffected. With every field empty, an access
+// token must have full access. See docs/specs/oidc.md § Access Token Acceptance.
+type ResolveOptions struct {
+	// AnyScope accepts an access token of any scope. The route must check scopes itself.
+	AnyScope bool
+	// An access token must have one of RequireAnyOfScopes and all of RequireAllOfScopes.
+	RequireAnyOfScopes []string
+	RequireAllOfScopes []string
+}
+
+// Validate rejects AnyScope combined with required scopes, which contradict each other.
+func (o ResolveOptions) Validate() error {
+	if o.AnyScope && (len(o.RequireAnyOfScopes) > 0 || len(o.RequireAllOfScopes) > 0) {
+		return errors.New("session: AnyScope cannot be combined with required scopes")
+	}
+	return nil
+}
+
 type Resolver interface {
-	Resolve(ctx context.Context, rw http.ResponseWriter, r *http.Request) (ResolvedSession, error)
+	Resolve(ctx context.Context, rw http.ResponseWriter, r *http.Request, opts ResolveOptions) (ResolvedSession, error)
 }
 
 type IDPSessionResolver Resolver
@@ -33,6 +52,8 @@ type Middleware struct {
 	Database                   *appdb.Handle
 	MeterService               MeterService
 	Clock                      clock.Clock
+
+	Options ResolveOptions `wire:"-"`
 }
 
 func (m *Middleware) Handle(next http.Handler) http.Handler {
@@ -97,7 +118,7 @@ func (m *Middleware) resolveSession(ctx context.Context, rw http.ResponseWriter,
 	resolvers := []Resolver{m.AccessTokenSessionResolver, m.IDPSessionResolver}
 
 	for _, resolver := range resolvers {
-		session, err := resolver.Resolve(ctx, rw, r)
+		session, err := resolver.Resolve(ctx, rw, r, m.Options)
 		if errors.Is(err, ErrInvalidSession) {
 			// Continue to attempt resolving session, even if one of the resolver reported invalid.
 			isInvalid = true
