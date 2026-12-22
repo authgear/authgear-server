@@ -20,7 +20,7 @@ func (e *AdminAPIMutationCreateSessionExecutedEventPayload) NonBlockingEventType
 }
 
 func (e *AdminAPIMutationCreateSessionExecutedEventPayload) UserID() string {
-	return e.UserModel.ID
+	return e.UserRef.ID
 }
 
 func (e *AdminAPIMutationCreateSessionExecutedEventPayload) GetTriggeredBy() event.TriggeredByType {

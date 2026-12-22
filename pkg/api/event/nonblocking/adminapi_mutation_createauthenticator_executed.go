@@ -20,7 +20,7 @@ func (e *AdminAPIMutationCreateAuthenticatorExecutedEventPayload) NonBlockingEve
 }
 
 func (e *AdminAPIMutationCreateAuthenticatorExecutedEventPayload) UserID() string {
-	return e.UserModel.ID
+	return e.UserRef.ID
 }
 
 func (e *AdminAPIMutationCreateAuthenticatorExecutedEventPayload) GetTriggeredBy() event.TriggeredByType {

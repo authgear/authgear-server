@@ -693,6 +693,7 @@ const AuditLogScreen: React.VFC = function AuditLogScreen() {
           >
             <AuditLogList
               className={styles.list}
+              showActor={auditLogKind === AuditLogKind.Admin}
               loading={listLoading}
               auditLogs={auditLogs}
               searchParams={searchParams.toString()}

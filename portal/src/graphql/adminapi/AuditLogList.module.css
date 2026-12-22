@@ -28,8 +28,29 @@
 /* Column min widths: 24 + 18 + 18 + 2.75 = 62.75rem */
 
 .table {
+  --user-column-width: 24rem;
+  --user-column-grow: 0;
+  --created-at-column-grow: 1;
+  --activity-type-column-width: 18rem;
+  --row-min-height: 3.25rem;
+  --cell-padding-y: 12px;
+
   width: max-content;
   min-width: 100%;
+}
+
+/* Column min widths: 17 + 19 + 15 + 18 + 2.75 = 71.75rem */
+
+/* The user column takes the spare width, so that a full user ID fits. */
+.tableWithActor {
+  --user-column-width: 15rem;
+  --user-column-grow: 1;
+  --created-at-column-grow: 0;
+  --activity-type-column-width: 19rem;
+
+  /* Rows with one or two lines have the same height. */
+  --row-min-height: 3.75rem;
+  --cell-padding-y: 8px;
 }
 
 /* ── Header row ── */
@@ -61,6 +82,7 @@
   pointer-events: none;
 }
 
+.headerCellActor,
 .headerCellUser,
 .headerCellActivityType,
 .headerCellCreatedAt,
@@ -75,19 +97,26 @@
   background-color: var(--gray-2);
 }
 
+.headerCellActor {
+  width: 17rem;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
 .headerCellUser {
-  width: 24rem;
+  width: var(--user-column-width);
+  flex-grow: var(--user-column-grow);
   flex-shrink: 0;
   min-width: 0;
 }
 
 .headerCellActivityType {
-  width: 18rem;
+  width: var(--activity-type-column-width);
   flex-shrink: 0;
 }
 
 .headerCellCreatedAt {
-  flex: 1 1 0;
+  flex: var(--created-at-column-grow) 1 0;
   min-width: 18rem;
   padding: 0;
   align-self: stretch;
@@ -135,7 +164,7 @@
   align-items: center;
   width: max-content;
   min-width: 100%;
-  min-height: 3.25rem;
+  min-height: var(--row-min-height);
 }
 
 .tableRow::before {
@@ -157,13 +186,14 @@
   background-color: var(--gray-a2);
 }
 
+.cellActor,
 .cellUser,
 .cellActivityType,
 .cellCreatedAt,
 .cellChevron {
   display: flex;
   align-items: center;
-  padding: 12px 16px;
+  padding: var(--cell-padding-y) 16px;
   font-size: 14px;
   color: var(--gray-12);
 }
@@ -195,8 +225,16 @@
   text-align: center;
 }
 
+.cellActor {
+  width: 17rem;
+  flex-shrink: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .cellUser {
-  width: 24rem;
+  width: var(--user-column-width);
+  flex-grow: var(--user-column-grow);
   flex-shrink: 0;
   min-width: 0;
   overflow: hidden;
@@ -221,6 +259,18 @@
   overflow: hidden;
 }
 
+.userPrimaryLine {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Only the user ID may be truncated. */
+.userDeleted {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .userPrimary {
   font-weight: 500;
   color: var(--gray-12);
@@ -232,7 +282,7 @@
 }
 
 .cellActivityType {
-  width: 18rem;
+  width: var(--activity-type-column-width);
   flex-shrink: 0;
 }
 
@@ -245,7 +295,7 @@
 }
 
 .cellCreatedAt {
-  flex: 1 1 0;
+  flex: var(--created-at-column-grow) 1 0;
   min-width: 18rem;
 }
 
@@ -272,7 +322,7 @@
   align-items: center;
   width: max-content;
   min-width: 100%;
-  min-height: 3.25rem;
+  min-height: var(--row-min-height);
   animation: shimmer-pulse 1.5s ease-in-out infinite;
 }
 
@@ -310,6 +360,11 @@
 
 .shimmerUser {
   width: 10rem;
+  flex-shrink: 0;
+}
+
+.shimmerActor {
+  width: 12rem;
   flex-shrink: 0;
 }
 

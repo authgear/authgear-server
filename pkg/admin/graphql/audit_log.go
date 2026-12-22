@@ -476,7 +476,7 @@ var nodeAuditLog = node(
 					source := p.Source.(*audit.Log)
 					ctx := p.Context
 					gqlCtx := GQLContext(ctx)
-					return gqlCtx.Users.Load(ctx, source.UserID).Value, nil
+					return gqlCtx.Users.Load(ctx, source.TargetUserID()).Value, nil
 				},
 			},
 			"ipAddress": &graphql.Field{

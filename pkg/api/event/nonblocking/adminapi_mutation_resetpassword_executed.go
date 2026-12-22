@@ -19,7 +19,7 @@ func (e *AdminAPIMutationResetPasswordExecutedEventPayload) NonBlockingEventType
 }
 
 func (e *AdminAPIMutationResetPasswordExecutedEventPayload) UserID() string {
-	return e.UserModel.ID
+	return e.UserRef.ID
 }
 
 func (e *AdminAPIMutationResetPasswordExecutedEventPayload) GetTriggeredBy() event.TriggeredByType {

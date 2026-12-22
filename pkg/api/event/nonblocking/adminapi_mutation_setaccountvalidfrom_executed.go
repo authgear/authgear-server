@@ -22,7 +22,7 @@ func (e *AdminAPIMutationSetAccountValidFromExecutedEventPayload) NonBlockingEve
 }
 
 func (e *AdminAPIMutationSetAccountValidFromExecutedEventPayload) UserID() string {
-	return e.UserModel.ID
+	return e.UserRef.ID
 }
 
 func (e *AdminAPIMutationSetAccountValidFromExecutedEventPayload) GetTriggeredBy() event.TriggeredByType {
