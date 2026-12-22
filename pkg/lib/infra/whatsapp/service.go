@@ -296,6 +296,8 @@ func (s *Service) GetMessageStatus(ctx context.Context, messageID string) (*GetM
 		// Message Undeliverable
 		if data.Errors[0].Code == 131026 {
 			apierr = apierrors.AsAPIErrorWithContext(ctx, ErrWhatsappUndeliverable)
+		} else if class, ok := classifyCloudAPIErrorCode(data.Errors[0].Code); ok && class == ErrorClassServiceUnavailable {
+			apierr = apierrors.AsAPIErrorWithContext(ctx, ErrWhatsappUnavailable)
 		} else {
 			apierr = apierrors.AsAPIErrorWithContext(ctx, ErrUnexpectedWhatsappMessageStatusError)
 		}

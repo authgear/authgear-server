@@ -290,6 +290,33 @@ func TestUpdateCodeAfterSent(t *testing.T) {
 			So(get().SendMessageError, ShouldNotBeNil)
 		})
 
+		Convey("a whatsapp provider error is recorded as whatsapp unavailable", func() {
+			sender, get := newSenderWithCode(waitingToSend())
+			whatsappOpts := opts
+			whatsappOpts.Channel = model.AuthenticatorOOBChannelWhatsapp
+
+			err := sender.updateCodeAfterSent(context.Background(), whatsappOpts, afterSentResult{
+				SendError: &whatsapp.WhatsappAPIError{HTTPStatusCode: 500},
+			})
+
+			So(err, ShouldBeNil)
+			So(get().InternalDeliveryStatus, ShouldEqual, OTPDeliveryStatusInternalFailed)
+			So(apierrors.IsKind(get().SendMessageError, whatsapp.WhatsappUnavailable), ShouldBeTrue)
+		})
+
+		Convey("a whatsapp error that is not the provider's is not recorded as unavailable", func() {
+			sender, get := newSenderWithCode(waitingToSend())
+			whatsappOpts := opts
+			whatsappOpts.Channel = model.AuthenticatorOOBChannelWhatsapp
+
+			err := sender.updateCodeAfterSent(context.Background(), whatsappOpts, afterSentResult{
+				SendError: &whatsapp.WhatsappAPIError{HTTPStatusCode: 401},
+			})
+
+			So(err, ShouldBeNil)
+			So(apierrors.IsKind(get().SendMessageError, whatsapp.WhatsappUnavailable), ShouldBeFalse)
+		})
+
 		Convey("a canceled request is still recorded, because the update outlives the request", func() {
 			sender, get := newSenderWithCode(waitingToSend())
 			canceledCtx, cancel := context.WithCancel(context.Background())

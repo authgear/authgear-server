@@ -17,6 +17,10 @@ var WhatsappUndeliverable = apierrors.BadRequest.
 	WithReason("WhatsappUndeliverable")
 var ErrWhatsappUndeliverable = WhatsappUndeliverable.
 	New("whatsapp undeliverable")
+var WhatsappUnavailable = apierrors.ServiceUnavailable.
+	WithReason("WhatsappUnavailable")
+var ErrWhatsappUnavailable = WhatsappUnavailable.
+	New("whatsapp is unavailable")
 var ErrNoAvailableWhatsappClient = apierrors.BadRequest.
 	WithReason("NoAvailableWhatsappClient").
 	New("no available whatsapp client")

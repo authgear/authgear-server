@@ -252,6 +252,38 @@ func TestServiceSendAuthenticationOTP(t *testing.T) {
 	})
 }
 
+func TestServiceGetMessageStatusError(t *testing.T) {
+	Convey("GetMessageStatus maps the reported error code", t, func() {
+		ctx := context.Background()
+		cases := []struct {
+			name   string
+			code   int
+			reason string
+		}{
+			{"undeliverable", 131026, "WhatsappUndeliverable"},
+			{"internal error of whatsapp", 131000, "WhatsappUnavailable"},
+			{"throttled", 130429, "WhatsappUnavailable"},
+			{"other", 131008, "UnexpectedWhatsappMessageStatusError"},
+		}
+		for _, c := range cases {
+			Convey(c.name, func() {
+				ctrl := gomock.NewController(t)
+				defer ctrl.Finish()
+				store := NewMockServiceMessageStore(ctrl)
+				store.EXPECT().GetMessageStatus(gomock.Any(), "id").Return(&whatsapp.WhatsappMessageStatusData{
+					Status: whatsapp.WhatsappMessageStatusFailed,
+					Errors: []whatsapp.WhatsappStatusError{{Code: c.code}},
+				}, nil)
+				s := &whatsapp.Service{MessageStore: store}
+
+				result, err := s.GetMessageStatus(ctx, "id")
+				So(err, ShouldBeNil)
+				So(result.APIError.Reason, ShouldEqual, c.reason)
+			})
+		}
+	})
+}
+
 func TestServiceWaitForMessageStatus(t *testing.T) {
 	Convey("TestServiceWaitForMessageStatus", t, func() {
 		ctx := context.Background()
