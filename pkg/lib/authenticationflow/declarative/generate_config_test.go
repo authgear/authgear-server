@@ -124,5 +124,51 @@ identity:
       client_id: client-id
 `, true)
 		})
+
+		// Saving GenerateStandardFlows output as authentication_flow must produce a valid config.
+		testStandard := func(cfgYAML string, opts GenerateOptions) {
+			appConfig, err := config.Parse(ctx, []byte(cfgYAML))
+			So(err, ShouldBeNil)
+
+			flowsJSON, err := json.Marshal(GenerateStandardFlows(appConfig, opts))
+			So(err, ShouldBeNil)
+			var flowsMap map[string]any
+			err = json.Unmarshal(flowsJSON, &flowsMap)
+			So(err, ShouldBeNil)
+
+			var raw map[string]any
+			err = yaml.Unmarshal([]byte(cfgYAML), &raw)
+			So(err, ShouldBeNil)
+			raw["authentication_flow"] = flowsMap
+
+			roundTripped, err := yaml.Marshal(raw)
+			So(err, ShouldBeNil)
+			_, err = config.Parse(ctx, roundTripped)
+			So(err, ShouldBeNil)
+		}
+
+		const parseableHeader = `
+id: test
+http:
+  public_origin: http://test
+`
+
+		Convey("standard flows: all_of email and phone", func() {
+			testStandard(parseableHeader+testStandardFlowsEmailPhoneAllOf, GenerateOptions{
+				SignupLoginIDs: SignupLoginIDsAllOf,
+			})
+		})
+
+		Convey("standard flows: all_of email and phone with an OAuth provider", func() {
+			testStandard(parseableHeader+testStandardFlowsEmailPhoneAllOfGoogle, GenerateOptions{
+				SignupLoginIDs: SignupLoginIDsAllOf,
+			})
+		})
+
+		Convey("standard flows: form fields", func() {
+			testStandard(parseableHeader+testStandardFlowsEmailPassword, GenerateOptions{
+				SignupFormFields: testStandardFlowsProfileFields,
+			})
+		})
 	})
 }

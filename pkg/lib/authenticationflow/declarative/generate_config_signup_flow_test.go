@@ -25,14 +25,18 @@ func TestGenerateSignupFlowConfig(t *testing.T) {
 
 			config.PopulateDefaultValues(&appConfig)
 
-			flow := GenerateSignupFlowConfig(&appConfig)
-			flowJSON, err := json.Marshal(flow)
-			So(err, ShouldBeNil)
-
 			expectedJSON, err := yaml.YAMLToJSON([]byte(expected))
 			So(err, ShouldBeNil)
 
-			So(string(flowJSON), ShouldEqualJSON, string(expectedJSON))
+			// Zero options must give the same output as the runtime generator.
+			for _, flow := range []*config.AuthenticationFlowSignupFlow{
+				GenerateSignupFlowConfig(&appConfig),
+				GenerateSignupFlowConfigWithOptions(&appConfig, GenerateOptions{}),
+			} {
+				flowJSON, err := json.Marshal(flow)
+				So(err, ShouldBeNil)
+				So(string(flowJSON), ShouldEqualJSON, string(expectedJSON))
+			}
 		}
 
 		// email, password
