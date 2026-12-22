@@ -11,12 +11,8 @@ import (
 	"github.com/authgear/authgear-server/pkg/util/httputil"
 )
 
-func newSessionMiddleware(p *deps.RequestProvider) httproute.Middleware {
-	m := newBaseSessionMiddleware(p)
-	// The resolve handler applies its own rule, rejecting third-party tokens.
-	m.Options = session.ResolveOptions{AnyScope: true}
-	return m
-}
+// The resolve handler applies its own rule, rejecting third-party tokens.
+var newSessionMiddleware = session.NewMiddlewareFactory(session.ResolveOptions{AnyScope: true}, newBaseSessionMiddleware)
 
 func NewRouter(p *deps.RootProvider, configSource *configsource.ConfigSource) http.Handler {
 	router := httproute.NewRouter()

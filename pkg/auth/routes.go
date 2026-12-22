@@ -26,17 +26,9 @@ func newProjectRootDynamicCSPMiddleware(deps *deps.RequestProvider) httproute.Mi
 	return newDynamicCSPMiddleware(deps, webapp.AllowFrameAncestorsFromEnv(true), webapp.AllowFrameAncestorsFromCustomUI(true))
 }
 
-// newSessionMiddleware accepts the access tokens opts allows. It panics on
-// contradictory options, so a misconfigured route fails at startup.
+// newSessionMiddleware accepts the access tokens opts allows.
 func newSessionMiddleware(opts session.ResolveOptions) func(*deps.RequestProvider) httproute.Middleware {
-	if err := opts.Validate(); err != nil {
-		panic(err)
-	}
-	return func(p *deps.RequestProvider) httproute.Middleware {
-		m := newBaseSessionMiddleware(p)
-		m.Options = opts
-		return m
-	}
+	return session.NewMiddlewareFactory(opts, newBaseSessionMiddleware)
 }
 
 func NewRouter(ctx context.Context, p *deps.RootProvider, configSource *configsource.ConfigSource) http.Handler {
