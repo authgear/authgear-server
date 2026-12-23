@@ -290,7 +290,6 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
                 <CardTable.Row
                   key={item.id}
                   clickable={true}
-                  className={styles.tableRow}
                   onClick={(e) => {
                     // The row's own links handle their clicks.
                     if ((e.target as HTMLElement).closest("a") != null) {

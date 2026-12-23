@@ -122,11 +122,6 @@
 
 /* ── Data rows ── */
 
-/* Rows with a one- or two-line actor have the same height. */
-.tableWithActor .tableRow {
-  min-height: 3.75rem;
-}
-
 .cellActor,
 .cellUser,
 .cellActivityType,
