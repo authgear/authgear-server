@@ -53,9 +53,10 @@ func (p *SystemConfigProvider) SystemConfig(ctx context.Context) (*model.SystemC
 		return nil, err
 	}
 
-	// The handler caches the result for the life of the process, so a portal
-	// started before `mcp setup` reports false until it restarts. A failed
-	// check only hides the MCP setup, rather than failing the whole portal.
+	// The handler caches the result per origin for the life of the process, so
+	// an origin served before `mcp setup` reports false until the portal
+	// restarts. A failed check only hides the MCP setup, rather than failing
+	// the whole portal.
 	mcpEnabled, err := p.MCPResourceChecker.IsResourceRegistered(ctx)
 	if err != nil {
 		SystemConfigLogger.GetLogger(ctx).WithError(err).Warn(ctx, "failed to check whether the MCP resource is registered")

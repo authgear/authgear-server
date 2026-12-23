@@ -617,6 +617,7 @@ func newSystemConfigHandler(p *deps.RequestProvider) http.Handler {
 	systemConfigHandler := &transport.SystemConfigHandler{
 		SystemConfig:    systemConfigProvider,
 		FilesystemCache: filesystemCache,
+		HTTPOrigin:      httpOrigin,
 	}
 	return systemConfigHandler
 }

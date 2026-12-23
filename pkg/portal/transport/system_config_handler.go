@@ -21,6 +21,7 @@ type SystemConfigProvider interface {
 type SystemConfigHandler struct {
 	SystemConfig    SystemConfigProvider
 	FilesystemCache *httputil.FilesystemCache
+	HTTPOrigin      httputil.HTTPOrigin
 }
 
 func (h *SystemConfigHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -39,5 +40,6 @@ func (h *SystemConfigHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 		return b, nil
 	}
 
-	h.FilesystemCache.Serve(r, make).ServeHTTP(w, r)
+	// mcpEnabled depends on the origin.
+	h.FilesystemCache.Serve(r, h.HTTPOrigin, make).ServeHTTP(w, r)
 }
