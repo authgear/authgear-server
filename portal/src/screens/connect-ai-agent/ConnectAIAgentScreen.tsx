@@ -20,13 +20,14 @@ const AUTHORIZED_APPS_PATH = "/settings/authorized-apps";
 // The server name the snippets register the MCP server under.
 const MCP_SERVER_NAME = "authgear-portal";
 
-type Agent = "claude-code" | "codex" | "cursor" | "vscode";
-const AGENTS: Agent[] = ["claude-code", "codex", "cursor", "vscode"];
+// Cursor is left out: it signs in to MCP servers only with dynamic client
+// registration or a static client ID, and the portal accepts neither.
+type Agent = "claude-code" | "codex" | "vscode";
+const AGENTS: Agent[] = ["claude-code", "codex", "vscode"];
 
 const agentNameIds: Record<Agent, string> = {
   "claude-code": "ConnectAIAgentScreen.agent.claude-code",
   codex: "ConnectAIAgentScreen.agent.codex",
-  cursor: "ConnectAIAgentScreen.agent.cursor",
   vscode: "ConnectAIAgentScreen.agent.vscode",
 };
 
@@ -87,16 +88,6 @@ function makeManualSetup(agent: Agent, mcpURL: string): ManualSetup {
           `codex mcp add ${MCP_SERVER_NAME} --url ${mcpURL}`,
           `codex mcp login ${MCP_SERVER_NAME}`,
         ].join("\n"),
-        signInMessageID: "ConnectAIAgentScreen.manual.sign-in",
-      };
-    case "cursor":
-      return {
-        instructionMessageID: "ConnectAIAgentScreen.manual.cursor",
-        code: JSON.stringify(
-          { mcpServers: { [MCP_SERVER_NAME]: { url: mcpURL } } },
-          null,
-          2
-        ),
         signInMessageID: "ConnectAIAgentScreen.manual.sign-in",
       };
     case "vscode":
