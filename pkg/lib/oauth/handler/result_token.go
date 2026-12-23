@@ -14,7 +14,9 @@ type (
 	tokenResultError struct {
 		StatusCode    int
 		InternalError bool
-		Response      protocol.ErrorResponse
+		// WWWAuthenticate is set with a 401.
+		WWWAuthenticate string
+		Response        protocol.ErrorResponse
 	}
 	tokenResultEmpty struct{}
 )
@@ -40,6 +42,9 @@ func (t tokenResultError) WriteResponse(rw http.ResponseWriter, r *http.Request)
 	rw.Header().Set("Content-Type", "application/json")
 	rw.Header().Set("Cache-Control", "no-store")
 	rw.Header().Set("Pragma", "no-cache")
+	if t.WWWAuthenticate != "" {
+		rw.Header().Set("WWW-Authenticate", t.WWWAuthenticate)
+	}
 	if t.InternalError {
 		rw.WriteHeader(http.StatusInternalServerError)
 	} else {

@@ -1,0 +1,32 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  gap: 2px;
+}
+
+.primaryLine {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Only the user ID may be truncated. */
+.removed {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.text {
+  @apply truncate;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.badge {
+  max-width: 100%;
+}

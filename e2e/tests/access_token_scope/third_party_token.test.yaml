@@ -1,0 +1,245 @@
+name: A third-party access token is accepted only at userinfo
+# e2ethirdparty is a static third-party client. Its openid-only token must not
+# act as the user anywhere but /oauth2/userinfo.
+# See docs/specs/oidc.md § Access Token Acceptance.
+authgear.yaml:
+  override: |
+    authentication:
+      identities:
+      - login_id
+      - biometric
+      primary_authenticators:
+      - password
+before:
+  - type: user_import
+    user_import: users.json
+steps:
+  - name: oauth_setup
+    action: oauth_setup
+    oauth_setup_client_id: e2ethirdparty
+    oauth_setup_scope:
+      - openid
+      - offline_access
+
+  - name: create_flow
+    action: create
+    input: |
+      {
+        "type": "login",
+        "name": "default",
+        "url_query": "{{ .steps.oauth_setup.result.query }}"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "identify"
+          }
+        }
+
+  - name: identify
+    action: input
+    input: |
+      {
+        "identification": "username",
+        "login_id": "e2e_login"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "authenticate"
+          }
+        }
+
+  - name: authenticate
+    action: input
+    input: |
+      {
+        "authentication": "primary_password",
+        "password": "password"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "finished",
+            "data": {
+              "finish_redirect_uri": "[[string]]"
+            }
+          }
+        }
+
+  - name: approve_consent
+    action: oauth_approve_consent
+    oauth_approve_consent_redirect_uri: "{{ .steps.authenticate.result.action.data.finish_redirect_uri }}"
+
+  - name: exchange_code
+    action: oauth_exchange_code
+    oauth_exchange_code_code_verifier: "{{ .steps.oauth_setup.result.code_verifier }}"
+    oauth_exchange_code_redirect_uri: "{{ .steps.approve_consent.result.redirect_uri }}"
+    oauth_exchange_code_client_id: e2ethirdparty
+    oauth_exchange_code_client_secret: e2esecret
+    output:
+      result: |
+        {
+          "access_token": "[[string]]",
+          "refresh_token": "[[string]]"
+        }
+
+  # A third-party client gets only the claims its scopes allow; openid allows none.
+  - name: userinfo_accepts_token
+    action: http_request
+    http_request_method: GET
+    http_request_url: http://{{ .AppID }}.authgeare2e.localhost:4000/oauth2/userinfo
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.exchange_code.result.access_token }}"
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "sub": "[[string]]",
+          "preferred_username": "[[never]]",
+          "https://authgear.com/claims/user/identities": "[[never]]",
+          "https://authgear.com/claims/user/authenticators": "[[never]]"
+        }
+
+  - name: account_management_rejects_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{ .AppID }}.authgeare2e.localhost:4000/api/v1/account/identification
+    http_request_headers:
+      Content-Type: application/json
+      Authorization: "Bearer {{ .steps.exchange_code.result.access_token }}"
+    http_request_body: |
+      {
+        "identification": "oauth",
+        "alias": "google",
+        "redirect_uri": "http://{{ .AppID }}.authgeare2e.localhost:4000/sso/oauth2/callback/google"
+      }
+    http_output:
+      http_status: 401
+      json_body: |
+        {
+          "error": {
+            "name": "Unauthorized"
+          }
+        }
+
+  - name: images_upload_rejects_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{ .AppID }}.authgeare2e.localhost:4000/api/images/upload
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.exchange_code.result.access_token }}"
+    http_output:
+      http_status: 401
+      json_body: |
+        {
+          "error": {
+            "name": "Unauthorized"
+          }
+        }
+
+  - name: settings_rejects_token
+    action: http_request
+    http_request_method: GET
+    http_request_url: http://{{ .AppID }}.authgeare2e.localhost:4000/settings
+    http_request_follow_redirects: false
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.exchange_code.result.access_token }}"
+    http_output:
+      http_status: 302
+      location_contains:
+        - "redirect_uri=%2Fsettings"
+
+  # Naming a first-party client must not let the token set up biometric login
+  # for the user.
+  - name: challenge
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{ .AppID }}.authgeare2e.localhost:4000/oauth2/challenge
+    http_request_headers:
+      Content-Type: application/json
+    http_request_body: |
+      {
+        "purpose": "biometric_request"
+      }
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "result": {
+            "token": "[[string]]"
+          }
+        }
+
+  - name: biometric_setup_rejects_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{ .AppID }}.authgeare2e.localhost:4000/oauth2/token
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.exchange_code.result.access_token }}"
+    http_request_form_urlencoded_body:
+      grant_type: urn:authgear:params:oauth:grant-type:biometric-request
+      client_id: e2e
+      jwt: "{{ generateBiometricRequestJWT .steps.challenge.result.http_json_body.result.token \"setup\" }}"
+    http_output:
+      http_status: 401
+      json_body: |
+        {
+          "error": "invalid_grant"
+        }
+
+  - name: no_biometric_identity_added
+    action: query
+    query: |
+      SELECT COUNT(*) AS count
+      FROM _auth_identity
+      WHERE app_id = '{{ .AppID }}' AND type = 'biometric'
+    query_output:
+      rows: |
+        [
+          {
+            "count": "0"
+          }
+        ]
+
+  # Naming a first-party client must not mint an ID token for the user.
+  - name: id_token_grant_rejects_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{ .AppID }}.authgeare2e.localhost:4000/oauth2/token
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.exchange_code.result.access_token }}"
+    http_request_form_urlencoded_body:
+      grant_type: urn:authgear:params:oauth:grant-type:id-token
+      client_id: e2e
+    http_output:
+      http_status: 401
+      json_body: |
+        {
+          "error": "invalid_grant"
+        }
+
+  # A third-party client can never be authorized with full access, so its
+  # refresh token cannot be exchanged for an app session token.
+  - name: app_session_token_rejects_refresh_token
+    action: http_request
+    http_request_method: POST
+    http_request_url: http://{{ .AppID }}.authgeare2e.localhost:4000/oauth2/app_session_token
+    http_request_headers:
+      Content-Type: application/json
+    http_request_body: |
+      {
+        "refresh_token": "{{ .steps.exchange_code.result.refresh_token }}"
+      }
+    http_output:
+      http_status: 403
+      json_body: |
+        {
+          "error": {
+            "name": "Forbidden",
+            "code": 403
+          }
+        }

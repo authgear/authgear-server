@@ -48,6 +48,10 @@ build-frontend:
 go-mod-tidy:
 	find . -name 'go.mod' -exec sh -c 'cd $$(dirname {}); go mod tidy' \;
 
+.PHONY: check-custombuild-go-mod
+check-custombuild-go-mod:
+	./scripts/sh/check-custombuild-go-mod.sh
+
 .PHONY: ensure-important-modules-up-to-date
 ensure-important-modules-up-to-date:
 	./scripts/sh/ensure-important-modules-up-to-date.sh

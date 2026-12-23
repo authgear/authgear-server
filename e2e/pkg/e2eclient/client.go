@@ -321,6 +321,10 @@ func (c *Client) SetupOAuth(opts SetupOAuthOptions) (output map[string]any, err 
 type OAuthExchangeCodeOptions struct {
 	CodeVerifier string
 	RedirectURI  string
+	// Code is used as is, and the token request has no redirect_uri: that is
+	// the code of an Authentication Flow created with an authorization request.
+	// RedirectURI is ignored when it is set.
+	Code string
 	// ClientID defaults to "e2e" when empty.
 	ClientID string
 	// ClientSecret is omitted from the token request when empty.
@@ -353,34 +357,46 @@ type OAuthExchangeCodeResult struct {
 	AccessTokenClaims map[string]any `json:"access_token_claims,omitempty"`
 }
 
-func (c *Client) OAuthExchangeCode(opts OAuthExchangeCodeOptions) (result *OAuthExchangeCodeResult, err error) {
-	redirectURI, err := url.Parse(opts.RedirectURI)
+// extractCodeFromRedirectURI reads the code from the query of redirectURI.
+// When there is none, it visits redirectURI first, and reads the code from the Location.
+func (c *Client) extractCodeFromRedirectURI(rawRedirectURI string) (code string, err error) {
+	redirectURI, err := url.Parse(rawRedirectURI)
 	if err != nil {
 		return
 	}
 
-	code := redirectURI.Query().Get("code")
-	if code == "" || c.isAuthgearRedirectURI(redirectURI) {
-		// We first need to visit the RedirectURI and extract the authorization code.
-		var req *http.Request
-		req, err = http.NewRequestWithContext(c.Context, "GET", opts.RedirectURI, nil)
+	code = redirectURI.Query().Get("code")
+	if code != "" && !c.isAuthgearRedirectURI(redirectURI) {
+		return
+	}
+
+	req, err := http.NewRequestWithContext(c.Context, "GET", rawRedirectURI, nil)
+	if err != nil {
+		return
+	}
+
+	resp, err := c.NoRedirectClient.Do(req)
+	if err != nil {
+		return
+	}
+	defer resp.Body.Close()
+
+	redirectURI, err = url.Parse(resp.Header.Get("Location"))
+	if err != nil {
+		return
+	}
+
+	code = redirectURI.Query().Get("code")
+	return
+}
+
+func (c *Client) OAuthExchangeCode(opts OAuthExchangeCodeOptions) (result *OAuthExchangeCodeResult, err error) {
+	code := opts.Code
+	if code == "" {
+		code, err = c.extractCodeFromRedirectURI(opts.RedirectURI)
 		if err != nil {
 			return
 		}
-
-		var resp *http.Response
-		resp, err = c.NoRedirectClient.Do(req)
-		if err != nil {
-			return
-		}
-		defer resp.Body.Close()
-
-		redirectURI, err = url.Parse(resp.Header.Get("Location"))
-		if err != nil {
-			return
-		}
-
-		code = redirectURI.Query().Get("code")
 	}
 
 	clientID := opts.ClientID
@@ -394,7 +410,9 @@ func (c *Client) OAuthExchangeCode(opts OAuthExchangeCodeOptions) (result *OAuth
 	values.Set("grant_type", "authorization_code")
 	values.Set("client_id", clientID)
 	values.Set("code", code)
-	values.Set("redirect_uri", "http://localhost:4000")
+	if opts.Code == "" {
+		values.Set("redirect_uri", "http://localhost:4000")
+	}
 	values.Set("code_verifier", opts.CodeVerifier)
 	if opts.ClientSecret != "" {
 		values.Set("client_secret", opts.ClientSecret)

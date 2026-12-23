@@ -32,6 +32,10 @@ type (
 		InternalError bool
 		Response      protocol.ErrorResponse
 		Cookies       []*http.Cookie
+
+		// StatusCode is the status of the plain-text page written when there
+		// is no RedirectURI. Zero means 400.
+		StatusCode int
 	}
 )
 
@@ -79,7 +83,11 @@ func (a AuthorizationResultError) WriteResponse(rw http.ResponseWriter, r *http.
 			}
 			err.WriteString(fmt.Sprintf("%s: %s", k, a.Response[k]))
 		}
-		http.Error(rw, err.String(), http.StatusBadRequest)
+		statusCode := a.StatusCode
+		if statusCode == 0 {
+			statusCode = http.StatusBadRequest
+		}
+		http.Error(rw, err.String(), statusCode)
 	}
 }
 

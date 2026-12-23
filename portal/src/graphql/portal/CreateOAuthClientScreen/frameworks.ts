@@ -352,7 +352,7 @@ const REACT_NATIVE_STARTER_KIT: StarterKit = {
       { key: "AUTHGEAR_REDIRECT_URI", token: "redirectURI" },
     ],
   },
-  installCmd: "npm install && (cd ios && pod install)",
+  installCmd: "npm install && npx react-native spm update",
   startCmd: "npm run ios / npm run android",
   guideUrl:
     "https://docs.authgear.com/get-started/native-mobile-app/react-native",

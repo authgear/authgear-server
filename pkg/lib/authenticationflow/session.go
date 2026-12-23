@@ -27,9 +27,12 @@ type Session struct {
 	BotProtectionVerificationResult *BotProtectionVerificationResult `json:"bot_protection_verification_result,omitempty"`
 	IDToken                         string                           `json:"id_token,omitempty"`
 	SuppressIDPSessionCookie        bool                             `json:"suppress_idp_session_cookie,omitempty"`
-	UserIDHint                      string                           `json:"user_id_hint,omitempty"`
-	IDTokenHintSID                  string                           `json:"id_token_hint_sid,omitempty"`
-	LoginHint                       string                           `json:"login_hint,omitempty"`
+	// FinishWithOAuthCode is true when the flow was created with an
+	// authorization request. It finishes with a code instead of a redirect URI.
+	FinishWithOAuthCode bool   `json:"finish_with_oauth_code,omitempty"`
+	UserIDHint          string `json:"user_id_hint,omitempty"`
+	IDTokenHintSID      string `json:"id_token_hint_sid,omitempty"`
+	LoginHint           string `json:"login_hint,omitempty"`
 
 	// SMSOTPSentCountByPhone tracks how many SMS OTPs were sent per phone number in this flow.
 	// Used by the root-flow OnCommitEffect to compute unverified sends for alt-auth exclusion.
@@ -58,6 +61,7 @@ type SessionOptions struct {
 	BotProtectionVerificationResult *BotProtectionVerificationResult
 	IDToken                         string
 	SuppressIDPSessionCookie        bool
+	FinishWithOAuthCode             bool
 	UserIDHint                      string
 	IDTokenHintSID                  string
 	LoginHint                       string
@@ -79,6 +83,7 @@ func (s *SessionOptions) PartiallyMergeFrom(o *SessionOptions) *SessionOptions {
 		out.BotProtectionVerificationResult = s.BotProtectionVerificationResult
 		out.IDToken = s.IDToken
 		out.SuppressIDPSessionCookie = s.SuppressIDPSessionCookie
+		out.FinishWithOAuthCode = s.FinishWithOAuthCode
 		out.UserIDHint = s.UserIDHint
 		out.IDTokenHintSID = s.IDTokenHintSID
 		out.LoginHint = s.LoginHint
@@ -120,6 +125,7 @@ func NewSession(opts *SessionOptions) *Session {
 		BotProtectionVerificationResult: opts.BotProtectionVerificationResult,
 		IDToken:                         opts.IDToken,
 		SuppressIDPSessionCookie:        opts.SuppressIDPSessionCookie,
+		FinishWithOAuthCode:             opts.FinishWithOAuthCode,
 		UserIDHint:                      opts.UserIDHint,
 		IDTokenHintSID:                  opts.IDTokenHintSID,
 		LoginHint:                       opts.LoginHint,

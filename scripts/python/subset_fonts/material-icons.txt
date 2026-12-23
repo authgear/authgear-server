@@ -18,6 +18,8 @@ cancel
 category
 check
 check_circle
+chips
+circle
 class
 clear
 close

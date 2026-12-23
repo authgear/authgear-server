@@ -19,7 +19,7 @@ func (e *AdminAPIMutationScheduleAccountAnonymizationExecutedEventPayload) NonBl
 }
 
 func (e *AdminAPIMutationScheduleAccountAnonymizationExecutedEventPayload) UserID() string {
-	return e.UserModel.ID
+	return e.UserRef.ID
 }
 
 func (e *AdminAPIMutationScheduleAccountAnonymizationExecutedEventPayload) GetTriggeredBy() event.TriggeredByType {

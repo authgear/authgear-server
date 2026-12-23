@@ -7,7 +7,7 @@ import {
   ChevronRightIcon,
 } from "@radix-ui/react-icons";
 import { Text } from "@radix-ui/themes";
-import { Context, FormattedMessage, Values } from "../../intl";
+import { Context, FormattedMessage } from "../../intl";
 import Link from "../../Link";
 import PaginationWidget from "../../PaginationWidget";
 import { CardTable } from "../../components/v2/CardTable/CardTable";
@@ -19,6 +19,11 @@ import { SortDirection } from "./globalTypes.generated";
 import { formatDatetime } from "../../util/formatDatetime";
 import { extractRawID } from "../../util/graphql";
 import { useDebounced } from "../../hook/useDebounced";
+import {
+  AuditLogActor,
+  AuditLogActorLabel,
+  getActorFromAuditLogData,
+} from "../../components/audit-log/AuditLogActorLabel";
 
 import styles from "./AuditLogList.module.css";
 import { useNavigate, useParams } from "react-router-dom";
@@ -28,6 +33,8 @@ const SHIMMER_ROW_COUNT = 5;
 
 export interface AuditLogListProps {
   className?: string;
+  // Whether to show who performed the activity, apart from the user it was about.
+  showActor: boolean;
   loading: boolean;
   auditLogs: AuditLogListFragment | null;
   searchParams: string;
@@ -46,12 +53,15 @@ interface AuditLogListItem {
   userID: string | null;
   userPrimary: string;
   userSecondary: string | null;
+  userDeleted: boolean;
+  actor: AuditLogActor | null;
 }
 
-function getUserDisplayFromAuditLog(
-  renderToString: (id: string, values: Values | undefined) => string,
-  node: AuditLogEdgesNodeFragment
-): { primary: string; secondary: string | null } {
+function getUserDisplayFromAuditLog(node: AuditLogEdgesNodeFragment): {
+  primary: string;
+  secondary: string | null;
+  deleted: boolean;
+} {
   const user = node.user;
   if (user != null) {
     const name = user.formattedName?.trim() || null;
@@ -60,6 +70,7 @@ function getUserDisplayFromAuditLog(
     return {
       primary,
       secondary: primary === rawID ? null : rawID,
+      deleted: false,
     };
   }
 
@@ -67,24 +78,37 @@ function getUserDisplayFromAuditLog(
   const rawUserID = node.data?.payload?.user?.id;
   if (rawUserID != null) {
     return {
-      primary: renderToString("AuditLogList.label.user-id", { id: rawUserID }),
+      primary: rawUserID,
       secondary: null,
+      deleted: true,
     };
   }
 
-  return { primary: PLACEHOLDER, secondary: null };
+  return { primary: PLACEHOLDER, secondary: null, deleted: false };
 }
 
 function UserCellContent(props: {
   primary: string;
   secondary: string | null;
+  deleted: boolean;
 }): React.ReactElement {
-  const { primary, secondary } = props;
+  const { primary, secondary, deleted } = props;
   return (
     <div className={styles.userCell}>
-      <Text size="2" className={cn(styles.cellText, styles.userPrimary)}>
-        {primary}
-      </Text>
+      <div className={styles.userPrimaryLine}>
+        <Text
+          size="2"
+          className={cn(styles.cellText, !deleted && styles.userPrimary)}
+          title={primary}
+        >
+          {primary}
+        </Text>
+        {deleted ? (
+          <Text size="2" color="gray" className={styles.userDeleted}>
+            <FormattedMessage id="AuditLogEntryScreen.field.user-id.deleted" />
+          </Text>
+        ) : null}
+      </div>
       {secondary != null ? (
         <Text
           size="1"
@@ -103,6 +127,7 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
 ) {
   const {
     className,
+    showActor,
     loading: rawLoading,
     offset,
     pageSize,
@@ -128,12 +153,14 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
         const node = edge?.node;
         if (node != null) {
           const userID = node.user?.id ?? null;
-          const userDisplay = getUserDisplayFromAuditLog(renderToString, node);
+          const userDisplay = getUserDisplayFromAuditLog(node);
           items.push({
             id: node.id,
             userID,
             userPrimary: userDisplay.primary,
             userSecondary: userDisplay.secondary,
+            userDeleted: userDisplay.deleted,
+            actor: getActorFromAuditLogData(node.data),
             createdAt: formatDatetime(locale, node.createdAt)!,
             activityType: renderToString(
               "AuditLogActivityType." + node.activityType
@@ -166,7 +193,7 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
   return (
     <div className={cn(styles.root, className)}>
       <CardTable
-        className={styles.tableFrame}
+        className={cn(styles.tableFrame, showActor && styles.tableWithActor)}
         layout="list"
         stickyHeader={true}
         stickyFirstColumn={true}
@@ -174,12 +201,23 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
         scrollResetKey={offset}
       >
         <CardTable.Header>
-          <CardTable.HeaderCell className={styles.headerCellUser}>
-            <FormattedMessage id="AuditLogList.column.user-id" />
-          </CardTable.HeaderCell>
+          {showActor ? (
+            <CardTable.HeaderCell className={styles.headerCellActor}>
+              <FormattedMessage id="AuditLogList.column.actor" />
+            </CardTable.HeaderCell>
+          ) : (
+            <CardTable.HeaderCell className={styles.headerCellUser}>
+              <FormattedMessage id="AuditLogList.column.user-id" />
+            </CardTable.HeaderCell>
+          )}
           <CardTable.HeaderCell className={styles.headerCellActivityType}>
             <FormattedMessage id="AuditLogList.column.activity-type" />
           </CardTable.HeaderCell>
+          {showActor ? (
+            <CardTable.HeaderCell className={styles.headerCellUser}>
+              <FormattedMessage id="AuditLogList.column.target-user" />
+            </CardTable.HeaderCell>
+          ) : null}
           <CardTable.HeaderCell className={styles.headerCellCreatedAt}>
             <button
               className={styles.sortButton}
@@ -200,10 +238,18 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
         {loading
           ? Array.from({ length: SHIMMER_ROW_COUNT }).map((_, i) => (
               <CardTable.Row key={i} className={styles.shimmerRow}>
-                <div className={cn(styles.shimmerCell, styles.shimmerUser)} />
+                <div
+                  className={cn(
+                    styles.shimmerCell,
+                    showActor ? styles.shimmerActor : styles.shimmerUser
+                  )}
+                />
                 <div
                   className={cn(styles.shimmerCell, styles.shimmerActivityType)}
                 />
+                {showActor ? (
+                  <div className={cn(styles.shimmerCell, styles.shimmerUser)} />
+                ) : null}
                 <div
                   className={cn(styles.shimmerCell, styles.shimmerCreatedAt)}
                 />
@@ -220,6 +266,26 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
                   ? `/project/${appID}/user-management/users/${item.userID}/details#logs`
                   : null;
 
+              const userCell = (
+                <CardTable.Cell className={styles.cellUser}>
+                  {userHref != null ? (
+                    <Link className={styles.cellUserLink} to={userHref}>
+                      <UserCellContent
+                        primary={item.userPrimary}
+                        secondary={item.userSecondary}
+                        deleted={item.userDeleted}
+                      />
+                    </Link>
+                  ) : (
+                    <UserCellContent
+                      primary={item.userPrimary}
+                      secondary={item.userSecondary}
+                      deleted={item.userDeleted}
+                    />
+                  )}
+                </CardTable.Cell>
+              );
+
               return (
                 <CardTable.Row
                   key={item.id}
@@ -233,21 +299,17 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
                     navigate(detailHref, { state: detailState });
                   }}
                 >
-                  <CardTable.Cell className={styles.cellUser}>
-                    {userHref != null ? (
-                      <Link className={styles.cellUserLink} to={userHref}>
-                        <UserCellContent
-                          primary={item.userPrimary}
-                          secondary={item.userSecondary}
-                        />
-                      </Link>
-                    ) : (
-                      <UserCellContent
-                        primary={item.userPrimary}
-                        secondary={item.userSecondary}
+                  {showActor ? (
+                    <CardTable.Cell className={styles.cellActor}>
+                      <AuditLogActorLabel
+                        appID={appID}
+                        actor={item.actor}
+                        emailClassName={styles.userPrimary}
                       />
-                    )}
-                  </CardTable.Cell>
+                    </CardTable.Cell>
+                  ) : (
+                    userCell
+                  )}
                   <CardTable.Cell className={styles.cellActivityType}>
                     <Link
                       className={styles.activityTypeLink}
@@ -257,6 +319,7 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
                       <Text size="2">{item.activityType}</Text>
                     </Link>
                   </CardTable.Cell>
+                  {showActor ? userCell : null}
                   <CardTable.Cell className={styles.cellCreatedAt}>
                     <Text size="2" className={styles.cellText}>
                       {item.createdAt}

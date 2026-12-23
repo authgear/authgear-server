@@ -62,7 +62,7 @@ func TestResolver(t *testing.T) {
 			rw := httptest.NewRecorder()
 			r, _ := http.NewRequest("POST", "/", nil)
 			ctx := context.Background()
-			session, err := resolver.Resolve(ctx, rw, r)
+			session, err := resolver.Resolve(ctx, rw, r, session.ResolveOptions{})
 
 			So(session, ShouldBeNil)
 			So(err, ShouldBeNil)
@@ -73,7 +73,7 @@ func TestResolver(t *testing.T) {
 			r, _ := http.NewRequest("POST", "/", nil)
 			r.AddCookie(&http.Cookie{Name: "session", Value: "invalid"})
 			ctx := context.Background()
-			s, err := resolver.Resolve(ctx, rw, r)
+			s, err := resolver.Resolve(ctx, rw, r, session.ResolveOptions{})
 
 			So(s, ShouldBeNil)
 			So(err, ShouldBeError, session.ErrInvalidSession)
@@ -84,7 +84,7 @@ func TestResolver(t *testing.T) {
 			r, _ := http.NewRequest("POST", "/", nil)
 			r.AddCookie(&http.Cookie{Name: "session", Value: "token"})
 			ctx := context.Background()
-			session, err := resolver.Resolve(ctx, rw, r)
+			session, err := resolver.Resolve(ctx, rw, r, session.ResolveOptions{})
 
 			So(session, ShouldNotBeNil)
 			So(session.SessionID(), ShouldEqual, "session-id")

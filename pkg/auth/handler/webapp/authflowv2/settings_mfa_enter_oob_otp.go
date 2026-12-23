@@ -60,8 +60,8 @@ func ConfigureAuthflowV2SettingsMFAEnterOOBOTPRoute(route httproute.Route) httpr
 
 type SettingsMFAEnterOOBOTPViewModel struct {
 	AuthenticatorType              string
-	Channels                       []model.AuthenticatorOOBChannel
 	Channel                        model.AuthenticatorOOBChannel
+	FallbackChannel                model.AuthenticatorOOBChannel
 	Target                         string
 	MaskedClaimValue               string
 	CodeLength                     int
@@ -105,8 +105,8 @@ func NewSettingsMFAEnterOOBOTPViewModel(oobConfig *config.AuthenticatorOOBConfig
 
 	return SettingsMFAEnterOOBOTPViewModel{
 		AuthenticatorType:              tokenAuthenticator.AuthenticatorType,
-		Channels:                       channels,
 		Channel:                        tokenAuthenticator.OOBOTPChannel,
+		FallbackChannel:                viewmodels.FallbackChannel(tokenAuthenticator.OOBOTPChannel, channels),
 		Target:                         target,
 		MaskedClaimValue:               maskedClaimValue,
 		CodeLength:                     6,

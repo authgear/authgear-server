@@ -62,7 +62,7 @@ authgear-server/
 
 | What you want to change | Where to look |
 |---|---|
-| Auth UI (login/signup pages) | `authui/src/` (frontend), `pkg/auth/webapp/` (handlers), `resources/authgear/` (templates) |
+| Auth UI (login/signup pages) | `authui/src/` (frontend), `pkg/auth/webapp/` (handlers), `resources/authgear/` (templates) — **see `update-authui-ui` skill** for styles |
 | Portal (admin console UI) | `portal/src/` (frontend), `pkg/portal/graphql/` (backend) |
 | Admin API (GraphQL) | `pkg/admin/graphql/`, `cmd/authgear/adminapi/` |
 | Site Admin API | `pkg/siteadmin/`, `cmd/authgear/` |
@@ -167,6 +167,7 @@ Use existing repo skills instead of one-off instructions when they fit:
 - `new-siteadmin-api`
 - `review-pr` — **mandatory before marking any code change complete** (see Verification below), also usable on demand for "review this PR/branch"
 - `update-portal-ui` — **use this before adding or editing any portal UI page** (link components, i18n inline links, FluentUI Text pitfalls, hardcoded/untranslated text, querying only the data a screen needs)
+- `update-authui-ui` — **use this before adding or editing AuthUI styles** (`authui/src/authflowv2` CSS, classes in `web/authflowv2` templates): reuse existing components, design tokens, per-component CSS variables for tenant theming, cascade layers, proving a restyle changes no pixels
 - `update-email-templates` — **use this before editing any email template, translation string, or email subject line** (`*.gotemplate`, `messages/translation.json`, `translation.json` subjects). It splits the work into reviewable commits: `en` sources only, then non-`en` translations, then the generated templates of every locale, with nothing hand-edited in the generated commit
 - `update-configs` — **use this before adding or changing any project config (`authgear.yaml`), feature config (`authgear.features.yaml`), or secret (`authgear.secrets.yaml`) field** (feature config merge must be field-level; every surface has a required testdata fixture — `config_tests.yaml`, `parse_feature_tests.yaml`/`merge_feature.yaml`, or `parse_secret_tests.yaml`/`secret_config_validate_tests.yaml`)
 - `write-e2e-test` — **includes patterns for testing feature variants and actual functionality. Use this before writing, editing, or running e2e tests** (see "Common Patterns" section)
@@ -202,6 +203,19 @@ The **PR number is appended** to the subject of the squash-merge commit (added b
 - If the work is tracked in Linear, add `ref DEV-XXXX` in the body.
 - Keep individual (pre-merge) commits atomic and self-describing — the history shows a typical sequence: implementation plan → wiring / DI → service layer → handler stubs → real implementation → `.vettedpositions` update.
 
+### Before every commit
+
+No git hook enforces formatting or linting; CI is the first thing that does. So before each commit, for every package the staged files touch:
+
+| Touched | Run |
+|---|---|
+| `portal/` | `make -C portal fmt`, then `make -C portal lint` (typecheck, eslint, stylelint, prettier) |
+| `authui/` | `make -C authui fmt`, then `make -C authui lint` |
+| Go (`cmd/`, `pkg/`) | `make fmt`, then `go build` and `go vet` on the touched packages |
+| `resources/authgear/` (templates, `translation.json`) | `make sort-translations`, then `go run ./devtools/translationlinter`, `go run ./devtools/gotemplatelinter --ignore-rule translation-key ./resources/authgear/templates/en/web/authflowv2` and `make lint-translation-keys`. CI runs these only in the Go job, so an AuthUI change that touches no Go still needs them. |
+
+Commit only when these pass. If `fmt` rewrites files you did not change, leave them out of the commit and mention it. Do not silence a stylelint or eslint rule to pass: fix the code, and use a `-- reason` disable comment only for a browser feature that degrades harmlessly.
+
 ### Pull requests
 
 - Push branches to your **personal fork**, not to `origin` (the upstream repo).
@@ -221,6 +235,6 @@ The **PR number is appended** to the subject of the squash-merge commit (added b
 
 - If the change can break a working deployment, confirm `docs/BREAKING-CHANGES.md` has an entry under `## [Unreleased]` — see [Breaking changes](#breaking-changes).
 - Go changes: run `go test` on the affected package(s), and wider tests if the change is shared infrastructure.
-- Frontend changes: run the relevant `npm run build` or `npm run typecheck` command in the affected package.
+- Frontend changes: run `make -C <package> lint` and `npm run build` in the affected package. Typecheck alone misses eslint, stylelint and prettier failures. See [Before every commit](#before-every-commit).
 - Generated files: rerun the generator that owns the file, not a manual edit.
 - **Before marking any code change complete, run the `review-pr` skill on the diff and resolve every Bugs/Security/Performance/Code quality finding it reports** (or, if a finding is a false positive, say why). `review-pr` also runs the CI-equivalent lint/typecheck/test/build commands for every touched package — a change isn't complete until those pass, not just until the code "looks right." Don't rely on skills like `update-portal-ui` alone to catch issues: those encode specific known pitfalls, not a general correctness/performance/security review — `review-pr` is the general-purpose gate that catches what the narrower skills don't anticipate.

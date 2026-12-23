@@ -1,0 +1,99 @@
+name: Userinfo returns a third-party client the claims its scopes allow
+# A third-party token with profile gets the profile claims, and still not the
+# identities or authenticators, which need full access or full userinfo.
+# It requests offline_access because userinfo filters claims by the scopes of
+# the token's refresh token.
+# See docs/specs/oidc.md § UserInfo Endpoint.
+before:
+  - type: user_import
+    user_import: users.json
+steps:
+  - name: oauth_setup
+    action: oauth_setup
+    oauth_setup_client_id: e2ethirdparty
+    oauth_setup_scope:
+      - openid
+      - profile
+      - offline_access
+
+  - name: create_flow
+    action: create
+    input: |
+      {
+        "type": "login",
+        "name": "default",
+        "url_query": "{{ .steps.oauth_setup.result.query }}"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "identify"
+          }
+        }
+
+  - name: identify
+    action: input
+    input: |
+      {
+        "identification": "username",
+        "login_id": "e2e_login"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "authenticate"
+          }
+        }
+
+  - name: authenticate
+    action: input
+    input: |
+      {
+        "authentication": "primary_password",
+        "password": "password"
+      }
+    output:
+      result: |
+        {
+          "action": {
+            "type": "finished",
+            "data": {
+              "finish_redirect_uri": "[[string]]"
+            }
+          }
+        }
+
+  - name: approve_consent
+    action: oauth_approve_consent
+    oauth_approve_consent_redirect_uri: "{{ .steps.authenticate.result.action.data.finish_redirect_uri }}"
+
+  - name: exchange_code
+    action: oauth_exchange_code
+    oauth_exchange_code_code_verifier: "{{ .steps.oauth_setup.result.code_verifier }}"
+    oauth_exchange_code_redirect_uri: "{{ .steps.approve_consent.result.redirect_uri }}"
+    oauth_exchange_code_client_id: e2ethirdparty
+    oauth_exchange_code_client_secret: e2esecret
+    output:
+      result: |
+        {
+          "access_token": "[[string]]"
+        }
+
+  - name: userinfo_returns_profile_claims
+    action: http_request
+    http_request_method: GET
+    http_request_url: http://{{ .AppID }}.authgeare2e.localhost:4000/oauth2/userinfo
+    http_request_headers:
+      Authorization: "Bearer {{ .steps.exchange_code.result.access_token }}"
+    http_output:
+      http_status: 200
+      json_body: |
+        {
+          "sub": "[[string]]",
+          "preferred_username": "e2e_login",
+          "https://authgear.com/claims/user/identities": "[[never]]",
+          "https://authgear.com/claims/user/authenticators": "[[never]]"
+        }
+

@@ -1,6 +1,6 @@
 # Account Management API
 
-Account Management API is an API for account management on behalf of the end user. Account Management API requires a authenticated session, either by cookie or the HTTP header Authorization.
+Account Management API is an API for account management on behalf of the end user. Account Management API requires an authenticated session, either by cookie or by an access token in the HTTP header Authorization. The access token must have full access; see [OIDC — Access Token Acceptance](./oidc.md#access-token-acceptance).
 
 Account Management API supports the following operations:
 

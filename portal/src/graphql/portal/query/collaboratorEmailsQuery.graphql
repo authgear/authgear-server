@@ -1,0 +1,15 @@
+query collaboratorEmailsQuery($appID: ID!) {
+  node(id: $appID) {
+    __typename
+    ... on App {
+      id
+      collaborators {
+        id
+        user {
+          id
+          email
+        }
+      }
+    }
+  }
+}

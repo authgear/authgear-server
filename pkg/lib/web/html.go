@@ -44,6 +44,8 @@ var TemplateWebAuthflowV2PhoneInputHTML = template.RegisterHTML("web/authflowv2/
 var TemplateWebAuthflowV2ErrorHTML = template.RegisterHTML("web/authflowv2/__error.html")
 var TemplateWebAuthflowV2PasswordPolicyHTML = template.RegisterHTML("web/authflowv2/__password_policy.html")
 var TemplateWebAuthflowV2BranchHTML = template.RegisterHTML("web/authflowv2/__authflow_branch.html")
+var TemplateWebAuthflowV2OTPDestinationHTML = template.RegisterHTML("web/authflowv2/__otp_destination.html")
+var TemplateWebAuthflowV2OTPSmsFallbackNoticeHTML = template.RegisterHTML("web/authflowv2/__otp_sms_fallback_notice.html")
 var TemplateWebAuthflowV2LockoutHTML = template.RegisterHTML("web/authflowv2/__lockout.html")
 var TemplateWebAuthflowV2ClockSkewCheckHTML = template.RegisterHTML("web/authflowv2/__clock_skew_check.html")
 var TemplateWebAuthflowV2ForgotPasswordAlternativesHTML = template.RegisterHTML("web/authflowv2/__forgot_password_alternatives.html")
@@ -98,6 +100,8 @@ var BaseComponentsHTML = []*template.HTML{
 	TemplateWebAuthflowV2ErrorHTML,
 	TemplateWebAuthflowV2PasswordPolicyHTML,
 	TemplateWebAuthflowV2BranchHTML,
+	TemplateWebAuthflowV2OTPDestinationHTML,
+	TemplateWebAuthflowV2OTPSmsFallbackNoticeHTML,
 	TemplateWebAuthflowV2LockoutHTML,
 	TemplateWebAuthflowV2ClockSkewCheckHTML,
 	TemplateWebAuthflowV2ForgotPasswordAlternativesHTML,

@@ -341,4 +341,4 @@ Before submitting a portal UI change:
 - [ ] Every i18n key whose last reference this change removed is deleted from `locale-data/en.json` — found by diffing the orphan set at the merge base against `HEAD`, and each one checked against the dynamic-key families before deleting.
 - [ ] Every CSS class this change stopped using is deleted from its `.module.css`, excluding `:global(...)` selectors for third-party DOM (`rt-*`, `iti*`, `cropper-*`), and any custom property left with no consumer went with them.
 - [ ] Every component/hook/util this change stopped importing is deleted along with its `.module.css` and stories — a green `build` does not prove otherwise.
-- [ ] Run `cd portal && npm run typecheck` — must pass clean.
+- [ ] Before each commit, run `make -C portal fmt` and then `make -C portal lint` (typecheck, eslint, stylelint, prettier). Both must pass clean. Typecheck alone misses the other three, and no git hook runs them. See "Before every commit" in `AGENTS.md`.

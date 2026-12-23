@@ -612,6 +612,12 @@ func (tc *TestCase) executeStep(
 			return nil, state, false
 		}
 
+		var exchangeCode string
+		exchangeCode, ok = renderTemplateString(t, cmd, prevSteps, step.OAuthExchangeCodeCode)
+		if !ok {
+			return nil, state, false
+		}
+
 		var exchangeClientID string
 		exchangeClientID, ok = renderTemplateString(t, cmd, prevSteps, step.OAuthExchangeCodeClientID)
 		if !ok {
@@ -627,6 +633,7 @@ func (tc *TestCase) executeStep(
 		output, err := client.OAuthExchangeCode(authflowclient.OAuthExchangeCodeOptions{
 			CodeVerifier: codeVerifier,
 			RedirectURI:  redirectURI,
+			Code:         exchangeCode,
 			ClientID:     exchangeClientID,
 			ClientSecret: exchangeClientSecret,
 		})

@@ -131,7 +131,7 @@ func newBodyLimitMiddleware(p *deps.RootProvider) httproute.Middleware {
 	return bodyLimitMiddleware
 }
 
-func newSessionMiddleware(p *deps.RequestProvider) httproute.Middleware {
+func newBaseSessionMiddleware(p *deps.RequestProvider) *session.Middleware {
 	appProvider := p.AppProvider
 	appContext := appProvider.AppContext
 	config := appContext.Config

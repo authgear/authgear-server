@@ -42,8 +42,7 @@ services:
 
   # When you change this service, please also change the corresponding service in `find . -name docker-compose.yaml`
   redis:
-    # Azure cache for Redis supports 6.0 only
-    image: redis:6.0.20
+    image: redis:8.12.2
     # NOTE(redis-tls): In case you want to test Redis TLS, uncomment the following lines
     # command:
     # - redis-server

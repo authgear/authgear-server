@@ -7,18 +7,22 @@
 }
 
 .tableFrame {
+  --user-column-width: 15rem;
+  --user-column-grow: 0;
+  --created-at-column-grow: 1;
+
   width: auto;
   margin: 0 24px;
 
   @apply mobile:flex-none mobile:min-h-min;
 }
 
-/* ── Table ── */
-/* Column min widths: 24 + 18 + 18 + 2.75 = 62.75rem */
+/* Column min widths: 17 + 18 + 15 + 18 + 2.75 = 70.75rem */
 
-.table {
-  width: max-content;
-  min-width: 100%;
+/* The user column takes the spare width, so that a full user ID fits. */
+.tableWithActor {
+  --user-column-grow: 1;
+  --created-at-column-grow: 0;
 }
 
 /* ── Header row ── */
@@ -50,6 +54,7 @@
   pointer-events: none;
 }
 
+.headerCellActor,
 .headerCellUser,
 .headerCellActivityType,
 .headerCellCreatedAt,
@@ -58,8 +63,15 @@
   background-color: var(--gray-2);
 }
 
+.headerCellActor {
+  width: 17rem;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
 .headerCellUser {
-  width: 15rem;
+  width: var(--user-column-width);
+  flex-grow: var(--user-column-grow);
   flex-shrink: 0;
   min-width: 0;
 }
@@ -70,7 +82,7 @@
 }
 
 .headerCellCreatedAt {
-  flex: 1 1 0;
+  flex: var(--created-at-column-grow) 1 0;
   min-width: 18rem;
 }
 
@@ -112,6 +124,12 @@
   min-height: 3.25rem;
 }
 
+/* Rows with a one- or two-line actor have the same height. */
+.tableWithActor .tableRow {
+  min-height: 3.75rem;
+}
+
+.cellActor,
 .cellUser,
 .cellActivityType,
 .cellCreatedAt,
@@ -131,8 +149,16 @@
   text-align: center;
 }
 
+.cellActor {
+  width: 17rem;
+  flex-shrink: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .cellUser {
-  width: 15rem;
+  width: var(--user-column-width);
+  flex-grow: var(--user-column-grow);
   flex-shrink: 0;
   min-width: 0;
   overflow: hidden;
@@ -155,6 +181,18 @@
   justify-content: center;
   min-width: 0;
   overflow: hidden;
+}
+
+.userPrimaryLine {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Only the user ID may be truncated. */
+.userDeleted {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .userPrimary {
@@ -181,7 +219,7 @@
 }
 
 .cellCreatedAt {
-  flex: 1 1 0;
+  flex: var(--created-at-column-grow) 1 0;
   min-width: 18rem;
 }
 
@@ -226,6 +264,11 @@
 
 .shimmerUser {
   width: 10rem;
+  flex-shrink: 0;
+}
+
+.shimmerActor {
+  width: 12rem;
   flex-shrink: 0;
 }
 

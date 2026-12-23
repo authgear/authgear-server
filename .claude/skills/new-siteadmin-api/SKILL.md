@@ -111,7 +111,7 @@ Commit: `"Add <name> handler scaffolding"`
 
 ## Stage 4: Write, review, and confirm implementation plan
 
-Create `docs/plans/siteadmin-api/<N>-<name>.md` using the `/write-implementation-plan` skill.
+Write the plan using the `/write-implementation-plan` skill.
 
 The plan must specify:
 - Data sources (table, column, filter conditions)
