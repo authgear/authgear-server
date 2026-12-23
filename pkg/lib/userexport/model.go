@@ -30,6 +30,7 @@ var defaultCSVExportFields = []*FieldPointer{
 	&FieldPointer{Pointer: "/phone_number_verified"},
 	&FieldPointer{Pointer: "/name"},
 	&FieldPointer{Pointer: "/given_name"},
+	&FieldPointer{Pointer: "/family_name"},
 	&FieldPointer{Pointer: "/middle_name"},
 	&FieldPointer{Pointer: "/nickname"},
 	&FieldPointer{Pointer: "/profile"},

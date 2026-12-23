@@ -258,3 +258,14 @@ func TestRequest(t *testing.T) {
 	})
 
 }
+
+func TestDefaultCSVExportFields(t *testing.T) {
+	Convey("Default CSV fields include every name claim", t, func() {
+		header, err := ExtractCSVHeaderField(defaultCSVExportFields)
+		So(err, ShouldBeNil)
+
+		for _, name := range []string{"name", "given_name", "family_name", "middle_name", "nickname"} {
+			So(header, ShouldContain, name)
+		}
+	})
+}
