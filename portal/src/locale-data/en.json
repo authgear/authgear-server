@@ -2503,7 +2503,7 @@
   "GetStartedScreen.feature.hooks.description": "Get notified for important events and customize Authgear behaviour.",
   "GetStartedScreen.feature.hooks.action": "Set up Hooks",
   "GetStartedScreen.feature.ai-agent.title": "Build with AI Agents",
-  "GetStartedScreen.feature.ai-agent.description": "Let Claude Code, Codex or VS Code change this project's settings for you.",
+  "GetStartedScreen.feature.ai-agent.description": "Let your AI coding agent, such as Claude Code or Codex, change this project's settings for you.",
   "GetStartedScreen.feature.ai-agent.action": "Connect AI agent",
   "GetStartedScreen.get-in-touch.heading": "Get in touch",
   "GetStartedScreen.get-in-touch.discord.title": "Discord Community",
