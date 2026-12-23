@@ -57,7 +57,9 @@ For example, `x-authgear-user-roles: stock.view,stock.edit`
 
 ## x-authgear-session-amr
 
-See [the amr claim](./oidc.md#amr). It is comma-separated.
+See [the amr claim](./oidc.md#amr). It is space-separated.
+
+For example, `x-authgear-session-amr: pwd otp`
 
 ## x-authgear-session-authenticated-at
 
