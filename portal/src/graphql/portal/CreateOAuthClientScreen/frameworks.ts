@@ -312,6 +312,7 @@ const ANGULAR_STARTER_KIT: StarterKit = {
     vars: [
       { key: "NG_APP_AUTHGEAR_CLIENT_ID", token: "clientID" },
       { key: "NG_APP_AUTHGEAR_ENDPOINT", token: "endpoint" },
+      { key: "NG_APP_AUTHGEAR_REDIRECT_URL", token: "redirectURI" },
     ],
   },
   installCmd: "npm install",
