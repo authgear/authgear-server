@@ -20,6 +20,9 @@ import (
 	"github.com/authgear/authgear-server/pkg/lib/authenticationflow/declarative"
 	"github.com/authgear/authgear-server/pkg/lib/authn/otp"
 	"github.com/authgear/authgear-server/pkg/lib/config"
+	"github.com/authgear/authgear-server/pkg/lib/oauth/oauthsession"
+	"github.com/authgear/authgear-server/pkg/lib/oauth/oidc"
+	"github.com/authgear/authgear-server/pkg/lib/oauth/protocol"
 	"github.com/authgear/authgear-server/pkg/util/clock"
 )
 
@@ -293,6 +296,8 @@ func TestAuthflowControllerCreateScreen(t *testing.T) {
 		mockNavigator := NewNoopAuthflowNavigator()
 		mockOAuthSessions := NewMockAuthflowControllerOAuthSessionService(ctrl)
 		mockOAuthClientResolver := NewMockAuthflowControllerOAuthClientResolver(ctrl)
+		mockUIInfoResolver := NewMockAuthflowControllerUIInfoResolver(ctrl)
+		mockCookieManager := NewMockAuthflowControllerCookieManager(ctrl)
 
 		c := &AuthflowController{
 			Clock:               mockClock,
@@ -301,18 +306,15 @@ func TestAuthflowControllerCreateScreen(t *testing.T) {
 			Navigator:           mockNavigator,
 			OAuthSessions:       mockOAuthSessions,
 			OAuthClientResolver: mockOAuthClientResolver,
+			UIInfoResolver:      mockUIInfoResolver,
+			Cookies:             mockCookieManager,
 			UIConfig: &config.UIConfig{
 				AuthenticationFlow: &config.UIAuthenticationFlowConfig{},
 			},
 		}
 
-		Convey("create screen", func() {
-			ctx := context.Background()
-			s := &webapp.Session{}
-
-			r, _ := http.NewRequestWithContext(ctx, "GET", "/authflow/login", nil)
-
-			mockAuthflows.EXPECT().CreateNewFlow(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(&authflow.ServiceOutput{
+		newFlowOutput := func() *authflow.ServiceOutput {
+			return &authflow.ServiceOutput{
 				Flow: &authflow.Flow{
 					FlowID:     "authflow_id",
 					StateToken: "authflowstate_0",
@@ -324,13 +326,89 @@ func TestAuthflowControllerCreateScreen(t *testing.T) {
 				FlowAction: &authflow.FlowAction{
 					Type: authflow.FlowActionTypeFromStepType(config.AuthenticationFlowStepTypeIdentify),
 				},
-			}, nil)
+			}
+		}
+
+		Convey("create screen", func() {
+			ctx := context.Background()
+			s := &webapp.Session{}
+
+			r, _ := http.NewRequestWithContext(ctx, "GET", "/authflow/login", nil)
+
+			mockCookieManager.EXPECT().GetCookie(gomock.Any(), webapp.UILocalesCookieDef).Times(1).Return(nil, http.ErrNoCookie)
+			mockAuthflows.EXPECT().CreateNewFlow(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).Return(newFlowOutput(), nil)
 			mockSessionStore.EXPECT().Update(gomock.Any(), gomock.Any()).Times(1).Return(nil)
 
 			screen, err := c.createScreen(ctx, r, s, authflow.FlowTypeLogin, nil)
 			So(err, ShouldBeNil)
 			So(screen, ShouldNotBeNil)
 			So(string(screen.BranchStateTokenFlowResponse.Type), ShouldEqual, "login")
+		})
+
+		Convey("ui_locales of the new flow", func() {
+			ctx := context.Background()
+
+			createWithUILocales := func(s *webapp.Session, target string) string {
+				r, _ := http.NewRequestWithContext(ctx, "GET", target, nil)
+
+				var uiLocales string
+				mockAuthflows.EXPECT().CreateNewFlow(gomock.Any(), gomock.Any(), gomock.Any()).Times(1).DoAndReturn(
+					func(ctx context.Context, flow authflow.PublicFlow, opts *authflow.SessionOptions) (*authflow.ServiceOutput, error) {
+						uiLocales = opts.UILocales
+						return newFlowOutput(), nil
+					},
+				)
+				mockSessionStore.EXPECT().Update(gomock.Any(), gomock.Any()).Times(1).Return(nil)
+
+				_, err := c.createScreen(ctx, r, s, authflow.FlowTypeLogin, nil)
+				So(err, ShouldBeNil)
+				return uiLocales
+			}
+
+			expectOAuthSession := func(uiLocales string) *webapp.Session {
+				entry := &oauthsession.Entry{
+					ID: "oauth_session_id",
+					T: oauthsession.T{
+						AuthorizationRequest: protocol.AuthorizationRequest{
+							"client_id":  "client",
+							"ui_locales": uiLocales,
+						},
+					},
+				}
+				mockOAuthSessions.EXPECT().Get(gomock.Any(), "oauth_session_id").AnyTimes().Return(entry, nil)
+				mockOAuthClientResolver.EXPECT().ResolveClient(gomock.Any(), "client").AnyTimes().Return(&config.OAuthClientConfig{})
+				mockUIInfoResolver.EXPECT().ResolveForUI(gomock.Any(), gomock.Any()).AnyTimes().Return(&oidc.UIInfo{}, nil)
+				return &webapp.Session{OAuthSessionID: "oauth_session_id"}
+			}
+
+			Convey("falls back to the cookie when neither the query nor the OAuth request has it", func() {
+				mockCookieManager.EXPECT().GetCookie(gomock.Any(), webapp.UILocalesCookieDef).Times(1).Return(&http.Cookie{Value: "zh-HK"}, nil)
+
+				So(createWithUILocales(&webapp.Session{}, "/authflow/v2/forgot_password?q_login_id_input_type=phone"), ShouldEqual, "zh-HK")
+			})
+
+			Convey("is empty when there is no cookie either", func() {
+				mockCookieManager.EXPECT().GetCookie(gomock.Any(), webapp.UILocalesCookieDef).Times(1).Return(nil, http.ErrNoCookie)
+
+				So(createWithUILocales(&webapp.Session{}, "/authflow/v2/forgot_password"), ShouldEqual, "")
+			})
+
+			Convey("prefers the query to the cookie", func() {
+				So(createWithUILocales(&webapp.Session{}, "/authflow/v2/forgot_password?ui_locales=fr"), ShouldEqual, "fr")
+			})
+
+			Convey("prefers the OAuth request to the cookie", func() {
+				s := expectOAuthSession("ja")
+
+				So(createWithUILocales(s, "/authflow/v2/forgot_password"), ShouldEqual, "ja")
+			})
+
+			Convey("falls back to the cookie when the OAuth request has none", func() {
+				s := expectOAuthSession("")
+				mockCookieManager.EXPECT().GetCookie(gomock.Any(), webapp.UILocalesCookieDef).Times(1).Return(&http.Cookie{Value: "zh-HK"}, nil)
+
+				So(createWithUILocales(s, "/authflow/v2/forgot_password"), ShouldEqual, "zh-HK")
+			})
 		})
 	})
 }
