@@ -121,7 +121,8 @@ function CardTableRoot({
     return () => {
       observer.disconnect();
     };
-  }, [updateEdges, children]);
+    // Rows changing resize the table, which the observer already reports.
+  }, [updateEdges]);
 
   useEffect(() => {
     if (scrollResetKey !== undefined && scrollRef.current != null) {
