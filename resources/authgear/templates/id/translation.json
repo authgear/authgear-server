@@ -585,6 +585,7 @@
   "v2.error.verification-code-required": "Silakan masukkan kode verifikasi yang baru saja Anda terima.",
   "v2.error.web-ui-invalid-session-return": "Anda mungkin telah menekan tombol kembali, atau ada masalah dengan cookie. Coba: <ol><li>Melakukan tindakan lagi dari aplikasi.</li><li>Mencoba lagi setelah menghapus cookie.</li><li>Jika masalah tetap berlanjut, silakan hubungi administrator.</li></ol>",
   "v2.error.web-ui-session-completed": "Tunggu sebentar, Anda akan diarahkan ke aplikasi Anda.",
+  "v2.error.whatsapp-unavailable": "WhatsApp sedang mengalami gangguan atau tidak dapat dijangkau. Silakan coba lagi nanti.",
   "v2.error.whatsapp-undeliverable": "Gagal mengirimkan pesan WhatsApp. Silakan coba lagi.",
   "v2.page.account-linking.default.by-email": "Masuk ke {IdentityDisplayName}",
   "v2.page.account-linking.default.by-phone": "Masuk ke {IdentityDisplayName}",

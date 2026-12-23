@@ -652,3 +652,42 @@ func TestAuthflowControllerFeedInput(t *testing.T) {
 		})
 	})
 }
+
+func TestIsChannelSwitch(t *testing.T) {
+	Convey("isChannelSwitch", t, func() {
+		makePage := func(data authflow.Data, takenIndex *int) *webapp.AuthflowScreenWithFlowResponse {
+			return &webapp.AuthflowScreenWithFlowResponse{
+				Screen: &webapp.AuthflowScreen{TakenBranchIndex: takenIndex},
+				BranchStateTokenFlowResponse: &authflow.FlowResponse{
+					Action: &authflow.FlowAction{Data: data},
+				},
+			}
+		}
+		idx := func(i int) *int { return &i }
+
+		Convey("is not a switch from the password page to a phone code", func() {
+			page := makePage(declarative.StepAuthenticateData{}, idx(0))
+			So(isChannelSwitch(page, &webapp.TakeBranchInput{Index: 1}), ShouldBeFalse)
+		})
+		Convey("is a switch from one channel of a phone to another", func() {
+			page := makePage(declarative.StepAuthenticateData{}, idx(1))
+			So(isChannelSwitch(page, &webapp.TakeBranchInput{Index: 1, Channel: model.AuthenticatorOOBChannelWhatsapp}), ShouldBeTrue)
+		})
+		Convey("is not a switch to another phone", func() {
+			page := makePage(declarative.StepAuthenticateData{}, idx(1))
+			So(isChannelSwitch(page, &webapp.TakeBranchInput{Index: 2}), ShouldBeFalse)
+		})
+		Convey("applies to the create authenticator step", func() {
+			So(isChannelSwitch(makePage(declarative.CreateAuthenticatorData{}, idx(1)), &webapp.TakeBranchInput{Index: 1}), ShouldBeTrue)
+			So(isChannelSwitch(makePage(declarative.CreateAuthenticatorData{}, idx(0)), &webapp.TakeBranchInput{Index: 1}), ShouldBeFalse)
+		})
+		Convey("is always a switch in the verify step, which has a single target", func() {
+			page := makePage(declarative.SelectOOBOTPChannelsData{}, idx(0))
+			So(isChannelSwitch(page, &webapp.TakeBranchInput{Index: 1}), ShouldBeTrue)
+		})
+		Convey("is not a switch without a taken branch or a branch response", func() {
+			So(isChannelSwitch(makePage(declarative.StepAuthenticateData{}, nil), &webapp.TakeBranchInput{Index: 0}), ShouldBeFalse)
+			So(isChannelSwitch(&webapp.AuthflowScreenWithFlowResponse{}, &webapp.TakeBranchInput{Index: 0}), ShouldBeFalse)
+		})
+	})
+}

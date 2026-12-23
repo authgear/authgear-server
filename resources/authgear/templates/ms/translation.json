@@ -585,6 +585,7 @@
   "v2.error.verification-code-required": "Sila masukkan kod pengesahan yang baru anda terima.",
   "v2.error.web-ui-invalid-session-return": "Anda mungkin telah menekan butang kembali, atau terdapat isu dengan kuki. Cuba: <ol><li>Melakukan tindakan itu semula dari aplikasi.</li><li>Cuba semula selepas membersihkan kuki.</li><li>Jika masalah berterusan, sila hubungi pentadbir.</li></ol>",
   "v2.error.web-ui-session-completed": "Tunggu sebentar, anda akan dialihkan ke aplikasi anda.",
+  "v2.error.whatsapp-unavailable": "WhatsApp kini tergendala atau tidak dapat dihubungi. Sila cuba lagi kemudian.",
   "v2.error.whatsapp-undeliverable": "Gagal menghantar mesej WhatsApp. Sila cuba lagi.",
   "v2.page.account-linking.default.by-email": "Log masuk ke {IdentityDisplayName}",
   "v2.page.account-linking.default.by-phone": "Log masuk ke {IdentityDisplayName}",

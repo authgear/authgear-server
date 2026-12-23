@@ -585,6 +585,7 @@
   "v2.error.verification-code-required": "Please enter the verification code you just received.",
   "v2.error.web-ui-invalid-session-return": "You may have pressed the back button, or there is some issue with cookies. Try: <ol><li>Performing the action again from the application.</li><li>Retrying after clearing cookies.</li><li> If the problem persists, please contact the administrator.</li></ol>",
   "v2.error.web-ui-session-completed": "Just a moment, you will be redirected to your app.",
+  "v2.error.whatsapp-unavailable": "WhatsApp is currently down or unreachable. Please try again later.",
   "v2.error.whatsapp-undeliverable": "Failed to deliver WhatsApp message. Please try again.",
   "v2.page.account-linking.default.by-email": "Login to {IdentityDisplayName}",
   "v2.page.account-linking.default.by-phone": "Login to {IdentityDisplayName}",

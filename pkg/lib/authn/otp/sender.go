@@ -313,7 +313,12 @@ func (s *MessageSender) updateCodeAfterSent(ctx context.Context, opts SendOption
 
 	switch {
 	case result.SendError != nil:
-		code.SendMessageError = apierrors.AsAPIErrorWithContext(ctx, result.SendError)
+		sendErr := result.SendError
+		if opts.Channel == model.AuthenticatorOOBChannelWhatsapp && whatsapp.ClassifyError(sendErr) == whatsapp.ErrorClassServiceUnavailable {
+			// Tell the end-user WhatsApp is unavailable instead of an unknown error.
+			sendErr = whatsapp.ErrWhatsappUnavailable
+		}
+		code.SendMessageError = apierrors.AsAPIErrorWithContext(ctx, sendErr)
 		code.InternalDeliveryStatus = OTPDeliveryStatusInternalFailed
 	case result.AwaitConfirmation:
 		code.InternalDeliveryStatus = OTPDeliveryStatusInternalWaitingForConfirmation

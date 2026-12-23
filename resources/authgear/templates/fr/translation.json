@@ -585,6 +585,7 @@
   "v2.error.verification-code-required": "Veuillez saisir le code de vérification que vous venez de recevoir.",
   "v2.error.web-ui-invalid-session-return": "Vous avez peut-être appuyé sur le bouton Précédent, ou il y a un problème avec les cookies. Essayez\u00a0: <ol><li>D''effectuer à nouveau l''action à partir de l''application.</li><li>Réessayez après avoir effacé les cookies.</li><li>Si le problème persiste, veuillez contacter l''administrateur.</li></ol>",
   "v2.error.web-ui-session-completed": "Attendez un instant, vous serez redirigé vers votre application.",
+  "v2.error.whatsapp-unavailable": "WhatsApp est actuellement en panne ou injoignable. Veuillez réessayer plus tard.",
   "v2.error.whatsapp-undeliverable": "Échec de la livraison du message WhatsApp. Veuillez réessayer.",
   "v2.page.account-linking.default.by-email": "Connexion à {IdentityDisplayName}",
   "v2.page.account-linking.default.by-phone": "Connexion à {IdentityDisplayName}",

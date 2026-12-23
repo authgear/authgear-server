@@ -1103,7 +1103,28 @@ func (c *AuthflowController) makeHTTPHandler(s *webapp.Session, screen *webapp.A
 	})
 }
 
+// isChannelSwitch tells whether the branch the user takes only switches the channel of the code in progress,
+// as from the SMS code page to WhatsApp. That is the user's own choice of channel, so a failed WhatsApp
+// delivery must not fall back to SMS. Any other branch switches the method, as from the password page to
+// a phone code, and the server picks the channel, so it can fall back.
+// page is the screen the user is on, before the branch is taken.
+func isChannelSwitch(page *webapp.AuthflowScreenWithFlowResponse, input *webapp.TakeBranchInput) bool {
+	if page.BranchStateTokenFlowResponse == nil || page.BranchStateTokenFlowResponse.Action == nil {
+		return false
+	}
+	switch page.BranchStateTokenFlowResponse.Action.Data.(type) {
+	case declarative.SelectOOBOTPChannelsData:
+		// The verify step has a single target, so every branch is another channel of it.
+		return true
+	case declarative.StepAuthenticateData, declarative.CreateAuthenticatorData:
+		// The same option with another channel is the same phone.
+		return page.Screen.TakenBranchIndex != nil && *page.Screen.TakenBranchIndex == input.Index
+	}
+	return false
+}
+
 func (c *AuthflowController) takeBranch(ctx context.Context, w http.ResponseWriter, r *http.Request, s *webapp.Session, screen *webapp.AuthflowScreenWithFlowResponse) error {
+	page := screen
 	xStepAtBranch := screen.Screen.BranchStateToken.XStep
 	screen, err := c.GetScreen(ctx, s, xStepAtBranch)
 	if err != nil {
@@ -1125,7 +1146,7 @@ func (c *AuthflowController) takeBranch(ctx context.Context, w http.ResponseWrit
 		input.BotProtectionProviderResponse = r.Form.Get("x_bot_protection_provider_response")
 	}
 	takeBranchResult := screen.TakeBranch(input, &webapp.TakeBranchOptions{
-		DisableFallbackToSMS: true,
+		DisableFallbackToSMS: isChannelSwitch(page, input),
 	})
 
 	result := &webapp.Result{}

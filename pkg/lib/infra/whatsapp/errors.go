@@ -17,6 +17,10 @@ var WhatsappUndeliverable = apierrors.BadRequest.
 	WithReason("WhatsappUndeliverable")
 var ErrWhatsappUndeliverable = WhatsappUndeliverable.
 	New("whatsapp undeliverable")
+var WhatsappUnavailable = apierrors.ServiceUnavailable.
+	WithReason("WhatsappUnavailable")
+var ErrWhatsappUnavailable = WhatsappUnavailable.
+	New("whatsapp is unavailable")
 var ErrNoAvailableWhatsappClient = apierrors.BadRequest.
 	WithReason("NoAvailableWhatsappClient").
 	New("no available whatsapp client")
@@ -97,4 +101,21 @@ func (e *WhatsappAPIError) SkipLogging() bool {
 
 	}
 	return false
+}
+
+// MessageDeliveryFailedError is a failure known only after sending: reported by the webhook, or by its absence.
+type MessageDeliveryFailedError struct {
+	MessageID string                `json:"message_id"`
+	IsTimeout bool                  `json:"is_timeout,omitempty"`
+	Errors    []WhatsappStatusError `json:"errors,omitempty"`
+}
+
+var _ error = &MessageDeliveryFailedError{}
+
+func (e *MessageDeliveryFailedError) Error() string {
+	if e.IsTimeout {
+		return fmt.Sprintf("whatsapp: no delivery status received for message %s before the callback timeout; check the webhook configuration", e.MessageID)
+	}
+	jsonText, _ := json.Marshal(e.Errors)
+	return fmt.Sprintf("whatsapp: delivery of message %s failed: %s", e.MessageID, string(jsonText))
 }

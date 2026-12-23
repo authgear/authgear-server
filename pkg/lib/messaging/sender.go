@@ -21,6 +21,7 @@ import (
 	"github.com/authgear/authgear-server/pkg/lib/otelauthgear"
 	"github.com/authgear/authgear-server/pkg/lib/translation"
 	"github.com/authgear/authgear-server/pkg/util/otelutil"
+	"github.com/authgear/authgear-server/pkg/util/panicutil"
 	"github.com/authgear/authgear-server/pkg/util/phone"
 	"github.com/authgear/authgear-server/pkg/util/slogutil"
 )
@@ -48,6 +49,7 @@ type SMSSender interface {
 type WhatsappSender interface {
 	SendAuthenticationOTP(ctx context.Context, opts *whatsapp.SendAuthenticationOTPOptions) (*whatsapp.SendAuthenticationOTPResult, error)
 	SendSuppressedAuthenticationOTP(ctx context.Context, opts *whatsapp.SendAuthenticationOTPOptions) (*whatsapp.SendAuthenticationOTPResult, error)
+	WaitForMessageStatus(ctx context.Context, messageID string) (*whatsapp.WhatsappMessageStatusData, error)
 }
 
 type Sender struct {
@@ -151,6 +153,7 @@ func (s *Sender) SendEmailInNewGoroutine(ctx context.Context, msgType translatio
 	// Detach the deadline so that the context is not canceled along with the request.
 	ctxWithoutCancel := context.WithoutCancel(ctx)
 	go func(ctx context.Context) {
+		defer recoverSendPanic(ctx, "email")
 		// Always use a new transaction to send in async routine
 		// No need to handle the error as sendInTx is assumed to have handle it by logging.
 		_ = s.Database.ReadOnly(ctx, func(ctx context.Context) error {
@@ -279,6 +282,7 @@ func (s *Sender) sendSMS(ctx context.Context, msgType translation.MessageType, o
 		// Detach the deadline so that the context is not canceled along with the request.
 		ctxWithoutCancel := context.WithoutCancel(ctx)
 		go func(ctx context.Context) {
+			defer recoverSendPanic(ctx, "SMS")
 			// Always use a new transaction to send in async routine
 			// No need to handle the error as sendInTx is assumed to have handle it by logging.
 			_ = s.Database.ReadOnly(ctx, func(ctx context.Context) error {
@@ -391,19 +395,7 @@ func (s *Sender) SendWhatsappInNewGoroutine(ctx context.Context, msgType transla
 	sendSync := func(ctx context.Context) error {
 		result, err := s.sendWhatsapp(ctx, opts)
 		if err != nil {
-			// Log the send error immediately.
-			logger.WithError(err).With(
-				slog.String("phone", phone.Mask(opts.To)),
-			).Error(ctx, "failed to send Whatsapp")
-
-			dispatchErr := s.DispatchEventImmediatelyWithTx(ctx, &nonblocking.WhatsappErrorEventPayload{
-				Description: s.errorToDescription(ctx, err),
-				Recipient:   opts.To,
-			})
-			if dispatchErr != nil {
-				logger.WithError(dispatchErr).Error(ctx, "failed to emit event", slog.String("event", string(nonblocking.WhatsappError)))
-			}
-
+			s.reportWhatsappFailure(ctx, opts.To, err)
 			return err
 		}
 
@@ -417,19 +409,75 @@ func (s *Sender) SendWhatsappInNewGoroutine(ctx context.Context, msgType transla
 		}
 
 		resultCallback(ctx, result)
+
+		s.watchWhatsappDelivery(ctx, opts.To, result.MessageID)
 		return nil
 	}
 
 	// Send in new goroutine.
 	ctxWithoutCancel := context.WithoutCancel(ctx)
 	go func(ctx context.Context) {
-		err = sendSync(ctx)
+		defer recoverSendPanic(ctx, "Whatsapp")
+
+		err := sendSync(ctx)
 		if err != nil {
 			errorCallback(ctx, err)
 		}
 	}(ctxWithoutCancel)
 
 	return nil
+}
+
+// watchWhatsappDelivery reports the message if its delivery failed.
+// With a webhook, it returns after MessageSentCallbackTimeout.
+func (s *Sender) watchWhatsappDelivery(ctx context.Context, to string, messageID string) {
+	data, err := s.WhatsappSender.WaitForMessageStatus(ctx, messageID)
+	if err != nil {
+		SenderLogger.GetLogger(ctx).WithError(err).Error(ctx, "failed to get whatsapp message status")
+		return
+	}
+	if data == nil || data.Status != whatsapp.WhatsappMessageStatusFailed {
+		return
+	}
+	s.reportWhatsappFailure(ctx, to, &whatsapp.MessageDeliveryFailedError{
+		MessageID: messageID,
+		IsTimeout: data.IsTimeout,
+		Errors:    data.Errors,
+	})
+}
+
+// reportWhatsappFailure logs the failure at a level by its cause, and records it in the audit log.
+func (s *Sender) reportWhatsappFailure(ctx context.Context, to string, err error) {
+	logger := SenderLogger.GetLogger(ctx)
+	class := whatsapp.ClassifyError(err)
+	l := logger.WithError(err).With(
+		slog.String("phone", phone.Mask(to)),
+		slog.String("whatsapp_error_class", string(class)),
+	)
+	switch class {
+	case whatsapp.ErrorClassRecipient:
+		l.Info(ctx, "failed to send Whatsapp")
+	case whatsapp.ErrorClassServiceUnavailable, whatsapp.ErrorClassConfiguration:
+		l.Warn(ctx, "failed to send Whatsapp")
+	default:
+		l.Error(ctx, "failed to send Whatsapp")
+	}
+
+	dispatchErr := s.DispatchEventImmediatelyWithTx(ctx, &nonblocking.WhatsappErrorEventPayload{
+		Description: whatsapp.DescribeError(err),
+		Recipient:   to,
+	})
+	if dispatchErr != nil {
+		logger.WithError(dispatchErr).Error(ctx, "failed to emit event", slog.String("event", string(nonblocking.WhatsappError)))
+	}
+}
+
+// recoverSendPanic must be deferred directly by a send goroutine.
+// A panic in a goroutine is not caught by the request's recover, and would kill the process.
+func recoverSendPanic(ctx context.Context, channel string) {
+	if r := recover(); r != nil {
+		SenderLogger.GetLogger(ctx).WithError(panicutil.MakeError(r)).Error(ctx, "panic occurred while sending "+channel)
+	}
 }
 
 func (s *Sender) sendWhatsapp(ctx context.Context, opts *whatsapp.SendAuthenticationOTPOptions) (*SendWhatsappResult, error) {
