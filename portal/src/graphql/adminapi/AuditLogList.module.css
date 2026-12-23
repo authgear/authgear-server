@@ -122,10 +122,6 @@
 
 /* ── Data rows ── */
 
-.tableRow {
-  min-height: 3.25rem;
-}
-
 /* Rows with a one- or two-line actor have the same height. */
 .tableWithActor .tableRow {
   min-height: 3.75rem;
@@ -142,7 +138,6 @@
 
 .emptyRow {
   justify-content: center;
-  min-height: 3.25rem;
   padding: 16px;
 }
 
@@ -243,7 +238,6 @@
 /* ── Shimmer skeleton ── */
 
 .shimmerRow {
-  min-height: 3.25rem;
   animation: shimmer-pulse 1.5s ease-in-out infinite;
 }
 
