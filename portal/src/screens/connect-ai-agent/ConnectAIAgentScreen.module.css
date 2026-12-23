@@ -40,12 +40,13 @@
   @apply flex flex-col gap-1;
 }
 
-.setup {
-  @apply flex flex-col gap-4;
+/* Span the card, so the agents share its width. */
+.agentPicker {
+  @apply w-full;
 }
 
-.recommended {
-  @apply flex flex-wrap items-center gap-2;
+.subsection {
+  @apply flex flex-col gap-4;
 }
 
 .steps {
@@ -69,10 +70,6 @@
 .stepBody {
   @apply flex flex-col gap-2 flex-1 min-w-0;
   padding-top: 2px;
-}
-
-.manualSnippet {
-  @apply flex flex-col gap-2;
 }
 
 .commandBlock {

@@ -1,109 +1,172 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { Button, Heading, Tabs, Text } from "@radix-ui/themes";
+import { Button, Heading, SegmentedControl, Text } from "@radix-ui/themes";
 import { ExternalLinkIcon } from "@radix-ui/react-icons";
 import { FormattedMessage } from "../../intl";
 import ScreenHeader from "../../ScreenHeader";
 import Link from "../../Link";
-import ExternalLink from "../../ExternalLink";
-import LinkButton from "../../LinkButton";
-import { Badge } from "../../components/v2/Badge/Badge";
-import { TextField } from "../../components/v2/TextField/TextField";
 import { CopyIconButton } from "../../components/v2/CopyIconButton/CopyIconButton";
 import { CodeField } from "../../components/common/CodeField";
 import { useSettingsAnchor } from "../../hook/authgear";
 import { useSystemConfig } from "../../context/SystemConfigContext";
 import styles from "./ConnectAIAgentScreen.module.css";
 
-const SKILLS_REPO_URL = "https://github.com/authgear/authgear-skills";
 const SKILLS_INSTALL_COMMAND = "npx skills add authgear/authgear-skills";
 const AUTHORIZED_APPS_PATH = "/settings/authorized-apps";
-// The server name the snippets register the MCP server under.
-const MCP_SERVER_NAME = "authgear-portal";
+// The Authgear plugin's MCP server always points to Authgear Cloud.
+const AUTHGEAR_CLOUD_PORTAL_ORIGIN = "https://portal.authgear.com";
+// The server name the plugin registers, and the one the snippets use where
+// the plugin is not installed.
+const PLUGIN_MCP_SERVER_NAME = "authgear-portal";
+// The server name for this portal's MCP server on other deployments. It
+// differs from the plugin's so the two can be installed side by side.
+const SELF_HOSTED_MCP_SERVER_NAME = "authgear";
+const PLUGIN_MARKETPLACE = "authgear/authgear-skills";
+const PLUGIN = "authgear@authgear-skills";
 
 // Cursor is left out: it signs in to MCP servers only with dynamic client
 // registration or a static client ID, and the portal accepts neither.
-type Agent = "claude-code" | "codex" | "vscode";
-const AGENTS: Agent[] = ["claude-code", "codex", "vscode"];
+type Agent = "claude-code" | "codex" | "vscode" | "other";
+const AGENTS: Agent[] = ["claude-code", "codex", "vscode", "other"];
 
 const agentNameIds: Record<Agent, string> = {
   "claude-code": "ConnectAIAgentScreen.agent.claude-code",
   codex: "ConnectAIAgentScreen.agent.codex",
   vscode: "ConnectAIAgentScreen.agent.vscode",
+  other: "ConnectAIAgentScreen.agent.other",
 };
+
+// "cloud" is Authgear Cloud, where the plugin's MCP server is this portal's.
+// "other" is any other deployment.
+type Deployment = "cloud" | "other";
+
+function getDeployment(): Deployment {
+  const { hostname, origin, search } = window.location;
+  // Local development serves neither, so let a query parameter pick which
+  // one to preview.
+  if (hostname === "localhost") {
+    const preview = new URLSearchParams(search).get("deployment");
+    if (preview === "cloud" || preview === "other") {
+      return preview;
+    }
+  }
+  return origin === AUTHGEAR_CLOUD_PORTAL_ORIGIN ? "cloud" : "other";
+}
 
 interface Step {
   messageID: string;
   code?: string;
+  noteMessageID?: string;
 }
 
-// Agents that can install the Authgear plugin, which bundles the MCP server
-// and the skills.
-const pluginSteps: Partial<Record<Agent, Step[]>> = {
-  "claude-code": [
-    {
-      messageID: "ConnectAIAgentScreen.plugin.claude-code.add-marketplace",
-      code: "/plugin marketplace add authgear/authgear-skills",
-    },
-    {
-      messageID: "ConnectAIAgentScreen.plugin.claude-code.install",
-      code: "/plugin install authgear@authgear-skills",
-    },
-    {
-      messageID: "ConnectAIAgentScreen.plugin.claude-code.sign-in",
-    },
-  ],
-  codex: [
-    {
-      messageID: "ConnectAIAgentScreen.plugin.codex.add-marketplace",
-      code: "codex plugin marketplace add authgear/authgear-skills",
-    },
-    {
-      messageID: "ConnectAIAgentScreen.plugin.codex.install",
-      code: "codex plugin add authgear@authgear-skills",
-    },
-    {
-      messageID: "ConnectAIAgentScreen.plugin.codex.sign-in",
-    },
-  ],
+// Agents without the plugin install the skills as a separate step.
+const installSkillsStep: Step = {
+  messageID: "ConnectAIAgentScreen.step.install-skills",
+  code: SKILLS_INSTALL_COMMAND,
 };
 
-interface ManualSetup {
-  instructionMessageID: string;
-  code: string;
-  signInMessageID: string;
-}
-
-function makeManualSetup(agent: Agent, mcpURL: string): ManualSetup {
+function makeSteps(
+  agent: Agent,
+  deployment: Deployment,
+  mcpURL: string
+): Step[] {
   switch (agent) {
-    case "claude-code":
-      return {
-        instructionMessageID: "ConnectAIAgentScreen.manual.claude-code",
-        code: `claude mcp add --transport http ${MCP_SERVER_NAME} ${mcpURL}`,
-        signInMessageID: "ConnectAIAgentScreen.manual.claude-code.sign-in",
-      };
-    case "codex":
-      return {
-        instructionMessageID: "ConnectAIAgentScreen.manual.codex",
-        code: [
-          `codex mcp add ${MCP_SERVER_NAME} --url ${mcpURL}`,
-          `codex mcp login ${MCP_SERVER_NAME}`,
-        ].join("\n"),
-        signInMessageID: "ConnectAIAgentScreen.manual.sign-in",
-      };
-    case "vscode":
-      return {
-        instructionMessageID: "ConnectAIAgentScreen.manual.vscode",
-        code: JSON.stringify(
+    case "claude-code": {
+      const install = [
+        `/plugin marketplace add ${PLUGIN_MARKETPLACE}`,
+        `/plugin install ${PLUGIN}`,
+      ].join("\n");
+      if (deployment === "cloud") {
+        return [
           {
-            mcpServers: {
-              [MCP_SERVER_NAME]: { type: "http", url: mcpURL, tools: ["*"] },
-            },
+            messageID: "ConnectAIAgentScreen.step.claude-code.install-plugin",
+            code: install,
           },
-          null,
-          2
-        ),
-        signInMessageID: "ConnectAIAgentScreen.manual.sign-in",
-      };
+          {
+            messageID: "ConnectAIAgentScreen.step.claude-code.sign-in-plugin",
+          },
+        ];
+      }
+      return [
+        {
+          messageID:
+            "ConnectAIAgentScreen.step.claude-code.install-plugin-for-skills",
+          code: install,
+          noteMessageID:
+            "ConnectAIAgentScreen.step.claude-code.disable-plugin-server",
+        },
+        {
+          messageID: "ConnectAIAgentScreen.step.add-server",
+          code: `claude mcp add --transport http --scope user ${SELF_HOSTED_MCP_SERVER_NAME} ${mcpURL}`,
+        },
+        {
+          messageID: "ConnectAIAgentScreen.step.claude-code.sign-in",
+        },
+      ];
+    }
+    case "codex": {
+      const install = [
+        `codex plugin marketplace add ${PLUGIN_MARKETPLACE}`,
+        `codex plugin add ${PLUGIN}`,
+      ].join("\n");
+      if (deployment === "cloud") {
+        return [
+          {
+            messageID: "ConnectAIAgentScreen.step.codex.install-plugin",
+            code: install,
+          },
+          {
+            messageID: "ConnectAIAgentScreen.step.sign-in-command",
+            code: `codex mcp login ${PLUGIN_MCP_SERVER_NAME}`,
+          },
+        ];
+      }
+      return [
+        {
+          messageID:
+            "ConnectAIAgentScreen.step.codex.install-plugin-for-skills",
+          code: install,
+          noteMessageID: "ConnectAIAgentScreen.step.codex.skip-plugin-sign-in",
+        },
+        {
+          messageID: "ConnectAIAgentScreen.step.add-server-and-sign-in",
+          code: [
+            `codex mcp add ${SELF_HOSTED_MCP_SERVER_NAME} --url ${mcpURL}`,
+            `codex mcp login ${SELF_HOSTED_MCP_SERVER_NAME}`,
+          ].join("\n"),
+        },
+      ];
+    }
+    case "vscode":
+      return [
+        {
+          messageID: "ConnectAIAgentScreen.step.vscode.add-server",
+          code: JSON.stringify(
+            {
+              mcpServers: {
+                [PLUGIN_MCP_SERVER_NAME]: {
+                  type: "http",
+                  url: mcpURL,
+                  tools: ["*"],
+                },
+              },
+            },
+            null,
+            2
+          ),
+        },
+        { messageID: "ConnectAIAgentScreen.step.sign-in-when-asked" },
+        installSkillsStep,
+      ];
+    case "other":
+      return [
+        {
+          messageID: "ConnectAIAgentScreen.step.other.add-server",
+          code: mcpURL,
+          noteMessageID: "ConnectAIAgentScreen.step.other.cimd",
+        },
+        { messageID: "ConnectAIAgentScreen.step.sign-in-when-asked" },
+        installSkillsStep,
+      ];
   }
 }
 
@@ -125,98 +188,35 @@ function CommandBlock(props: { code: string }): React.ReactElement {
   );
 }
 
-function PluginSetup(props: {
-  steps: Step[];
-  onClickManual: () => void;
-}): React.ReactElement {
-  const { steps, onClickManual } = props;
+function StepList(props: { steps: Step[] }): React.ReactElement {
+  const { steps } = props;
   return (
-    <div className={styles.setup}>
-      <div className={styles.recommended}>
-        <Badge
-          size="1"
-          variant="success"
-          text={
-            <FormattedMessage id="ConnectAIAgentScreen.plugin.recommended" />
-          }
-        />
-        <Text as="p" size="2">
-          <FormattedMessage id="ConnectAIAgentScreen.plugin.description" />
-        </Text>
-      </div>
-      <ol className={styles.steps}>
-        {steps.map((step, index) => (
-          <li key={step.messageID} className={styles.step}>
-            <span className={styles.stepNumber} aria-hidden={true}>
-              {index + 1}
-            </span>
-            <div className={styles.stepBody}>
-              <Text as="p" size="2">
+    <ol className={styles.steps}>
+      {steps.map((step, index) => (
+        <li key={step.messageID} className={styles.step}>
+          <span className={styles.stepNumber} aria-hidden={true}>
+            {index + 1}
+          </span>
+          <div className={styles.stepBody}>
+            <Text as="p" size="2">
+              <FormattedMessage
+                id={step.messageID}
+                values={{ code: renderCode }}
+              />
+            </Text>
+            {step.code != null ? <CommandBlock code={step.code} /> : null}
+            {step.noteMessageID != null ? (
+              <Text as="p" size="2" color="gray">
                 <FormattedMessage
-                  id={step.messageID}
+                  id={step.noteMessageID}
                   values={{ code: renderCode }}
                 />
               </Text>
-              {step.code != null ? <CommandBlock code={step.code} /> : null}
-            </div>
-          </li>
-        ))}
-      </ol>
-      <Text as="p" size="2" color="gray">
-        <FormattedMessage
-          id="ConnectAIAgentScreen.plugin.manual-link"
-          values={{
-            // eslint-disable-next-line react/no-unstable-nested-components
-            manualLink: (chunks: React.ReactNode) => (
-              <LinkButton onClick={onClickManual}>{chunks}</LinkButton>
-            ),
-          }}
-        />
-      </Text>
-    </div>
-  );
-}
-
-function ManualSetupView(props: {
-  agent: Agent;
-  mcpURL: string;
-  onClickPlugin?: () => void;
-}): React.ReactElement {
-  const { agent, mcpURL, onClickPlugin } = props;
-  const setup = useMemo(() => makeManualSetup(agent, mcpURL), [agent, mcpURL]);
-  return (
-    <div className={styles.setup}>
-      <TextField
-        size="2"
-        label={<FormattedMessage id="ConnectAIAgentScreen.manual.url.label" />}
-        value={mcpURL}
-        readOnly={true}
-        suffixPlain={true}
-        suffix={<CopyIconButton textToCopy={mcpURL} />}
-      />
-      <div className={styles.manualSnippet}>
-        <Text as="p" size="2">
-          <FormattedMessage
-            id={setup.instructionMessageID}
-            values={{ code: renderCode }}
-          />
-        </Text>
-        <CommandBlock code={setup.code} />
-        <Text as="p" size="2" color="gray">
-          <FormattedMessage
-            id={setup.signInMessageID}
-            values={{ code: renderCode }}
-          />
-        </Text>
-      </div>
-      {onClickPlugin != null ? (
-        <Text as="p" size="2" color="gray">
-          <LinkButton onClick={onClickPlugin}>
-            <FormattedMessage id="ConnectAIAgentScreen.manual.plugin-link" />
-          </LinkButton>
-        </Text>
-      ) : null}
-    </div>
+            ) : null}
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -275,19 +275,22 @@ const SKILLS = [
   },
 ];
 
-function ConnectSection(props: { mcpURL: string }): React.ReactElement {
-  const { mcpURL } = props;
-  const [agent, setAgent] = useState<Agent>("claude-code");
-  const [manual, setManual] = useState(false);
-
-  const onAgentChange = useCallback((value: string) => {
-    setAgent(value as Agent);
-    setManual(false);
-  }, []);
-  const onClickManual = useCallback(() => setManual(true), []);
-  const onClickPlugin = useCallback(() => setManual(false), []);
-
-  const steps = pluginSteps[agent];
+function SetupSection(props: {
+  agent: Agent;
+  onAgentChange: (agent: Agent) => void;
+  deployment: Deployment;
+  mcpURL: string;
+}): React.ReactElement {
+  const { agent, onAgentChange, deployment, mcpURL } = props;
+  const onValueChange = useCallback(
+    (value: string) => onAgentChange(value as Agent),
+    [onAgentChange]
+  );
+  const steps = useMemo(
+    () => makeSteps(agent, deployment, mcpURL),
+    [agent, deployment, mcpURL]
+  );
+  const usesPlugin = agent === "claude-code" || agent === "codex";
 
   return (
     <section className={styles.card}>
@@ -299,50 +302,102 @@ function ConnectSection(props: { mcpURL: string }): React.ReactElement {
           <FormattedMessage id="ConnectAIAgentScreen.connect.description" />
         </Text>
       </div>
-      <Tabs.Root value={agent} onValueChange={onAgentChange}>
-        <Tabs.List>
-          {AGENTS.map((a) => (
-            <Tabs.Trigger key={a} value={a}>
-              <FormattedMessage id={agentNameIds[a]} />
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
-      </Tabs.Root>
-      {steps != null && !manual ? (
-        <PluginSetup steps={steps} onClickManual={onClickManual} />
-      ) : (
-        <ManualSetupView
-          agent={agent}
-          mcpURL={mcpURL}
-          onClickPlugin={steps != null ? onClickPlugin : undefined}
-        />
-      )}
-      <div className={styles.capabilities}>
-        <CapabilityList
-          titleMessageID="ConnectAIAgentScreen.can.title"
-          itemMessageIDs={CAN_DO_IDS}
-        />
-        <CapabilityList
-          titleMessageID="ConnectAIAgentScreen.cannot.title"
-          itemMessageIDs={CANNOT_DO_IDS}
-        />
-      </div>
-      <div className={styles.examples}>
-        <Heading as="h3" size="2" weight="medium">
-          <FormattedMessage id="ConnectAIAgentScreen.examples.title" />
-        </Heading>
-        {EXAMPLE_PROMPT_IDS.map((id) => (
-          <Text key={id} as="p" size="2" className={styles.example}>
-            <FormattedMessage id={id} />
-          </Text>
+      <SegmentedControl.Root
+        size="2"
+        value={agent}
+        onValueChange={onValueChange}
+        className={styles.agentPicker}
+      >
+        {AGENTS.map((a) => (
+          <SegmentedControl.Item key={a} value={a}>
+            <FormattedMessage id={agentNameIds[a]} />
+          </SegmentedControl.Item>
         ))}
+      </SegmentedControl.Root>
+      {usesPlugin ? (
+        <Text as="p" size="2" color="gray">
+          <FormattedMessage
+            id={
+              deployment === "cloud"
+                ? "ConnectAIAgentScreen.plugin.description"
+                : "ConnectAIAgentScreen.plugin.description.other-deployment"
+            }
+          />
+        </Text>
+      ) : null}
+      <StepList steps={steps} />
+    </section>
+  );
+}
+
+function SkillList(): React.ReactElement {
+  return (
+    <div className={styles.skillList}>
+      {SKILLS.map((skill) => (
+        <div key={skill.name} className={styles.skill}>
+          <code className={styles.skillName}>{skill.name}</code>
+          <Text as="p" size="2" color="gray">
+            <FormattedMessage id={skill.descriptionMessageID} />
+          </Text>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function WhatYouGetSection(): React.ReactElement {
+  return (
+    <section className={styles.card}>
+      <Heading as="h2" size="4" weight="medium">
+        <FormattedMessage id="ConnectAIAgentScreen.what-you-get.title" />
+      </Heading>
+      <div className={styles.subsection}>
+        <div className={styles.cardHeader}>
+          <Heading as="h3" size="3" weight="medium">
+            <FormattedMessage id="ConnectAIAgentScreen.what-you-get.mcp.title" />
+          </Heading>
+          <Text as="p" size="2" color="gray">
+            <FormattedMessage id="ConnectAIAgentScreen.what-you-get.mcp.description" />
+          </Text>
+        </div>
+        <div className={styles.capabilities}>
+          <CapabilityList
+            titleMessageID="ConnectAIAgentScreen.can.title"
+            itemMessageIDs={CAN_DO_IDS}
+          />
+          <CapabilityList
+            titleMessageID="ConnectAIAgentScreen.cannot.title"
+            itemMessageIDs={CANNOT_DO_IDS}
+          />
+        </div>
+        <div className={styles.examples}>
+          <Heading as="h4" size="2" weight="medium">
+            <FormattedMessage id="ConnectAIAgentScreen.examples.title" />
+          </Heading>
+          {EXAMPLE_PROMPT_IDS.map((id) => (
+            <Text key={id} as="p" size="2" className={styles.example}>
+              <FormattedMessage id={id} />
+            </Text>
+          ))}
+        </div>
+      </div>
+      <div className={styles.subsection}>
+        <div className={styles.cardHeader}>
+          <Heading as="h3" size="3" weight="medium">
+            <FormattedMessage id="ConnectAIAgentScreen.what-you-get.skills.title" />
+          </Heading>
+          <Text as="p" size="2" color="gray">
+            <FormattedMessage id="ConnectAIAgentScreen.what-you-get.skills.description" />
+          </Text>
+        </div>
+        <SkillList />
       </div>
     </section>
   );
 }
 
-function SkillsSection(props: { mcpEnabled: boolean }): React.ReactElement {
-  const { mcpEnabled } = props;
+// Shown when this portal has no MCP server: the skills are all there is.
+function SkillsOnlySection(): React.ReactElement {
   return (
     <section className={styles.card}>
       <div className={styles.cardHeader}>
@@ -351,30 +406,10 @@ function SkillsSection(props: { mcpEnabled: boolean }): React.ReactElement {
         </Heading>
         <Text as="p" size="2" color="gray">
           <FormattedMessage id="ConnectAIAgentScreen.skills.description" />
-          {mcpEnabled ? (
-            <>
-              {" "}
-              <FormattedMessage id="ConnectAIAgentScreen.skills.plugin-includes" />
-            </>
-          ) : null}
         </Text>
       </div>
       <CommandBlock code={SKILLS_INSTALL_COMMAND} />
-      <div className={styles.skillList}>
-        {SKILLS.map((skill) => (
-          <div key={skill.name} className={styles.skill}>
-            <code className={styles.skillName}>{skill.name}</code>
-            <Text as="p" size="2" color="gray">
-              <FormattedMessage id={skill.descriptionMessageID} />
-            </Text>
-          </div>
-        ))}
-      </div>
-      <Text as="p" size="2">
-        <ExternalLink href={SKILLS_REPO_URL}>
-          <FormattedMessage id="ConnectAIAgentScreen.skills.repo-link" />
-        </ExternalLink>
-      </Text>
+      <SkillList />
     </section>
   );
 }
@@ -405,6 +440,8 @@ const ConnectAIAgentScreen: React.VFC = function ConnectAIAgentScreen() {
   const { mcpEnabled } = useSystemConfig();
   // The MCP server is served by this portal, at <portal origin>/api/mcp.
   const mcpURL = window.location.origin + "/api/mcp";
+  const deployment = getDeployment();
+  const [agent, setAgent] = useState<Agent>("claude-code");
 
   return (
     <main className={styles.root}>
@@ -430,9 +467,20 @@ const ConnectAIAgentScreen: React.VFC = function ConnectAIAgentScreen() {
               />
             </Text>
           </div>
-          {mcpEnabled ? <ConnectSection mcpURL={mcpURL} /> : null}
-          <SkillsSection mcpEnabled={mcpEnabled} />
-          {mcpEnabled ? <ConnectedAgentsSection /> : null}
+          {mcpEnabled ? (
+            <>
+              <SetupSection
+                agent={agent}
+                onAgentChange={setAgent}
+                deployment={deployment}
+                mcpURL={mcpURL}
+              />
+              <WhatYouGetSection />
+              <ConnectedAgentsSection />
+            </>
+          ) : (
+            <SkillsOnlySection />
+          )}
         </div>
       </div>
     </main>
