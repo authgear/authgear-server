@@ -14,7 +14,7 @@ import { PrimaryButton } from "../../v2/Button/PrimaryButton/PrimaryButton";
 import { Callout as RadixCallout } from "@radix-ui/themes";
 import { InfoCircledIcon, PlusIcon } from "@radix-ui/react-icons";
 
-const pageSize = 10;
+const pageSize = 20;
 
 function UserDetailsScreenRoleListContainer({
   user,

@@ -249,7 +249,12 @@ const AnonymousUserLifeTimeDescription: React.VFC<AnonymousUserLifeTimeDescripti
           <Text as="p" size="2" weight="medium" className={styles.sectionTitle}>
             <FormattedMessage id="AnonymousUsersConfigurationScreen.user-lifetime.token.title" />
           </Text>
-          <CardTable>
+          <CardTable
+            layout="embedded"
+            maxHeight="295px"
+            stickyHeader={true}
+            compact={true}
+          >
             <CardTable.Header>
               <CardTable.HeaderCell className={styles.colName}>
                 <FormattedMessage id="AnonymousUsersConfigurationScreen.user-lifetime.applications-list.label.name" />

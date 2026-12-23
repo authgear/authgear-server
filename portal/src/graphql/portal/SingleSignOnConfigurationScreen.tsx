@@ -32,6 +32,7 @@ import { useAppAndSecretConfigQuery } from "./query/appAndSecretConfigQuery";
 import { useLoadableView } from "../../hook/useLoadableView";
 import { PrimaryButton } from "../../components/v2/Button/PrimaryButton/PrimaryButton";
 import { ConfirmationDialog } from "../../components/v2/ConfirmationDialog/ConfirmationDialog";
+import { CardTable } from "../../components/v2/CardTable/CardTable";
 
 interface LocationState {
   isRevealSecrets: boolean;
@@ -149,22 +150,25 @@ const SingleSignOnConfigurationContent: React.VFC<SingleSignOnConfigurationConte
           <div className={styles.content}>
             {form.state.providers.length > 0 ? (
               <div className={styles.list}>
-                <div className={styles.tableWrapper}>
-                  <div className={styles.table}>
-                    <OAuthClientRowHeader />
-                    {form.state.providers.map((provider) => (
-                      <OAuthClientRow
-                        key={`${provider.config.type}/${provider.config.alias}`}
-                        providerConfig={provider.config}
-                        providersWithDemoCredentials={
-                          providersWithDemoCredentials
-                        }
-                        onEditClick={onEditConnection}
-                        onDeleteClick={onDeleteConnection}
-                      />
-                    ))}
-                  </div>
-                </div>
+                <CardTable
+                  layout="list"
+                  maxHeight="max(280px, calc(100vh - 240px))"
+                  stickyHeader={true}
+                  compact={true}
+                >
+                  <OAuthClientRowHeader />
+                  {form.state.providers.map((provider) => (
+                    <OAuthClientRow
+                      key={`${provider.config.type}/${provider.config.alias}`}
+                      providerConfig={provider.config}
+                      providersWithDemoCredentials={
+                        providersWithDemoCredentials
+                      }
+                      onEditClick={onEditConnection}
+                      onDeleteClick={onDeleteConnection}
+                    />
+                  ))}
+                </CardTable>
               </div>
             ) : (
               <div className={styles.emptyMessage}>

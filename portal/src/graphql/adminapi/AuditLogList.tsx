@@ -1,4 +1,4 @@
-import React, { useContext, useMemo, useCallback, useEffect } from "react";
+import React, { useContext, useMemo, useCallback } from "react";
 import cn from "classnames";
 import {
   CaretSortIcon,
@@ -10,6 +10,7 @@ import { Text } from "@radix-ui/themes";
 import { Context, FormattedMessage } from "../../intl";
 import Link from "../../Link";
 import PaginationWidget from "../../PaginationWidget";
+import { CardTable } from "../../components/v2/CardTable/CardTable";
 import {
   AuditLogListFragment,
   AuditLogEdgesNodeFragment,
@@ -25,7 +26,7 @@ import {
 } from "../../components/audit-log/AuditLogActorLabel";
 
 import styles from "./AuditLogList.module.css";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 const PLACEHOLDER = "-";
 const SHIMMER_ROW_COUNT = 5;
@@ -139,6 +140,7 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
   const searchParams = props.searchParams;
 
   const { appID } = useParams() as { appID: string };
+  const navigate = useNavigate();
 
   const [loading] = useDebounced(rawLoading, 500);
 
@@ -170,11 +172,6 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
     return items;
   }, [edges, locale, renderToString]);
 
-  const listWrapperRef = React.useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    listWrapperRef.current?.scrollTo(0, 0);
-  }, [items]);
-
   const onClickSortHeader = useCallback(
     (e: React.MouseEvent) => {
       e.preventDefault();
@@ -195,152 +192,160 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
 
   return (
     <div className={cn(styles.root, className)}>
-      <div
-        ref={listWrapperRef}
-        className={styles.tableWrapper}
-        data-is-scrollable="true"
+      <CardTable
+        className={cn(styles.tableFrame, showActor && styles.tableWithActor)}
+        layout="list"
+        stickyHeader={true}
+        stickyFirstColumn={true}
+        compact={true}
+        scrollResetKey={offset}
       >
-        <div className={cn(styles.table, showActor && styles.tableWithActor)}>
-          {/* Header */}
-          <div className={styles.tableHeader}>
-            {showActor ? (
-              <div className={styles.headerCellActor}>
-                <FormattedMessage id="AuditLogList.column.actor" />
-              </div>
-            ) : (
-              <div className={styles.headerCellUser}>
-                <FormattedMessage id="AuditLogList.column.user-id" />
-              </div>
-            )}
-            <div className={styles.headerCellActivityType}>
-              <FormattedMessage id="AuditLogList.column.activity-type" />
-            </div>
-            {showActor ? (
-              <div className={styles.headerCellUser}>
-                <FormattedMessage id="AuditLogList.column.target-user" />
-              </div>
-            ) : null}
-            <div className={styles.headerCellCreatedAt}>
-              <button
-                className={styles.sortButton}
-                onClick={onClickSortHeader}
-                type="button"
-              >
-                <FormattedMessage id="AuditLogList.column.created-at" />
-                <SortIcon className={styles.sortIcon} />
-              </button>
-            </div>
-            <div className={styles.headerCellChevron} aria-hidden={true} />
-          </div>
+        <CardTable.Header>
+          {showActor ? (
+            <CardTable.HeaderCell className={styles.headerCellActor}>
+              <FormattedMessage id="AuditLogList.column.actor" />
+            </CardTable.HeaderCell>
+          ) : (
+            <CardTable.HeaderCell className={styles.headerCellUser}>
+              <FormattedMessage id="AuditLogList.column.user-id" />
+            </CardTable.HeaderCell>
+          )}
+          <CardTable.HeaderCell className={styles.headerCellActivityType}>
+            <FormattedMessage id="AuditLogList.column.activity-type" />
+          </CardTable.HeaderCell>
+          {showActor ? (
+            <CardTable.HeaderCell className={styles.headerCellUser}>
+              <FormattedMessage id="AuditLogList.column.target-user" />
+            </CardTable.HeaderCell>
+          ) : null}
+          <CardTable.HeaderCell className={styles.headerCellCreatedAt}>
+            <button
+              className={styles.sortButton}
+              onClick={onClickSortHeader}
+              type="button"
+            >
+              <FormattedMessage id="AuditLogList.column.created-at" />
+              <SortIcon className={styles.sortIcon} />
+            </button>
+          </CardTable.HeaderCell>
+          <CardTable.HeaderCell
+            className={styles.headerCellChevron}
+            aria-hidden={true}
+          />
+        </CardTable.Header>
 
-          {/* Shimmer rows while loading */}
-          {loading
-            ? Array.from({ length: SHIMMER_ROW_COUNT }).map((_, i) => (
-                <div key={i} className={styles.shimmerRow}>
-                  <div
-                    className={cn(
-                      styles.shimmerCell,
-                      showActor ? styles.shimmerActor : styles.shimmerUser
-                    )}
-                  />
-                  <div
-                    className={cn(
-                      styles.shimmerCell,
-                      styles.shimmerActivityType
-                    )}
-                  />
-                  {showActor ? (
-                    <div
-                      className={cn(styles.shimmerCell, styles.shimmerUser)}
-                    />
-                  ) : null}
-                  <div
-                    className={cn(styles.shimmerCell, styles.shimmerCreatedAt)}
-                  />
-                  <div
-                    className={cn(styles.shimmerCell, styles.shimmerChevron)}
-                  />
-                </div>
-              ))
-            : items.map((item) => {
-                const detailHref = `/project/${appID}/audit-log/${item.id}/details`;
-                const detailState: any = { searchParams };
-                const userHref =
-                  item.userID != null
-                    ? `/project/${appID}/user-management/users/${item.userID}/details#logs`
-                    : null;
+        {/* Shimmer rows while loading */}
+        {loading
+          ? Array.from({ length: SHIMMER_ROW_COUNT }).map((_, i) => (
+              <CardTable.Row key={i} className={styles.shimmerRow}>
+                <div
+                  className={cn(
+                    styles.shimmerCell,
+                    showActor ? styles.shimmerActor : styles.shimmerUser
+                  )}
+                />
+                <div
+                  className={cn(styles.shimmerCell, styles.shimmerActivityType)}
+                />
+                {showActor ? (
+                  <div className={cn(styles.shimmerCell, styles.shimmerUser)} />
+                ) : null}
+                <div
+                  className={cn(styles.shimmerCell, styles.shimmerCreatedAt)}
+                />
+                <div
+                  className={cn(styles.shimmerCell, styles.shimmerChevron)}
+                />
+              </CardTable.Row>
+            ))
+          : items.map((item) => {
+              const detailHref = `/project/${appID}/audit-log/${item.id}/details`;
+              const detailState: any = { searchParams };
+              const userHref =
+                item.userID != null
+                  ? `/project/${appID}/user-management/users/${item.userID}/details#logs`
+                  : null;
 
-                const userCell = (
-                  <div className={styles.cellUser}>
-                    {userHref != null ? (
-                      <Link className={styles.cellUserLink} to={userHref}>
-                        <UserCellContent
-                          primary={item.userPrimary}
-                          secondary={item.userSecondary}
-                          deleted={item.userDeleted}
-                        />
-                      </Link>
-                    ) : (
+              const userCell = (
+                <CardTable.Cell className={styles.cellUser}>
+                  {userHref != null ? (
+                    <Link className={styles.cellUserLink} to={userHref}>
                       <UserCellContent
                         primary={item.userPrimary}
                         secondary={item.userSecondary}
                         deleted={item.userDeleted}
                       />
-                    )}
-                  </div>
-                );
+                    </Link>
+                  ) : (
+                    <UserCellContent
+                      primary={item.userPrimary}
+                      secondary={item.userSecondary}
+                      deleted={item.userDeleted}
+                    />
+                  )}
+                </CardTable.Cell>
+              );
 
-                return (
-                  <div key={item.id} className={styles.tableRow}>
-                    {showActor ? (
-                      <div className={styles.cellActor}>
-                        <AuditLogActorLabel
-                          appID={appID}
-                          actor={item.actor}
-                          emailClassName={styles.userPrimary}
-                        />
-                      </div>
-                    ) : (
-                      userCell
-                    )}
-                    <div className={styles.cellActivityType}>
-                      <Link
-                        className={styles.activityTypeLink}
-                        to={detailHref}
-                        state={detailState}
-                      >
-                        <Text size="2">{item.activityType}</Text>
-                      </Link>
-                    </div>
-                    {showActor ? userCell : null}
-                    <div className={styles.cellCreatedAt}>
-                      <Text size="2" className={styles.cellText}>
-                        {item.createdAt}
-                      </Text>
-                    </div>
-                    <div className={styles.cellChevron}>
-                      <Link to={detailHref} state={detailState}>
-                        <ChevronRightIcon
-                          className={styles.chevronIcon}
-                          width="1rem"
-                          height="1rem"
-                        />
-                      </Link>
-                    </div>
-                  </div>
-                );
-              })}
+              return (
+                <CardTable.Row
+                  key={item.id}
+                  clickable={true}
+                  onClick={(e) => {
+                    // The row's own links handle their clicks.
+                    if ((e.target as HTMLElement).closest("a") != null) {
+                      return;
+                    }
+                    navigate(detailHref, { state: detailState });
+                  }}
+                >
+                  {showActor ? (
+                    <CardTable.Cell className={styles.cellActor}>
+                      <AuditLogActorLabel
+                        appID={appID}
+                        actor={item.actor}
+                        emailClassName={styles.userPrimary}
+                      />
+                    </CardTable.Cell>
+                  ) : (
+                    userCell
+                  )}
+                  <CardTable.Cell className={styles.cellActivityType}>
+                    <Link
+                      className={styles.activityTypeLink}
+                      to={detailHref}
+                      state={detailState}
+                    >
+                      <Text size="2">{item.activityType}</Text>
+                    </Link>
+                  </CardTable.Cell>
+                  {showActor ? userCell : null}
+                  <CardTable.Cell className={styles.cellCreatedAt}>
+                    <Text size="2" className={styles.cellText}>
+                      {item.createdAt}
+                    </Text>
+                  </CardTable.Cell>
+                  <CardTable.Cell className={styles.cellChevron}>
+                    <Link to={detailHref} state={detailState}>
+                      <ChevronRightIcon
+                        className={styles.chevronIcon}
+                        width="1rem"
+                        height="1rem"
+                      />
+                    </Link>
+                  </CardTable.Cell>
+                </CardTable.Row>
+              );
+            })}
 
-          {/* Empty state row inside the table */}
-          {isEmpty ? (
-            <div className={styles.emptyRow}>
-              <Text size="2" className={styles.emptyText}>
-                <FormattedMessage id="AuditLogList.empty" />
-              </Text>
-            </div>
-          ) : null}
-        </div>
-      </div>
+        {/* Empty state row inside the table */}
+        {isEmpty ? (
+          <CardTable.Row className={styles.emptyRow}>
+            <Text size="2" className={styles.emptyText}>
+              <FormattedMessage id="AuditLogList.empty" />
+            </Text>
+          </CardTable.Row>
+        ) : null}
+      </CardTable>
 
       <PaginationWidget
         className={cn(styles.pagination, isEmpty && styles.paginationHidden)}
@@ -348,6 +353,7 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
         pageSize={pageSize}
         totalCount={totalCount}
         onChangeOffset={onChangeOffset}
+        itemType="logs"
       />
     </div>
   );

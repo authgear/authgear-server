@@ -26,6 +26,7 @@ import ShowError from "../../ShowError";
 import ScreenContent from "../../ScreenContent";
 import ScreenLayoutScrollView from "../../ScreenLayoutScrollView";
 import { Badge } from "../../components/v2/Badge/Badge";
+import { CardTable } from "../../components/v2/CardTable/CardTable";
 import {
   PortalAPIAppConfig,
   PortalAPISecretConfig,
@@ -692,56 +693,59 @@ const IntegrationsConfigurationContent: React.VFC<IntegrationsConfigurationConte
             </Heading>
           </div>
           <div className={styles.widget}>
-            <div className={styles.tableWrapper}>
-              <div className={styles.table}>
-                <div className={styles.tableHeader}>
-                  <div className={styles.headerCellAddon}>
-                    <FormattedMessage id="IntegrationsConfigurationScreen.add-on" />
-                  </div>
+            <CardTable
+              layout="list"
+              maxHeight="max(280px, calc(100vh - 220px))"
+              stickyHeader={true}
+              compact={true}
+            >
+              <CardTable.Header>
+                <CardTable.HeaderCell className={styles.headerCellAddon}>
+                  <FormattedMessage id="IntegrationsConfigurationScreen.add-on" />
+                </CardTable.HeaderCell>
+                {showStatusColumn ? (
+                  <CardTable.HeaderCell className={styles.headerCellStatus}>
+                    <FormattedMessage id="IntegrationsConfigurationScreen.status" />
+                  </CardTable.HeaderCell>
+                ) : null}
+                <CardTable.HeaderCell className={styles.headerCellAction}>
+                  <FormattedMessage id="IntegrationsConfigurationScreen.action" />
+                </CardTable.HeaderCell>
+              </CardTable.Header>
+              {items.map((item) => (
+                <CardTable.Row key={item.id}>
+                  <CardTable.Cell className={styles.cellAddon}>
+                    <Addon item={item} />
+                  </CardTable.Cell>
                   {showStatusColumn ? (
-                    <div className={styles.headerCellStatus}>
-                      <FormattedMessage id="IntegrationsConfigurationScreen.status" />
-                    </div>
+                    <CardTable.Cell className={styles.cellStatus}>
+                      {item.connected ? (
+                        <Badge
+                          size="1"
+                          variant="success"
+                          text={
+                            <FormattedMessage id="IntegrationsConfigurationScreen.status.connected" />
+                          }
+                        />
+                      ) : null}
+                    </CardTable.Cell>
                   ) : null}
-                  <div className={styles.headerCellAction}>
-                    <FormattedMessage id="IntegrationsConfigurationScreen.action" />
-                  </div>
-                </div>
-                {items.map((item) => (
-                  <div key={item.id} className={styles.tableRow}>
-                    <div className={styles.cellAddon}>
-                      <Addon item={item} />
-                    </div>
-                    {showStatusColumn ? (
-                      <div className={styles.cellStatus}>
-                        {item.connected ? (
-                          <Badge
-                            size="1"
-                            variant="success"
-                            text={
-                              <FormattedMessage id="IntegrationsConfigurationScreen.status.connected" />
-                            }
-                          />
-                        ) : null}
-                      </div>
-                    ) : null}
-                    <div className={styles.cellAction}>
-                      <button
-                        type="button"
-                        className={styles.action}
-                        onClick={() => onClickItemAction(item.id)}
-                      >
-                        {item.hasSavedConnection ? (
-                          <FormattedMessage id="edit" />
-                        ) : (
-                          <FormattedMessage id="connect" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+                  <CardTable.Cell className={styles.cellAction}>
+                    <button
+                      type="button"
+                      className={styles.action}
+                      onClick={() => onClickItemAction(item.id)}
+                    >
+                      {item.hasSavedConnection ? (
+                        <FormattedMessage id="edit" />
+                      ) : (
+                        <FormattedMessage id="connect" />
+                      )}
+                    </button>
+                  </CardTable.Cell>
+                </CardTable.Row>
+              ))}
+            </CardTable>
           </div>
         </ScreenContent>
 

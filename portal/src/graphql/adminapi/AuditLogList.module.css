@@ -6,51 +6,25 @@
   @apply mobile:min-h-min mobile:overflow-visible;
 }
 
-/* ── Table wrapper (scrollable) ── */
-
-.tableWrapper {
-  /* Size to content so a short list doesn't leave a tall empty box,
-     but still shrink + scroll when the rows exceed the available height. */
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-
-  border-radius: var(--radius-3);
-  border: 1px solid var(--gray-a6);
-  margin: 0 24px;
-
-  @apply mobile:flex-none mobile:min-h-min mobile:overflow-y-visible;
-}
-
-/* ── Table ── */
-/* Column min widths: 24 + 18 + 18 + 2.75 = 62.75rem */
-
-.table {
-  --user-column-width: 24rem;
+.tableFrame {
+  --user-column-width: 15rem;
   --user-column-grow: 0;
   --created-at-column-grow: 1;
   --activity-type-column-width: 18rem;
-  --row-min-height: 3.25rem;
-  --cell-padding-y: 12px;
 
-  width: max-content;
-  min-width: 100%;
+  width: auto;
+  margin: 0 24px;
+
+  @apply mobile:flex-none mobile:min-h-min;
 }
 
 /* Column min widths: 17 + 19 + 15 + 18 + 2.75 = 71.75rem */
 
 /* The user column takes the spare width, so that a full user ID fits. */
 .tableWithActor {
-  --user-column-width: 15rem;
   --user-column-grow: 1;
   --created-at-column-grow: 0;
   --activity-type-column-width: 19rem;
-
-  /* Rows with one or two lines have the same height. */
-  --row-min-height: 3.75rem;
-  --cell-padding-y: 8px;
 }
 
 /* ── Header row ── */
@@ -87,13 +61,7 @@
 .headerCellActivityType,
 .headerCellCreatedAt,
 .headerCellChevron {
-  display: flex;
-  align-items: center;
   box-sizing: border-box;
-  padding: 12px 16px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--gray-12);
   background-color: var(--gray-2);
 }
 
@@ -118,14 +86,11 @@
 .headerCellCreatedAt {
   flex: var(--created-at-column-grow) 1 0;
   min-width: 18rem;
-  padding: 0;
-  align-self: stretch;
 }
 
 .headerCellChevron {
   width: 2.75rem;
   flex-shrink: 0;
-  padding: 12px 8px;
 }
 
 /* ── Sort button inside Created At header ── */
@@ -134,17 +99,16 @@
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  align-self: stretch;
   gap: 4px;
-  background-color: var(--gray-2);
+  background-color: transparent;
   border: none;
   cursor: pointer;
-  padding: 12px 16px;
-  font-size: 14px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 20px;
   font-weight: 600;
   color: var(--gray-12);
   width: 100%;
-  min-height: 100%;
   white-space: nowrap;
 }
 
@@ -158,34 +122,6 @@
 
 /* ── Data rows ── */
 
-.tableRow {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: max-content;
-  min-width: 100%;
-  min-height: var(--row-min-height);
-}
-
-.tableRow::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background-color: var(--gray-a6);
-  pointer-events: none;
-}
-
-.tableHeader + .tableRow::before {
-  display: none;
-}
-
-.tableRow:hover {
-  background-color: var(--gray-a2);
-}
-
 .cellActor,
 .cellUser,
 .cellActivityType,
@@ -193,31 +129,11 @@
 .cellChevron {
   display: flex;
   align-items: center;
-  padding: var(--cell-padding-y) 16px;
-  font-size: 14px;
-  color: var(--gray-12);
 }
 
 .emptyRow {
-  position: relative;
-  display: flex;
-  align-items: center;
   justify-content: center;
-  width: max-content;
-  min-width: 100%;
-  min-height: 3.25rem;
   padding: 16px;
-}
-
-.emptyRow::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background-color: var(--gray-a6);
-  pointer-events: none;
 }
 
 .emptyText {
@@ -317,28 +233,7 @@
 /* ── Shimmer skeleton ── */
 
 .shimmerRow {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: max-content;
-  min-width: 100%;
-  min-height: var(--row-min-height);
   animation: shimmer-pulse 1.5s ease-in-out infinite;
-}
-
-.shimmerRow::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background-color: var(--gray-a6);
-  pointer-events: none;
-}
-
-.tableHeader + .shimmerRow::before {
-  display: none;
 }
 
 @keyframes shimmer-pulse {
@@ -387,8 +282,7 @@
 /* ── Pagination ── */
 
 .pagination {
-  align-self: flex-end;
-  margin: 12px 24px;
+  padding: 12px 24px 16px;
 }
 
 .paginationHidden {

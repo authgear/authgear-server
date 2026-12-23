@@ -427,7 +427,12 @@ const SupportedLanguagesList: React.VFC<SupportedLanguagesListProps> =
           </div>
         </div>
 
-        <CardTable>
+        <CardTable
+          layout="embedded"
+          maxHeight="295px"
+          stickyHeader={true}
+          compact={true}
+        >
           <CardTable.Header>
             <CardTable.HeaderCell className={styles.colLanguage}>
               <FormattedMessage id="LanguagesConfigurationScreen.supportedLanguages.column.language" />

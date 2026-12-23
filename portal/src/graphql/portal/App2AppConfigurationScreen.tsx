@@ -57,7 +57,12 @@ function App2AppConfigurationScreenLoaded(props: {
         <Text as="p" size="2" className={styles.tableDescription}>
           <FormattedMessage id="App2AppConfigurationScreen.table.description" />
         </Text>
-        <CardTable>
+        <CardTable
+          layout="list"
+          maxHeight="max(280px, calc(100vh - 280px))"
+          stickyHeader={true}
+          compact={true}
+        >
           <CardTable.Header>
             <CardTable.HeaderCell className={styles.colName}>
               <FormattedMessage id="App2AppConfigurationScreen.columns.name" />

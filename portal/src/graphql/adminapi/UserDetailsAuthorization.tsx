@@ -11,6 +11,7 @@ import { Authorization, AuthorizedScope, OAuthClientConfig } from "../../types";
 import { useDeleteAuthorizationMutation } from "./mutations/deleteAuthorizationMutation";
 import { ConfirmationDialog } from "../../components/v2/ConfirmationDialog/ConfirmationDialog";
 import { Callout } from "../../components/v2/Callout/Callout";
+import { CardTable } from "../../components/v2/CardTable/CardTable";
 import { DynamicClientListItem } from "../../components/dynamic-clients/DynamicClientList";
 import {
   AuthorizationDetails,
@@ -262,123 +263,125 @@ const UserDetailsAuthorization: React.VFC<Props> =
               text={<FormattedMessage id="UserDetails.authorization.empty" />}
             />
           ) : (
-            <div className={styles.tableContainer}>
-              <div className={styles.table}>
-                <div className={styles.tableHeader}>
-                  <div className={styles.clientColumn}>
-                    <FormattedMessage id="UserDetails.authorization.client-name" />
-                  </div>
-                  <div className={styles.scopeColumn}>
-                    <FormattedMessage id="UserDetails.authorization.scopes" />
-                  </div>
-                  <div className={styles.createdAtColumn}>
-                    <FormattedMessage id="UserDetails.authorization.created-at" />
-                  </div>
-                  <div className={styles.actionColumn} aria-hidden={true} />
-                </div>
-                {authzListItems.map((item) => (
-                  <div
-                    className={styles.tableRow}
-                    key={item.details.authorization.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setDetailsItem(item.details)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setDetailsItem(item.details);
-                      }
-                    }}
-                  >
-                    <div className={styles.clientColumn}>
-                      <Tooltip
-                        content={renderToString(
-                          "UserDetails.session.clientID.tooltip.message",
-                          { clientID: item.details.authorization.clientID }
-                        )}
-                      >
-                        <span className={styles.clientName}>
-                          {item.details.clientName}
-                        </span>
-                      </Tooltip>
-                    </div>
-                    <div className={styles.scopeColumn}>
-                      {item.details.hasFullUserInfo ||
-                      item.details.authorizedPermissionScopes.length > 0 ? (
-                        <div className={styles.scopeList}>
-                          {item.details.hasFullUserInfo ? (
-                            <Text size="2">
-                              <FormattedMessage id="UserDetails.authorization.scopes.full-userinfo" />
-                            </Text>
-                          ) : null}
-                          {item.details.authorizedPermissionScopes
-                            .slice(0, VISIBLE_SCOPE_BADGES)
-                            .map((authorized) => (
-                              <Badge
-                                key={scopeEntryKey(authorized)}
-                                color="gray"
-                                radius="small"
-                                className={styles.scopeBadge}
-                              >
-                                {authorized.scope}
-                              </Badge>
-                            ))}
-                          {item.details.authorizedPermissionScopes.length >
-                          VISIBLE_SCOPE_BADGES ? (
+            <CardTable
+              layout="embedded"
+              maxHeight="295px"
+              stickyHeader={true}
+              compact={true}
+            >
+              <CardTable.Header>
+                <CardTable.HeaderCell className={styles.clientColumn}>
+                  <FormattedMessage id="UserDetails.authorization.client-name" />
+                </CardTable.HeaderCell>
+                <CardTable.HeaderCell className={styles.scopeColumn}>
+                  <FormattedMessage id="UserDetails.authorization.scopes" />
+                </CardTable.HeaderCell>
+                <CardTable.HeaderCell className={styles.createdAtColumn}>
+                  <FormattedMessage id="UserDetails.authorization.created-at" />
+                </CardTable.HeaderCell>
+                <CardTable.HeaderCell
+                  className={styles.actionColumn}
+                  aria-hidden={true}
+                />
+              </CardTable.Header>
+              {authzListItems.map((item) => (
+                <CardTable.Row
+                  clickable={true}
+                  key={item.details.authorization.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setDetailsItem(item.details)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setDetailsItem(item.details);
+                    }
+                  }}
+                >
+                  <CardTable.Cell className={styles.clientColumn}>
+                    <Tooltip
+                      content={renderToString(
+                        "UserDetails.session.clientID.tooltip.message",
+                        { clientID: item.details.authorization.clientID }
+                      )}
+                    >
+                      <span className={styles.clientName}>
+                        {item.details.clientName}
+                      </span>
+                    </Tooltip>
+                  </CardTable.Cell>
+                  <CardTable.Cell className={styles.scopeColumn}>
+                    {item.details.hasFullUserInfo ||
+                    item.details.authorizedPermissionScopes.length > 0 ? (
+                      <div className={styles.scopeList}>
+                        {item.details.hasFullUserInfo ? (
+                          <Text size="2">
+                            <FormattedMessage id="UserDetails.authorization.scopes.full-userinfo" />
+                          </Text>
+                        ) : null}
+                        {item.details.authorizedPermissionScopes
+                          .slice(0, VISIBLE_SCOPE_BADGES)
+                          .map((authorized) => (
                             <Badge
+                              key={scopeEntryKey(authorized)}
                               color="gray"
                               radius="small"
-                              variant="outline"
+                              className={styles.scopeBadge}
                             >
-                              <FormattedMessage
-                                id="UserDetails.authorization.scopes.more"
-                                values={{
-                                  count:
-                                    item.details.authorizedPermissionScopes
-                                      .length - VISIBLE_SCOPE_BADGES,
-                                }}
-                              />
+                              {authorized.scope}
                             </Badge>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <Text size="2" color="gray">
-                          <FormattedMessage id="UserDetails.authorization.scopes.none" />
-                        </Text>
+                          ))}
+                        {item.details.authorizedPermissionScopes.length >
+                        VISIBLE_SCOPE_BADGES ? (
+                          <Badge color="gray" radius="small" variant="outline">
+                            <FormattedMessage
+                              id="UserDetails.authorization.scopes.more"
+                              values={{
+                                count:
+                                  item.details.authorizedPermissionScopes
+                                    .length - VISIBLE_SCOPE_BADGES,
+                              }}
+                            />
+                          </Badge>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <Text size="2" color="gray">
+                        <FormattedMessage id="UserDetails.authorization.scopes.none" />
+                      </Text>
+                    )}
+                  </CardTable.Cell>
+                  <CardTable.Cell className={styles.createdAtColumn}>
+                    {item.createdAt}
+                  </CardTable.Cell>
+                  <CardTable.Cell
+                    className={styles.actionColumn}
+                    // Stop the row's click-to-open so the action buttons
+                    // do only what they say.
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    <Tooltip
+                      content={renderToString(
+                        "UserDetails.authorization.action.revoke-access"
                       )}
-                    </div>
-                    <div className={styles.createdAtColumn}>
-                      {item.createdAt}
-                    </div>
-                    <div
-                      className={styles.actionColumn}
-                      // Stop the row's click-to-open so the action buttons
-                      // do only what they say.
-                      onClick={(e) => e.stopPropagation()}
-                      onKeyDown={(e) => e.stopPropagation()}
                     >
-                      <Tooltip
-                        content={renderToString(
+                      <IconButton
+                        variant="ghost"
+                        color="gray"
+                        size="2"
+                        aria-label={renderToString(
                           "UserDetails.authorization.action.revoke-access"
                         )}
+                        onClick={item.remove}
                       >
-                        <IconButton
-                          variant="ghost"
-                          color="gray"
-                          size="2"
-                          aria-label={renderToString(
-                            "UserDetails.authorization.action.revoke-access"
-                          )}
-                          onClick={item.remove}
-                        >
-                          <CrossCircledIcon width="1rem" height="1rem" />
-                        </IconButton>
-                      </Tooltip>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+                        <CrossCircledIcon width="1rem" height="1rem" />
+                      </IconButton>
+                    </Tooltip>
+                  </CardTable.Cell>
+                </CardTable.Row>
+              ))}
+            </CardTable>
           )}
         </div>
         {confirmDialogProps ? (

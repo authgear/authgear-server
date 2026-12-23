@@ -89,6 +89,7 @@ const ClientRow: React.VFC<ClientRowProps> = function ClientRow({
 
   return (
     <CardTable.Row
+      clickable={true}
       className={styles.clientRow}
       role="button"
       tabIndex={0}
@@ -167,7 +168,14 @@ export const DynamicClientList: React.VFC<DynamicClientListProps> =
 
     return (
       <div className={cn(className, styles.listRoot)}>
-        <CardTable>
+        <CardTable
+          layout="list"
+          maxHeight="max(280px, calc(100vh - 280px))"
+          stickyHeader={true}
+          stickyFirstColumn={true}
+          compact={true}
+          scrollResetKey={pagination.offset}
+        >
           <CardTable.Header>
             <CardTable.HeaderCell className={styles.colName}>
               <FormattedMessage id="DynamicClientList.columns.name" />
@@ -198,7 +206,11 @@ export const DynamicClientList: React.VFC<DynamicClientListProps> =
             />
           ))}
         </CardTable>
-        <PaginationWidget className={styles.paginator} {...pagination} />
+        <PaginationWidget
+          className={styles.paginator}
+          itemType="clients"
+          {...pagination}
+        />
       </div>
     );
   };

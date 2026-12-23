@@ -51,7 +51,12 @@ function SAMLCertificatesTable({
   onActivate,
 }: SAMLCertificatesTableProps): React.ReactElement {
   return (
-    <CardTable>
+    <CardTable
+      layout="embedded"
+      maxHeight="295px"
+      stickyHeader={true}
+      compact={true}
+    >
       <CardTable.Header>
         <CardTable.HeaderCell className={styles.colFingerprint}>
           <FormattedMessage id="EditSAMLCertificateForm.certificates.column.fingerprint" />

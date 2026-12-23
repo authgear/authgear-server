@@ -15,6 +15,7 @@ import type { DynamicClients } from "./UserDetailsAuthorization";
 import Link from "../../Link";
 import { ConfirmationDialog } from "../../components/v2/ConfirmationDialog/ConfirmationDialog";
 import { Callout } from "../../components/v2/Callout/Callout";
+import { CardTable } from "../../components/v2/CardTable/CardTable";
 
 interface RevokeConfirmationDialogProps {
   isHidden: boolean;
@@ -162,94 +163,94 @@ const UserDetailsSession: React.VFC<Props> = function UserDetailsSession(
           />
         ) : (
           <>
-            <div className={styles.tableContainer}>
-              <div className={styles.table}>
-                <div className={styles.tableHeader}>
-                  <div className={styles.deviceColumn}>
-                    <FormattedMessage id="UserDetails.session.devices" />
-                  </div>
-                  <div className={styles.clientColumn}>
-                    <FormattedMessage id="UserDetails.session.clientID" />
-                  </div>
-                  <div className={styles.ipColumn}>
-                    <FormattedMessage id="UserDetails.session.ip-address" />
-                  </div>
-                  <div className={styles.activityColumn}>
-                    <FormattedMessage id="UserDetails.session.last-activity" />
-                  </div>
-                  <div className={styles.actionColumn} aria-hidden={true} />
-                </div>
-                {sessionListItems.map((item, index) => {
-                  const client = oauthClients.find(
-                    (candidate) => candidate.client_id === item.clientID
-                  );
-                  const deviceName = item.displayName || item.userAgent || null;
-                  return (
-                    <div
-                      className={styles.tableRow}
-                      key={`${item.clientID}-${index}`}
-                    >
-                      <div className={styles.deviceColumn}>
-                        {deviceName != null ? (
-                          deviceName
-                        ) : (
-                          <Text
-                            size="2"
-                            color="gray"
-                            className={styles.unknown}
-                          >
-                            <FormattedMessage id="UserDetails.session.devices.unknown" />
-                          </Text>
-                        )}
-                      </div>
-                      <div className={styles.clientColumn}>
-                        {client != null ? (
-                          <Tooltip
-                            content={renderToString(
-                              "UserDetails.session.clientID.tooltip.message",
-                              { clientID: item.clientID }
-                            )}
-                          >
-                            <Link
-                              to={`/project/${appID}/configuration/apps/${item.clientID}/edit`}
-                              className={styles.clientID}
-                            >
-                              {client.name}
-                            </Link>
-                          </Tooltip>
-                        ) : (
-                          dynamicClients.get(item.clientID)?.name ??
-                          item.clientID
-                        )}
-                      </div>
-                      <div className={styles.ipColumn}>{item.ipAddress}</div>
-                      <div className={styles.activityColumn}>
-                        {item.lastActivity}
-                      </div>
-                      <div className={styles.actionColumn}>
+            <CardTable
+              layout="embedded"
+              maxHeight="295px"
+              stickyHeader={true}
+              compact={true}
+            >
+              <CardTable.Header>
+                <CardTable.HeaderCell className={styles.deviceColumn}>
+                  <FormattedMessage id="UserDetails.session.devices" />
+                </CardTable.HeaderCell>
+                <CardTable.HeaderCell className={styles.clientColumn}>
+                  <FormattedMessage id="UserDetails.session.clientID" />
+                </CardTable.HeaderCell>
+                <CardTable.HeaderCell className={styles.ipColumn}>
+                  <FormattedMessage id="UserDetails.session.ip-address" />
+                </CardTable.HeaderCell>
+                <CardTable.HeaderCell className={styles.activityColumn}>
+                  <FormattedMessage id="UserDetails.session.last-activity" />
+                </CardTable.HeaderCell>
+                <CardTable.HeaderCell
+                  className={styles.actionColumn}
+                  aria-hidden={true}
+                />
+              </CardTable.Header>
+              {sessionListItems.map((item, index) => {
+                const client = oauthClients.find(
+                  (candidate) => candidate.client_id === item.clientID
+                );
+                const deviceName = item.displayName || item.userAgent || null;
+                return (
+                  <CardTable.Row key={`${item.clientID}-${index}`}>
+                    <CardTable.Cell className={styles.deviceColumn}>
+                      {deviceName != null ? (
+                        deviceName
+                      ) : (
+                        <Text size="2" color="gray" className={styles.unknown}>
+                          <FormattedMessage id="UserDetails.session.devices.unknown" />
+                        </Text>
+                      )}
+                    </CardTable.Cell>
+                    <CardTable.Cell className={styles.clientColumn}>
+                      {client != null ? (
                         <Tooltip
                           content={renderToString(
-                            "UserDetails.session.action.terminate-session"
+                            "UserDetails.session.clientID.tooltip.message",
+                            { clientID: item.clientID }
                           )}
                         >
-                          <IconButton
-                            variant="ghost"
-                            color="gray"
-                            size="2"
-                            aria-label={renderToString(
-                              "UserDetails.session.action.terminate-session"
-                            )}
-                            onClick={item.revoke}
+                          <Link
+                            to={`/project/${appID}/configuration/apps/${item.clientID}/edit`}
+                            className={styles.clientID}
                           >
-                            <CrossCircledIcon width="1rem" height="1rem" />
-                          </IconButton>
+                            {client.name}
+                          </Link>
                         </Tooltip>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+                      ) : (
+                        dynamicClients.get(item.clientID)?.name ?? item.clientID
+                      )}
+                    </CardTable.Cell>
+                    <CardTable.Cell className={styles.ipColumn}>
+                      {item.ipAddress}
+                    </CardTable.Cell>
+                    <CardTable.Cell className={styles.activityColumn}>
+                      {item.lastActivity}
+                    </CardTable.Cell>
+                    <CardTable.Cell className={styles.actionColumn}>
+                      <Tooltip
+                        content={renderToString(
+                          "UserDetails.session.action.terminate-session"
+                        )}
+                      >
+                        <IconButton
+                          variant="ghost"
+                          color="gray"
+                          size="2"
+                          aria-label={renderToString(
+                            "UserDetails.session.action.terminate-session"
+                          )}
+                          onClick={item.revoke}
+                        >
+                          <CrossCircledIcon width="1rem" height="1rem" />
+                        </IconButton>
+                      </Tooltip>
+                    </CardTable.Cell>
+                  </CardTable.Row>
+                );
+              })}
+            </CardTable>
             <Button
               className={styles.revokeAllButton}
               size="2"

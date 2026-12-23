@@ -701,7 +701,12 @@ const CustomDomainListContent: React.VFC<CustomDomainListContentProps> =
               </span>
             }
           >
-            <CardTable>
+            <CardTable
+              layout="embedded"
+              maxHeight="295px"
+              stickyHeader={true}
+              compact={true}
+            >
               <CardTable.Header>
                 <CardTable.HeaderCell className={styles.colDomain}>
                   <FormattedMessage id="CustomDomainListScreen.domain-list.header.domain" />

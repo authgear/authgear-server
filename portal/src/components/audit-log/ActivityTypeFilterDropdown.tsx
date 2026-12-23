@@ -82,6 +82,11 @@ export const ActivityTypeFilterDropdown: React.VFC<ActivityTypeFilterDropdownPro
     const { renderToString } = useContext(MessageContext);
     const [open, setOpen] = useState(false);
     const [searchValue, setSearchValue] = useState("");
+    // Snapshot of selected items captured when the popover opens so toggling
+    // checkboxes does not reorder the list or shift items under the cursor.
+    const [pinnedSelectedTypes, setPinnedSelectedTypes] = useState<
+      AuditLogActivityType[]
+    >([]);
     const [expandedGroupIds, setExpandedGroupIds] = useState<
       Set<ActivityTypeCategoryGroupId>
     >(new Set());
@@ -158,25 +163,27 @@ export const ActivityTypeFilterDropdown: React.VFC<ActivityTypeFilterDropdownPro
         });
     }, [availableActivityTypes, renderToString, searchValue]);
 
-    const selectedSubcategoryIds = useMemo(() => {
-      if (value.length === 0) {
+    const pinnedSelectedSubcategoryIds = useMemo(() => {
+      if (pinnedSelectedTypes.length === 0) {
         return new Set<ActivityTypeSubcategoryId>();
       }
       return new Set(
-        value.map((activityType) => getActivityTypeSubcategory(activityType))
+        pinnedSelectedTypes.map((activityType) =>
+          getActivityTypeSubcategory(activityType)
+        )
       );
-    }, [value]);
+    }, [pinnedSelectedTypes]);
 
-    const selectedGroupIds = useMemo(() => {
-      if (selectedSubcategoryIds.size === 0) {
+    const pinnedSelectedGroupIds = useMemo(() => {
+      if (pinnedSelectedSubcategoryIds.size === 0) {
         return new Set<ActivityTypeCategoryGroupId>();
       }
       return new Set(
-        [...selectedSubcategoryIds].map((subcategoryId) =>
+        [...pinnedSelectedSubcategoryIds].map((subcategoryId) =>
           getActivityTypeCategoryGroup(subcategoryId)
         )
       );
-    }, [selectedSubcategoryIds]);
+    }, [pinnedSelectedSubcategoryIds]);
 
     const desiredExpansion = useMemo<{
       groupIds: Set<ActivityTypeCategoryGroupId>;
@@ -198,10 +205,13 @@ export const ActivityTypeFilterDropdown: React.VFC<ActivityTypeFilterDropdownPro
         };
       }
 
-      if (selectedGroupIds.size > 0 && selectedSubcategoryIds.size > 0) {
+      if (
+        pinnedSelectedGroupIds.size > 0 &&
+        pinnedSelectedSubcategoryIds.size > 0
+      ) {
         return {
-          groupIds: selectedGroupIds,
-          subcategoryIds: selectedSubcategoryIds,
+          groupIds: pinnedSelectedGroupIds,
+          subcategoryIds: pinnedSelectedSubcategoryIds,
         };
       }
 
@@ -212,8 +222,8 @@ export const ActivityTypeFilterDropdown: React.VFC<ActivityTypeFilterDropdownPro
     }, [
       open,
       searchValue,
-      selectedGroupIds,
-      selectedSubcategoryIds,
+      pinnedSelectedGroupIds,
+      pinnedSelectedSubcategoryIds,
       groupSections,
     ]);
 
@@ -279,23 +289,28 @@ export const ActivityTypeFilterDropdown: React.VFC<ActivityTypeFilterDropdownPro
       [onChange]
     );
 
-    const onOpenChange = useCallback((nextOpen: boolean) => {
-      setOpen(nextOpen);
-      if (!nextOpen) {
-        setSearchValue("");
-      }
-    }, []);
+    const onOpenChange = useCallback(
+      (nextOpen: boolean) => {
+        setOpen(nextOpen);
+        if (nextOpen) {
+          setPinnedSelectedTypes(value);
+        } else {
+          setSearchValue("");
+        }
+      },
+      [value]
+    );
 
     const hasSelection = value.length > 0;
 
-    const selectedOptions = useMemo<ActivityTypeOption[]>(() => {
-      return value
+    const pinnedSelectedOptions = useMemo<ActivityTypeOption[]>(() => {
+      return pinnedSelectedTypes
         .map((activityType) => ({
           key: activityType,
           label: renderToString("AuditLogActivityType." + activityType),
         }))
         .sort((a, b) => a.label.localeCompare(b.label));
-    }, [renderToString, value]);
+    }, [pinnedSelectedTypes, renderToString]);
 
     const renderOptions = useCallback(
       (options: ActivityTypeOption[], indentClassName: string) => {
@@ -389,7 +404,7 @@ export const ActivityTypeFilterDropdown: React.VFC<ActivityTypeFilterDropdownPro
               />
             </div>
             <div className={styles.list}>
-              {hasSelection ? (
+              {pinnedSelectedOptions.length > 0 ? (
                 <div className={styles.selectedSection}>
                   <Text
                     as="p"
@@ -399,7 +414,10 @@ export const ActivityTypeFilterDropdown: React.VFC<ActivityTypeFilterDropdownPro
                   >
                     <FormattedMessage id="AuditLogScreen.activity-types-selected-section" />
                   </Text>
-                  {renderOptions(selectedOptions, styles.itemSelectedList)}
+                  {renderOptions(
+                    pinnedSelectedOptions,
+                    styles.itemSelectedList
+                  )}
                 </div>
               ) : null}
               {groupSections.length === 0 ? (

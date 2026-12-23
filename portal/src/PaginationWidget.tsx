@@ -11,11 +11,21 @@ import { Context } from "./intl";
 import { getPaginationRenderData } from "./util/pagination";
 import styles from "./PaginationWidget.module.css";
 
+// What the rows are, for "12 users". Each has a PaginationWidget.item.* message.
+export type PaginationItemType =
+  | "users"
+  | "logs"
+  | "roles"
+  | "groups"
+  | "resources"
+  | "clients";
+
 export interface PaginationProps {
   offset: number;
   pageSize: number;
   totalCount?: number;
   onChangeOffset?: (offset: number) => void;
+  itemType?: PaginationItemType;
 }
 
 export interface PaginationWidgetProps extends PaginationProps {
@@ -24,7 +34,14 @@ export interface PaginationWidgetProps extends PaginationProps {
 
 const PaginationWidget: React.VFC<PaginationWidgetProps> =
   function PaginationWidget(props: PaginationWidgetProps) {
-    const { className, offset, pageSize, totalCount, onChangeOffset } = props;
+    const {
+      className,
+      offset,
+      pageSize,
+      totalCount,
+      onChangeOffset,
+      itemType,
+    } = props;
 
     const { renderToString } = useContext(Context);
 
@@ -86,9 +103,31 @@ const PaginationWidget: React.VFC<PaginationWidgetProps> =
     const labelPrev = renderToString("PaginationWidget.Prev");
     const labelNext = renderToString("PaginationWidget.Next");
     const labelLast = renderToString("PaginationWidget.Last");
+    const resolvedItem =
+      totalCount != null && totalCount > 0
+        ? renderToString(`PaginationWidget.item.${itemType ?? "default"}`, {
+            COUNT: totalCount,
+          })
+        : "";
+    const totalLabel =
+      totalCount != null && totalCount > 0
+        ? totalCount > pageSize
+          ? renderToString("PaginationWidget.range", {
+              START: currentOffset + 1,
+              END: Math.min(currentOffset + pageSize, totalCount),
+              TOTAL: totalCount,
+            })
+          : renderToString("PaginationWidget.total", {
+              TOTAL: totalCount,
+              ITEM: resolvedItem,
+            })
+        : null;
 
     return (
       <div className={cn(className, styles.root)}>
+        {totalLabel != null ? (
+          <span className={styles.totalCount}>{totalLabel}</span>
+        ) : null}
         <IconButton
           type="button"
           variant="ghost"

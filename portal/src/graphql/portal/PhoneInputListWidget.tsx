@@ -18,6 +18,7 @@ import {
 } from "../../components/v2/TextField/TextField";
 
 import styles from "./AuthenticationCountryCallingCodeList.module.css";
+import { CardTable } from "../../components/v2/CardTable/CardTable";
 
 export interface CountryCallingCodeListProps {
   className?: string;
@@ -319,86 +320,89 @@ const CountryCallingCodeList: React.VFC<CountryCallingCodeListProps> =
             />
           </div>
         </div>
-        <div className={styles.listWrapper}>
-          <div className={styles.table}>
-            <div className={styles.tableHeader}>
-              <div className={styles.cellSelected}>
-                <Checkbox
-                  checked={
-                    isAllSelected
-                      ? true
-                      : isPartiallySelected
-                      ? "indeterminate"
-                      : false
-                  }
-                  onCheckedChange={onSelectAllCheckedChange}
-                  disabled={disabled}
-                  aria-label={renderToString("activate")}
-                />
-              </div>
-              <div className={styles.headerCellCountry}>
-                <FormattedMessage id="LoginIDConfigurationScreen.phone.columns.country-or-area" />
-              </div>
-              <div className={styles.headerCellCode}>
-                <FormattedMessage id="LoginIDConfigurationScreen.phone.columns.code" />
-              </div>
-              <div className={styles.headerCellOrder}>
-                <FormattedMessage id="LoginIDConfigurationScreen.phone.columns.order" />
-              </div>
-              <div className={styles.headerCellPinned} aria-hidden={true} />
-            </div>
-            {filteredItems.map((item, index) => {
-              const isLastPinnedRow = index === pinnedAlpha2.length - 1;
-              return (
-                <div
-                  key={item.key}
-                  className={cn(
-                    styles.tableRow,
-                    isLastPinnedRow && styles.lastPinnedCallingCode
-                  )}
-                >
-                  <div className={styles.cellSelected}>
-                    <Checkbox
-                      checked={item.selected}
+        <CardTable
+          layout="embedded"
+          maxHeight="300px"
+          stickyHeader={true}
+          compact={true}
+        >
+          <CardTable.Header>
+            <CardTable.HeaderCell className={styles.cellSelected}>
+              <Checkbox
+                checked={
+                  isAllSelected
+                    ? true
+                    : isPartiallySelected
+                    ? "indeterminate"
+                    : false
+                }
+                onCheckedChange={onSelectAllCheckedChange}
+                disabled={disabled}
+                aria-label={renderToString("activate")}
+              />
+            </CardTable.HeaderCell>
+            <CardTable.HeaderCell className={styles.headerCellCountry}>
+              <FormattedMessage id="LoginIDConfigurationScreen.phone.columns.country-or-area" />
+            </CardTable.HeaderCell>
+            <CardTable.HeaderCell className={styles.headerCellCode}>
+              <FormattedMessage id="LoginIDConfigurationScreen.phone.columns.code" />
+            </CardTable.HeaderCell>
+            <CardTable.HeaderCell className={styles.headerCellOrder}>
+              <FormattedMessage id="LoginIDConfigurationScreen.phone.columns.order" />
+            </CardTable.HeaderCell>
+            <CardTable.HeaderCell
+              className={styles.headerCellPinned}
+              aria-hidden={true}
+            />
+          </CardTable.Header>
+          {filteredItems.map((item, index) => {
+            const isLastPinnedRow = index === pinnedAlpha2.length - 1;
+            return (
+              <CardTable.Row
+                key={item.key}
+                className={cn(isLastPinnedRow && styles.lastPinnedCallingCode)}
+              >
+                <CardTable.Cell className={styles.cellSelected}>
+                  <Checkbox
+                    checked={item.selected}
+                    disabled={item.disabled}
+                    onCheckedChange={(checked) => {
+                      if (checked === "indeterminate") {
+                        return;
+                      }
+                      onSelect(index, checked);
+                    }}
+                  />
+                </CardTable.Cell>
+                <CardTable.Cell className={styles.cellCountry}>
+                  <Text size="2">{item.displayName}</Text>
+                </CardTable.Cell>
+                <CardTable.Cell className={styles.cellCode}>
+                  <Text size="2">{item.countryCallingCode}</Text>
+                </CardTable.Cell>
+                <CardTable.Cell className={styles.cellOrder}>
+                  {item.pinned ? (
+                    <OrderButtons
                       disabled={item.disabled}
-                      onCheckedChange={(checked) => {
-                        if (checked === "indeterminate") {
-                          return;
-                        }
-                        onSelect(index, checked);
-                      }}
+                      index={index}
+                      itemCount={pinnedAlpha2.length}
+                      onSwapClicked={onSwap}
                     />
-                  </div>
-                  <div className={styles.cellCountry}>
-                    <Text size="2">{item.displayName}</Text>
-                  </div>
-                  <div className={styles.cellCode}>
-                    <Text size="2">{item.countryCallingCode}</Text>
-                  </div>
-                  <div className={styles.cellOrder}>
-                    {item.pinned ? (
-                      <OrderButtons
-                        disabled={item.disabled}
-                        index={index}
-                        itemCount={pinnedAlpha2.length}
-                        onSwapClicked={onSwap}
-                      />
-                    ) : null}
-                  </div>
-                  <div className={styles.cellPinned}>
-                    <PinButton
-                      pinned={item.pinned}
-                      disabled={item.disabled}
-                      onClick={() => {
-                        onPinClick(index, !item.pinned);
-                      }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+                  ) : null}
+                </CardTable.Cell>
+                <CardTable.Cell className={styles.cellPinned}>
+                  <PinButton
+                    pinned={item.pinned}
+                    disabled={item.disabled}
+                    onClick={() => {
+                      onPinClick(index, !item.pinned);
+                    }}
+                  />
+                </CardTable.Cell>
+              </CardTable.Row>
+            );
+          })}
+        </CardTable>
       </div>
     );
   };

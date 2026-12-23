@@ -36,14 +36,15 @@
 }
 
 .activityColumn {
-  width: 64.5%;
+  flex: 1.8 1 0;
+  min-width: 14rem;
 }
 
 .timestampColumn {
-  width: 35.5%;
+  flex: 1 1 0;
+  min-width: 12rem;
 }
 
 .pagination {
-  align-self: flex-end;
-  margin: 8px 16px 0;
+  padding: 12px 0 0;
 }

@@ -15,6 +15,7 @@ import styles from "./RolesList.module.css";
 import { Context, FormattedMessage } from "../../../intl";
 import PaginationWidget from "../../../PaginationWidget";
 import { CopyIconButton } from "../../v2/CopyIconButton/CopyIconButton";
+import { CardTable } from "../../v2/CardTable/CardTable";
 import DeleteRoleDialog, {
   DeleteRoleDialogData,
 } from "../dialog/DeleteRoleDialog";
@@ -127,33 +128,40 @@ const RolesList: React.VFC<RolesListProps> = function RolesList(props) {
 
   return (
     <div className={cn(className, styles.listRoot)}>
-      <div className={styles.tableWrapper}>
-        <div className={styles.table}>
-          <div className={styles.tableHeader}>
-            <div className={styles.tableHeaderCellName}>
-              <FormattedMessage id="RolesList.column.name" />
-            </div>
-            <div className={styles.tableHeaderCellKey}>
-              <FormattedMessage id="RolesList.column.key" />
-            </div>
-            <div className={styles.tableHeaderCellDescription}>
-              <FormattedMessage id="RolesList.column.description" />
-            </div>
-            <div className={styles.tableHeaderCellActions} />
-          </div>
-          {items.map((item) => (
-            <RoleRow
-              key={item.id}
-              item={item}
-              onDelete={onClickDeleteRole}
-              onItemClicked={onItemClicked}
-              rowActionsLabel={rowActionsLabel}
-            />
-          ))}
-        </div>
-      </div>
+      <CardTable
+        layout="list"
+        stickyHeader={true}
+        compact={true}
+        scrollResetKey={offset}
+      >
+        <CardTable.Header>
+          <CardTable.HeaderCell className={styles.tableHeaderCellName}>
+            <FormattedMessage id="RolesList.column.name" />
+          </CardTable.HeaderCell>
+          <CardTable.HeaderCell className={styles.tableHeaderCellKey}>
+            <FormattedMessage id="RolesList.column.key" />
+          </CardTable.HeaderCell>
+          <CardTable.HeaderCell className={styles.tableHeaderCellDescription}>
+            <FormattedMessage id="RolesList.column.description" />
+          </CardTable.HeaderCell>
+          <CardTable.HeaderCell className={styles.tableHeaderCellActions} />
+        </CardTable.Header>
+        {items.map((item) => (
+          <RoleRow
+            key={item.id}
+            item={item}
+            onDelete={onClickDeleteRole}
+            onItemClicked={onItemClicked}
+            rowActionsLabel={rowActionsLabel}
+          />
+        ))}
+      </CardTable>
       {!isSearch ? (
-        <PaginationWidget className={styles.paginator} {...paginationProps} />
+        <PaginationWidget
+          className={styles.paginator}
+          itemType="roles"
+          {...paginationProps}
+        />
       ) : null}
       <DeleteRoleDialog
         onDismiss={dismissDeleteRoleDialog}
@@ -191,19 +199,19 @@ function RoleRow({
   );
 
   return (
-    <div
-      className={styles.tableRow}
+    <CardTable.Row
+      clickable={true}
       role="button"
       tabIndex={0}
       onClick={onRowClick}
       onKeyDown={onRowKeyDown}
     >
-      <div className={styles.tableCellName}>
+      <CardTable.Cell className={styles.tableCellName}>
         <Text size="2" className={styles.nameText}>
           {item.name}
         </Text>
-      </div>
-      <div className={styles.tableCellKey}>
+      </CardTable.Cell>
+      <CardTable.Cell className={styles.tableCellKey}>
         <div
           className={styles.keyCell}
           onClick={(e) => e.stopPropagation()}
@@ -214,13 +222,13 @@ function RoleRow({
           </Text>
           <CopyIconButton textToCopy={item.key} />
         </div>
-      </div>
-      <div className={styles.tableCellDescription}>
+      </CardTable.Cell>
+      <CardTable.Cell className={styles.tableCellDescription}>
         <Text size="2" color="gray" className={styles.descriptionText}>
           {item.description}
         </Text>
-      </div>
-      <div
+      </CardTable.Cell>
+      <CardTable.Cell
         className={styles.tableCellActions}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
@@ -257,8 +265,8 @@ function RoleRow({
             </DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Root>
-      </div>
-    </div>
+      </CardTable.Cell>
+    </CardTable.Row>
   );
 }
 

@@ -172,6 +172,7 @@ export const UserRolesList: React.VFC<UserRolesListProps> =
         pageSize,
         totalCount,
         onChangeOffset,
+        itemType: "roles" as const,
       }),
       [isSearch, offset, pageSize, totalCount, onChangeOffset]
     );

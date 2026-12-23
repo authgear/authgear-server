@@ -16,6 +16,7 @@ import { Context, FormattedMessage } from "../../intl";
 import PaginationWidget, { PaginationProps } from "../../PaginationWidget";
 import styles from "./ResourceList.module.css";
 import { CopyIconButton } from "../v2/CopyIconButton/CopyIconButton";
+import { CardTable } from "../v2/CardTable/CardTable";
 
 interface ResourceListItem
   extends Pick<Resource, "id" | "name" | "resourceURI"> {}
@@ -63,29 +64,36 @@ export const ResourceList: React.VFC<ResourceListProps> = function ResourceList(
 
   return (
     <div className={cn(className, styles.listRoot)}>
-      <div className={styles.tableWrapper}>
-        <div className={styles.table}>
-          <div className={styles.tableHeader}>
-            <div className={styles.tableHeaderCellName}>
-              <FormattedMessage id="ResourceList.columns.name" />
-            </div>
-            <div className={styles.tableHeaderCellIdentifier}>
-              <FormattedMessage id="ResourceList.columns.identifier" />
-            </div>
-            <div className={styles.tableHeaderCellActions} />
-          </div>
-          {resources.map((resource) => (
-            <ResourceRow
-              key={resource.id}
-              resource={resource}
-              onDelete={onDelete}
-              onItemClicked={onItemClicked}
-              rowActionsLabel={renderToString("ResourceList.row-actions")}
-            />
-          ))}
-        </div>
-      </div>
-      <PaginationWidget className={styles.paginator} {...pagination} />
+      <CardTable
+        layout="list"
+        stickyHeader={true}
+        compact={true}
+        scrollResetKey={pagination.offset}
+      >
+        <CardTable.Header>
+          <CardTable.HeaderCell className={styles.tableHeaderCellName}>
+            <FormattedMessage id="ResourceList.columns.name" />
+          </CardTable.HeaderCell>
+          <CardTable.HeaderCell className={styles.tableHeaderCellIdentifier}>
+            <FormattedMessage id="ResourceList.columns.identifier" />
+          </CardTable.HeaderCell>
+          <CardTable.HeaderCell className={styles.tableHeaderCellActions} />
+        </CardTable.Header>
+        {resources.map((resource) => (
+          <ResourceRow
+            key={resource.id}
+            resource={resource}
+            onDelete={onDelete}
+            onItemClicked={onItemClicked}
+            rowActionsLabel={renderToString("ResourceList.row-actions")}
+          />
+        ))}
+      </CardTable>
+      <PaginationWidget
+        className={styles.paginator}
+        itemType="resources"
+        {...pagination}
+      />
     </div>
   );
 };
@@ -118,19 +126,19 @@ function ResourceRow({
   );
 
   return (
-    <div
-      className={styles.tableRow}
+    <CardTable.Row
+      clickable={true}
       role="button"
       tabIndex={0}
       onClick={onRowClick}
       onKeyDown={onRowKeyDown}
     >
-      <div className={styles.tableCellName}>
+      <CardTable.Cell className={styles.tableCellName}>
         <Text size="2" className={styles.resourceName}>
           {resource.name}
         </Text>
-      </div>
-      <div className={styles.tableCellIdentifier}>
+      </CardTable.Cell>
+      <CardTable.Cell className={styles.tableCellIdentifier}>
         <div
           className={styles.identifier}
           onClick={(e) => e.stopPropagation()}
@@ -141,8 +149,8 @@ function ResourceRow({
           </Text>
           <CopyIconButton textToCopy={resource.resourceURI} />
         </div>
-      </div>
-      <div
+      </CardTable.Cell>
+      <CardTable.Cell
         className={styles.tableCellActions}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.stopPropagation()}
@@ -179,7 +187,7 @@ function ResourceRow({
             </DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Root>
-      </div>
-    </div>
+      </CardTable.Cell>
+    </CardTable.Row>
   );
 }
