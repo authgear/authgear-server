@@ -10,6 +10,7 @@
   --user-column-width: 15rem;
   --user-column-grow: 0;
   --created-at-column-grow: 1;
+  --activity-type-column-width: 18rem;
 
   width: auto;
   margin: 0 24px;
@@ -17,12 +18,13 @@
   @apply mobile:flex-none mobile:min-h-min;
 }
 
-/* Column min widths: 17 + 18 + 15 + 18 + 2.75 = 70.75rem */
+/* Column min widths: 17 + 19 + 15 + 18 + 2.75 = 71.75rem */
 
 /* The user column takes the spare width, so that a full user ID fits. */
 .tableWithActor {
   --user-column-grow: 1;
   --created-at-column-grow: 0;
+  --activity-type-column-width: 19rem;
 }
 
 /* ── Header row ── */
@@ -77,7 +79,7 @@
 }
 
 .headerCellActivityType {
-  width: 18rem;
+  width: var(--activity-type-column-width);
   flex-shrink: 0;
 }
 
@@ -206,7 +208,7 @@
 }
 
 .cellActivityType {
-  width: 18rem;
+  width: var(--activity-type-column-width);
   flex-shrink: 0;
 }
 
