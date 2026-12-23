@@ -65,7 +65,10 @@ func (c *FilesystemCache) Clear() error {
 	return nil
 }
 
-func (c *FilesystemCache) Serve(r *http.Request, make func() ([]byte, error)) (handler http.Handler) {
+// Serve caches one response per origin and path.
+func (c *FilesystemCache) Serve(r *http.Request, origin HTTPOrigin, make func() ([]byte, error)) (handler http.Handler) {
+	keyOf := func(filename string) string { return string(origin) + "/" + filename }
+
 	var err error
 	var bytes []byte
 
@@ -74,7 +77,7 @@ func (c *FilesystemCache) Serve(r *http.Request, make func() ([]byte, error)) (h
 		filename := filepathutil.EscapePath(originalPath)
 
 		c.mutexForMapping.RLock()
-		mappedFilename, ok := c.mapping[filename]
+		mappedFilename, ok := c.mapping[keyOf(filename)]
 		c.mutexForMapping.RUnlock()
 
 		if ok {
@@ -91,7 +94,7 @@ func (c *FilesystemCache) Serve(r *http.Request, make func() ([]byte, error)) (h
 	filename := filepathutil.EscapePath(originalPath)
 
 	c.mutexForMapping.RLock()
-	mappedFilename, ok := c.mapping[filename]
+	mappedFilename, ok := c.mapping[keyOf(filename)]
 	c.mutexForMapping.RUnlock()
 
 	needWrite := false
@@ -122,7 +125,7 @@ func (c *FilesystemCache) Serve(r *http.Request, make func() ([]byte, error)) (h
 		}
 
 		c.mutexForMapping.Lock()
-		c.mapping[filename] = mappedFilename
+		c.mapping[keyOf(filename)] = mappedFilename
 		c.mutexForMapping.Unlock()
 	}
 

@@ -6,7 +6,7 @@ import React, {
   useState,
 } from "react";
 import cn from "classnames";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Context } from "./intl";
 import { Avatar, DropdownMenu } from "@radix-ui/themes";
 import {
@@ -23,6 +23,7 @@ import styles from "./ScreenHeader.module.css";
 import { useLogout } from "./graphql/portal/Authenticated";
 import { useCapture } from "./gtm_v2";
 import { useSettingsAnchor } from "./hook/authgear";
+import { useSystemConfig } from "./context/SystemConfigContext";
 import { Logo } from "./components/common/Logo";
 import logoStyles from "./components/common/Logo.module.css";
 import ProjectSelector from "./components/header/ProjectSelector";
@@ -95,6 +96,7 @@ const ScreenHeader: React.VFC<ScreenNavProps> = function ScreenHeader(props) {
   const { showHamburger = true } = props;
   const { renderToString } = useContext(Context);
   const capture = useCapture();
+  const { mcpEnabled } = useSystemConfig();
   const { appID } = useParams() as { appID: string };
   const { viewer } = useViewerQuery();
   const [isNavbarOpen, setIsNavbarOpen] = useState(false);
@@ -151,6 +153,11 @@ const ScreenHeader: React.VFC<ScreenNavProps> = function ScreenHeader(props) {
       console.error("Osano is not loaded");
     }
   }, []);
+
+  const navigate = useNavigate();
+  const onClickConnectAIAgent = useCallback(() => {
+    navigate("/connect-ai-agent");
+  }, [navigate]);
 
   const onClickContactUs = useCallback(() => {
     capture("header.clicked-contact_us");
@@ -325,6 +332,11 @@ const ScreenHeader: React.VFC<ScreenNavProps> = function ScreenHeader(props) {
               {hasOsano ? (
                 <DropdownMenu.Item onSelect={onClickCookiePreference}>
                   {renderToString("ScreenHeader.cookie-preference")}
+                </DropdownMenu.Item>
+              ) : null}
+              {mcpEnabled ? (
+                <DropdownMenu.Item onSelect={onClickConnectAIAgent}>
+                  {renderToString("ScreenHeader.connect-ai-agent")}
                 </DropdownMenu.Item>
               ) : null}
               <DropdownMenu.Item asChild={true}>

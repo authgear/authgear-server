@@ -73,6 +73,9 @@ const ProjectWizardScreenV2 = lazy(
 );
 const OnboardingRedirect = lazy(async () => import("./OnboardingRedirect"));
 const OAuthRedirect = lazy(async () => import("./OAuthRedirect"));
+const ConnectAIAgentScreen = lazy(
+  async () => import("./screens/connect-ai-agent/ConnectAIAgentScreen")
+);
 const AcceptAdminInvitationScreen = lazy(
   async () => import("./graphql/portal/AcceptAdminInvitationScreen")
 );
@@ -151,6 +154,16 @@ const router = createBrowserRouter([
             ),
           },
         ],
+      },
+      {
+        path: "connect-ai-agent",
+        element: (
+          <Authenticated>
+            <Suspense fallback={<ShowLoading />}>
+              <ConnectAIAgentScreen />
+            </Suspense>
+          </Authenticated>
+        ),
       },
       {
         path: "onboarding-survey",

@@ -431,6 +431,174 @@ func newSystemConfigHandler(p *deps.RequestProvider) http.Handler {
 	globalUIImplementation := environmentConfig.UIImplementation
 	globalUISettingsImplementation := environmentConfig.UISettingsImplementation
 	manager := rootProvider.Resources
+	request := p.Request
+	trustProxy := environmentConfig.TrustProxy
+	httpProto := deps.ProvideHTTPProto(request, trustProxy)
+	httpHost := deps.ProvideHTTPHost(request, trustProxy)
+	httpOrigin := httputil.MakeHTTPOrigin(httpProto, httpHost)
+	globalDatabaseCredentialsEnvironmentConfig := &environmentConfig.GlobalDatabase
+	sqlBuilder := globaldb.NewSQLBuilder(globalDatabaseCredentialsEnvironmentConfig)
+	pool := rootProvider.Database
+	databaseEnvironmentConfig := &environmentConfig.DatabaseConfig
+	handle := globaldb.NewHandle(pool, globalDatabaseCredentialsEnvironmentConfig, databaseEnvironmentConfig)
+	sqlExecutor := globaldb.NewSQLExecutor(handle)
+	controller := rootProvider.ConfigSourceController
+	configSource := deps.ProvideConfigSource(controller)
+	domainImplementationType := rootProvider.DomainImplementation
+	kubernetesConfig := rootProvider.KubernetesConfig
+	kubernetes := &service.Kubernetes{
+		KubernetesConfig: kubernetesConfig,
+		AppConfig:        appConfig,
+	}
+	configService := &service.ConfigService{
+		AppConfig:            appConfig,
+		Controller:           controller,
+		ConfigSource:         configSource,
+		DomainImplementation: domainImplementationType,
+		Kubernetes:           kubernetes,
+	}
+	clockClock := _wireSystemClockValue
+	httpClient := service.NewHTTPClient()
+	mailConfig := rootProvider.MailConfig
+	devMode := environmentConfig.DevMode
+	smtpConfig := rootProvider.SMTPConfig
+	smtpServerCredentials := deps.ProvideSMTPServerCredentials(smtpConfig)
+	dialer := mail.NewGomailDialer(smtpServerCredentials)
+	sender := &mail.Sender{
+		GomailDialer: dialer,
+	}
+	smtpService := &smtp.Service{
+		DevMode:    devMode,
+		MailSender: sender,
+	}
+	requestOriginProvider := &endpoint.RequestOriginProvider{
+		HTTPHost:  httpHost,
+		HTTPProto: httpProto,
+	}
+	endpointsProvider := &endpoint.EndpointsProvider{
+		OriginProvider: requestOriginProvider,
+	}
+	defaultLanguageTag := _wireDefaultLanguageTagValue
+	supportedLanguageTags := _wireSupportedLanguageTagsValue
+	resolver := &template.Resolver{
+		Resources:             manager,
+		DefaultLanguageTag:    defaultLanguageTag,
+		SupportedLanguageTags: supportedLanguageTags,
+	}
+	engine := &template.Engine{
+		Resolver: resolver,
+	}
+	adminAPIConfig := rootProvider.AdminAPIConfig
+	adder := &authz.Adder{
+		Clock: clockClock,
+	}
+	appHostSuffixes := environmentConfig.AppHostSuffixes
+	domainService := &service.DomainService{
+		Clock:          clockClock,
+		DomainConfig:   configService,
+		SQLBuilder:     sqlBuilder,
+		SQLExecutor:    sqlExecutor,
+		GlobalDatabase: handle,
+	}
+	defaultDomainService := &service.DefaultDomainService{
+		AppHostSuffixes: appHostSuffixes,
+		AppConfig:       appConfig,
+		Domains:         domainService,
+	}
+	adminAPIService := &service.AdminAPIService{
+		AuthgearConfig: authgearConfig,
+		AdminAPIConfig: adminAPIConfig,
+		ConfigSource:   configSource,
+		AuthzAdder:     adder,
+		DefaultDomains: defaultDomainService,
+	}
+	collaboratorService := &service.CollaboratorService{
+		Clock:          clockClock,
+		SQLBuilder:     sqlBuilder,
+		SQLExecutor:    sqlExecutor,
+		HTTPClient:     httpClient,
+		GlobalDatabase: handle,
+		MailConfig:     mailConfig,
+		SMTPService:    smtpService,
+		Endpoints:      endpointsProvider,
+		TemplateEngine: engine,
+		AdminAPI:       adminAPIService,
+		AuthgearConfig: authgearConfig,
+		AppConfigs:     configService,
+	}
+	authzService := &service.AuthzService{
+		Configs:       configService,
+		Collaborators: collaboratorService,
+	}
+	appBaseResources := deps.ProvideAppBaseResources(rootProvider)
+	storeImpl := &tutorial.StoreImpl{
+		SQLBuilder:  sqlBuilder,
+		SQLExecutor: sqlExecutor,
+	}
+	tutorialService := &tutorial.Service{
+		GlobalDatabase: handle,
+		Store:          storeImpl,
+	}
+	denoEndpoint := environmentConfig.DenoEndpoint
+	denoClientImpl := ProvideDenoClient(denoEndpoint)
+	managerFactory := &factory.ManagerFactory{
+		AppBaseResources:  appBaseResources,
+		Tutorials:         tutorialService,
+		DenoClient:        denoClientImpl,
+		Clock:             clockClock,
+		EnvironmentConfig: environmentConfig,
+		DomainService:     domainService,
+	}
+	store := &plan.Store{
+		Clock:       clockClock,
+		SQLBuilder:  sqlBuilder,
+		SQLExecutor: sqlExecutor,
+	}
+	planService := &plan2.Service{
+		GlobalDatabase: handle,
+		PlanStore:      store,
+		AppConfig:      appConfig,
+	}
+	redisPool := rootProvider.RedisPool
+	redisEnvironmentConfig := &environmentConfig.RedisConfig
+	globalRedisCredentialsEnvironmentConfig := &environmentConfig.GlobalRedis
+	globalredisHandle := globalredis.NewHandle(redisPool, redisEnvironmentConfig, globalRedisCredentialsEnvironmentConfig)
+	appSecretVisitTokenStoreImpl := &appsecret.AppSecretVisitTokenStoreImpl{
+		Redis: globalredisHandle,
+	}
+	testerStore := &tester.TesterStore{
+		Redis: globalredisHandle,
+	}
+	samlEnvironmentConfig := environmentConfig.SAML
+	configsourceStore := &configsource.Store{
+		SQLBuilder:  sqlBuilder,
+		SQLExecutor: sqlExecutor,
+	}
+	appService := &service.AppService{
+		SQLBuilder:               sqlBuilder,
+		SQLExecutor:              sqlExecutor,
+		GlobalDatabase:           handle,
+		AppConfig:                appConfig,
+		AppConfigs:               configService,
+		AppAuthz:                 authzService,
+		DefaultDomains:           defaultDomainService,
+		Resources:                manager,
+		AppResMgrFactory:         managerFactory,
+		Plan:                     planService,
+		Clock:                    clockClock,
+		AppSecretVisitTokenStore: appSecretVisitTokenStoreImpl,
+		AppTesterTokenStore:      testerStore,
+		SAMLEnvironmentConfig:    samlEnvironmentConfig,
+		ConfigSourceStore:        configsourceStore,
+	}
+	resourceChecker := &mcp.ResourceChecker{
+		AuthgearConfig:            authgearConfig,
+		HTTPOrigin:                httpOrigin,
+		Apps:                      appService,
+		Database:                  pool,
+		DatabaseEnvironmentConfig: databaseEnvironmentConfig,
+		Clock:                     clockClock,
+	}
 	systemConfigProvider := &service.SystemConfigProvider{
 		AuthgearConfig:                 authgearConfig,
 		AppConfig:                      appConfig,
@@ -443,11 +611,13 @@ func newSystemConfigHandler(p *deps.RequestProvider) http.Handler {
 		GlobalUIImplementation:         globalUIImplementation,
 		GlobalUISettingsImplementation: globalUISettingsImplementation,
 		Resources:                      manager,
+		MCPResourceChecker:             resourceChecker,
 	}
 	filesystemCache := rootProvider.FilesystemCache
 	systemConfigHandler := &transport.SystemConfigHandler{
 		SystemConfig:    systemConfigProvider,
 		FilesystemCache: filesystemCache,
+		HTTPOrigin:      httpOrigin,
 	}
 	return systemConfigHandler
 }

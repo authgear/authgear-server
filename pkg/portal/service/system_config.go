@@ -12,12 +12,19 @@ import (
 	portalresource "github.com/authgear/authgear-server/pkg/portal/resource"
 	"github.com/authgear/authgear-server/pkg/util/intl"
 	"github.com/authgear/authgear-server/pkg/util/resource"
+	"github.com/authgear/authgear-server/pkg/util/slogutil"
 	"github.com/authgear/authgear-server/pkg/util/timeutil"
 	"github.com/authgear/authgear-server/pkg/version"
 )
 
 type ResourceManager interface {
 	Read(ctx context.Context, desc resource.Descriptor, view resource.View) (any, error)
+}
+
+var SystemConfigLogger = slogutil.NewLogger("system-config")
+
+type SystemConfigMCPResourceChecker interface {
+	IsResourceRegistered(ctx context.Context) (bool, error)
 }
 
 type SystemConfigProvider struct {
@@ -32,6 +39,7 @@ type SystemConfigProvider struct {
 	GlobalUIImplementation         configlib.GlobalUIImplementation
 	GlobalUISettingsImplementation configlib.GlobalUISettingsImplementation
 	Resources                      ResourceManager
+	MCPResourceChecker             SystemConfigMCPResourceChecker
 }
 
 func (p *SystemConfigProvider) SystemConfig(ctx context.Context) (*model.SystemConfig, error) {
@@ -43,6 +51,16 @@ func (p *SystemConfigProvider) SystemConfig(ctx context.Context) (*model.SystemC
 	translations, err := p.loadJSON(ctx, portalresource.TranslationsJSON)
 	if err != nil {
 		return nil, err
+	}
+
+	// The handler caches the result per origin for the life of the process, so
+	// an origin served before `mcp setup` reports false until the portal
+	// restarts. A failed check only hides the MCP setup, rather than failing
+	// the whole portal.
+	mcpEnabled, err := p.MCPResourceChecker.IsResourceRegistered(ctx)
+	if err != nil {
+		SystemConfigLogger.GetLogger(ctx).WithError(err).Warn(ctx, "failed to check whether the MCP resource is registered")
+		mcpEnabled = false
 	}
 
 	var analyticEpoch *timeutil.Date
@@ -73,6 +91,7 @@ func (p *SystemConfigProvider) SystemConfig(ctx context.Context) (*model.SystemC
 		GTMContainerID:              p.GTMConfig.ContainerID,
 		UIImplementation:            string(p.GlobalUIImplementation),
 		UISettingsImplementation:    string(p.GlobalUISettingsImplementation),
+		MCPEnabled:                  mcpEnabled,
 	}, nil
 }
 
