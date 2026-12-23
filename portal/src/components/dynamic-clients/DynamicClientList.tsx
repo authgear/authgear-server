@@ -208,7 +208,7 @@ export const DynamicClientList: React.VFC<DynamicClientListProps> =
         </CardTable>
         <PaginationWidget
           className={styles.paginator}
-          itemLabel="clients"
+          itemType="clients"
           {...pagination}
         />
       </div>

@@ -120,7 +120,7 @@ export const ApplicationResourcesList: React.FC<ApplicationResourcesListProps> =
             </CardTable>
             <PaginationWidget
               className={styles.paginator}
-              itemLabel="resources"
+              itemType="resources"
               {...pagination}
             />
           </>

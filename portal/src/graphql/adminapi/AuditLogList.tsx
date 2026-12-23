@@ -291,7 +291,7 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
         pageSize={pageSize}
         totalCount={totalCount}
         onChangeOffset={onChangeOffset}
-        itemLabel="logs"
+        itemType="logs"
       />
     </div>
   );

@@ -2,7 +2,9 @@ import React from "react";
 import { Spinner, Text } from "@radix-ui/themes";
 import styles from "./RolesAndGroupsBaseList.module.css";
 import cn from "classnames";
-import PaginationWidget from "../../../../PaginationWidget";
+import PaginationWidget, {
+  PaginationItemType,
+} from "../../../../PaginationWidget";
 import { CardTable } from "../../../v2/CardTable/CardTable";
 
 export interface RolesAndGroupsListColumn {
@@ -20,7 +22,7 @@ interface PaginationProps {
   pageSize: number;
   totalCount?: number;
   onChangeOffset?: (offset: number) => void;
-  itemLabel?: string;
+  itemType?: PaginationItemType;
 }
 
 interface RolesAndGroupsBaseListProps<T> {

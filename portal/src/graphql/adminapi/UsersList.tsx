@@ -538,9 +538,7 @@ const UsersList: React.VFC<UsersListProps> = function UsersList(props) {
             pageSize={pageSize}
             totalCount={totalCount}
             onChangeOffset={onChangeOffset}
-            itemLabel={renderToString("PaginationWidget.item.users", {
-              COUNT: totalCount ?? 0,
-            })}
+            itemType="users"
           />
         ) : null}
       </div>

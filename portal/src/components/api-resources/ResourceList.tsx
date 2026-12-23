@@ -91,7 +91,7 @@ export const ResourceList: React.VFC<ResourceListProps> = function ResourceList(
       </CardTable>
       <PaginationWidget
         className={styles.paginator}
-        itemLabel="resources"
+        itemType="resources"
         {...pagination}
       />
     </div>

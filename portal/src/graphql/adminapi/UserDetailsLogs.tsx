@@ -430,7 +430,7 @@ const UserDetailsLogs: React.VFC<UserDetailsLogsProps> =
                   pageSize={LOG_PAGE_SIZE}
                   totalCount={totalCount}
                   onChangeOffset={onChangeOffset}
-                  itemLabel="logs"
+                  itemType="logs"
                 />
               </>
             )}

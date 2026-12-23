@@ -983,9 +983,7 @@ const FraudProtectionLogsTab: React.VFC = function FraudProtectionLogsTab() {
           pageSize={PAGE_SIZE}
           totalCount={totalCount}
           onChangeOffset={onChangeOffset}
-          itemLabel={renderToString("PaginationWidget.item.logs", {
-            COUNT: totalCount,
-          })}
+          itemType="logs"
         />
       ) : null}
 

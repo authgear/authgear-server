@@ -11,23 +11,21 @@ import { Context } from "./intl";
 import { getPaginationRenderData } from "./util/pagination";
 import styles from "./PaginationWidget.module.css";
 
-const KNOWN_ITEM_KEYS = new Set([
-  "default",
-  "users",
-  "logs",
-  "roles",
-  "groups",
-  "resources",
-  "scopes",
-  "clients",
-]);
+// What the rows are, for "12 users". Each has a PaginationWidget.item.* message.
+export type PaginationItemType =
+  | "users"
+  | "logs"
+  | "roles"
+  | "groups"
+  | "resources"
+  | "clients";
 
 export interface PaginationProps {
   offset: number;
   pageSize: number;
   totalCount?: number;
   onChangeOffset?: (offset: number) => void;
-  itemLabel?: string;
+  itemType?: PaginationItemType;
 }
 
 export interface PaginationWidgetProps extends PaginationProps {
@@ -42,7 +40,7 @@ const PaginationWidget: React.VFC<PaginationWidgetProps> =
       pageSize,
       totalCount,
       onChangeOffset,
-      itemLabel,
+      itemType,
     } = props;
 
     const { renderToString } = useContext(Context);
@@ -107,14 +105,9 @@ const PaginationWidget: React.VFC<PaginationWidgetProps> =
     const labelLast = renderToString("PaginationWidget.Last");
     const resolvedItem =
       totalCount != null && totalCount > 0
-        ? itemLabel != null && KNOWN_ITEM_KEYS.has(itemLabel)
-          ? renderToString(`PaginationWidget.item.${itemLabel}`, {
-              COUNT: totalCount,
-            })
-          : itemLabel ??
-            renderToString("PaginationWidget.item.default", {
-              COUNT: totalCount,
-            })
+        ? renderToString(`PaginationWidget.item.${itemType ?? "default"}`, {
+            COUNT: totalCount,
+          })
         : "";
     const totalLabel =
       totalCount != null && totalCount > 0

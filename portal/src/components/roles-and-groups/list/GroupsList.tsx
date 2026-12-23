@@ -159,7 +159,7 @@ const GroupsList: React.VFC<GroupsListProps> = function GroupsList(props) {
       {!isSearch ? (
         <PaginationWidget
           className={styles.paginator}
-          itemLabel="groups"
+          itemType="groups"
           {...paginationProps}
         />
       ) : null}

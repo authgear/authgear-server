@@ -184,7 +184,7 @@ export const UserGroupsList: React.VFC<UserGroupsListProps> =
         pageSize,
         totalCount,
         onChangeOffset,
-        itemLabel: "groups",
+        itemType: "groups" as const,
       }),
       [isSearch, offset, pageSize, totalCount, onChangeOffset]
     );

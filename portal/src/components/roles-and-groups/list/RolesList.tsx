@@ -159,7 +159,7 @@ const RolesList: React.VFC<RolesListProps> = function RolesList(props) {
       {!isSearch ? (
         <PaginationWidget
           className={styles.paginator}
-          itemLabel="roles"
+          itemType="roles"
           {...paginationProps}
         />
       ) : null}
