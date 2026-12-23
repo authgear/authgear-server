@@ -136,6 +136,7 @@ function EnumOption({ draft, onChangeDraft }: EnumOptionProps) {
 
   return (
     <SettingsSectionCard
+      stackWhenNarrow={true}
       title={<FormattedMessage id="EditCustomAttributeForm.label.options" />}
     >
       <div className={styles.enumContainer}>
@@ -260,6 +261,7 @@ const EditCustomAttributeForm: React.VFC<EditCustomAttributeFormProps> =
     return (
       <div className={cn(styles.tableWrapper, className)}>
         <SettingsSectionCard
+          stackWhenNarrow={true}
           title={
             <FormattedMessage id="EditCustomAttributeForm.section.details" />
           }

@@ -89,9 +89,10 @@
   .split {
     gap: 24px;
   }
+  /* Wide enough for three equal view-as buttons. 320px left "User Setting" tight. */
   .split > :last-child {
-    flex: 0 0 320px;
-    max-width: 320px;
+    flex: 0 0 368px;
+    max-width: 368px;
   }
 }
 

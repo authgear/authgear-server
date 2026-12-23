@@ -36,3 +36,38 @@
 .content {
   @apply flex w-full min-w-0 flex-1 flex-col;
 }
+
+/* The query watches the frame, not the card, so it can change the card.
+   Around a 630px card the title stays on the left; 200px was a little wide
+   for the fields beside it. Stack only once the card itself is small. */
+.frame {
+  min-width: 0;
+  container-type: inline-size;
+  container-name: settings-section;
+}
+
+/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- progressive enhancement: narrow-container layout */
+@container settings-section (max-width: 760px) {
+  .titleColumn {
+    width: 160px;
+  }
+}
+
+/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- progressive enhancement: narrow-container layout */
+@container settings-section (max-width: 520px) {
+  .card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .titleColumn {
+    width: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .frame .card {
+    padding: 16px;
+  }
+}

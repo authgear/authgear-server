@@ -168,6 +168,42 @@
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  /* Keep the attribute list on one row so the rules stay on screen. */
+  .nav {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .navGroup {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+  }
+
+  .navGroupTitle {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .navList {
+    flex-direction: row;
+    flex: none;
+  }
+
+  .navItem {
+    width: auto;
+    flex: none;
+  }
+
+  .navItemName {
+    overflow: visible;
+    text-overflow: unset;
+  }
 }
 
 @media (max-width: 960px) {

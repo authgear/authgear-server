@@ -100,8 +100,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
   height: 36px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 1px solid var(--gray-a6);
   border-radius: 6px;
   background: var(--color-panel-solid);
@@ -464,6 +465,11 @@
   background: var(--gray-a2);
 }
 
+.profileRow.isSelected,
+.profileRow.isSelected:hover {
+  background: var(--accent-a3);
+}
+
 .profileRowValue {
   margin-left: auto;
   color: var(--gray-11);
@@ -653,6 +659,13 @@
 
 .summaryTable th:not(:first-child) {
   width: 84px;
+  white-space: nowrap;
+}
+
+/* The last label is "User Setting". 84px wraps it, so this column is a
+   little wider and the attribute name column gives up that space. */
+.summaryTable th:last-child {
+  width: 108px;
 }
 
 .summaryTable td {
@@ -692,7 +705,13 @@
   padding-right: 16px;
 }
 
+.summaryTable td:first-child {
+  overflow: hidden;
+}
+
 .summaryName {
+  display: block;
+  max-width: 100%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

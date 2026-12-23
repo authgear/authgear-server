@@ -2,6 +2,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  container-type: inline-size;
+  container-name: constraints;
+  min-width: 0;
 }
 
 .field {
@@ -10,25 +13,60 @@
   gap: var(--space-2);
 }
 
-/* Minimum and maximum, side by side. */
+/* One column until both fields fit without squeezing the labels. */
 .minMax {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 160px));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
+}
+
+/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- progressive enhancement: narrow-container layout */
+@container constraints (min-width: 360px) {
+  .minMax {
+    grid-template-columns: repeat(2, minmax(0, 160px));
+  }
 }
 
 .code {
   font-family: var(--code-font-family);
 }
 
+.characters {
+  container-type: inline-size;
+  container-name: characters;
+  min-width: 0;
+}
+
+/* Follow the field width, not the window. Four columns in a 400px field
+   makes each option about 90px wide. */
+.characterGrid:global(.rt-CheckboxCardsRoot) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- progressive enhancement: narrow-container layout */
+@container characters (min-width: 360px) {
+  .characterGrid:global(.rt-CheckboxCardsRoot) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- progressive enhancement: narrow-container layout */
+@container characters (min-width: 760px) {
+  .characterGrid:global(.rt-CheckboxCardsRoot) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .characterCard {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .sectionTitle {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   align-items: baseline;
 }
