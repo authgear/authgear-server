@@ -1253,6 +1253,7 @@ func newGraphQLHandler(p *deps.RequestProvider) http.Handler {
 	rolesGroupsFacade := &facade2.RolesGroupsFacade{
 		RolesGroupsCommands: commands,
 		RolesGroupsQueries:  rolesgroupsQueries,
+		Events:              eventService,
 	}
 	auditLogFeatureConfig := featureConfig.AuditLog
 	auditLogFacade := &facade2.AuditLogFacade{

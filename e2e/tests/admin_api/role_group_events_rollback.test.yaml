@@ -1,0 +1,92 @@
+name: A rolled-back Admin API request sends no role or group events
+# The Admin API runs a request in one transaction and rolls it back if any
+# field fails. "ok" succeeds and queues its events before "bad" fails, so
+# this checks that queued events are dropped, not just that a failing
+# mutation sends none.
+authgear.yaml:
+  override: |
+    hook:
+      non_blocking_handlers:
+      - events:
+        - role.user.added
+        - role.user.removed
+        - group.user.added
+        - group.user.removed
+        - group.role.added
+        - group.role.removed
+        - role.updated
+        - role.deleted
+        - group.updated
+        - group.deleted
+        url: 'http://127.0.0.1:2626/[[.AppID]]/role-group'
+before:
+  - type: custom_sql
+    custom_sql:
+      path: role_group_events.sql
+steps:
+  - name: success_then_failure_in_one_request
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          ok: addRoleToUsers(input: {
+            roleKey: "reader",
+            userIDs: ["{{ nodeID "User" (printf "%s-user-a" .AppID) }}"]
+          }) { role { key } }
+          bad: addRoleToUsers(input: {
+            roleKey: "no_such_role",
+            userIDs: ["{{ nodeID "User" (printf "%s-user-a" .AppID) }}"]
+          }) { role { key } }
+        }
+    admin_api_output:
+      result: |
+        { "errors": "[[array]]" }
+
+  - name: nothing_was_saved
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        query {
+          node(id: "{{ nodeID "Role" (printf "%s-role-reader" .AppID) }}") {
+            ... on Role { users(first: 10) { edges { node { id } } } }
+          }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "node": { "users": { "edges": [] } } } }
+
+  # A mutation that succeeds, so its event definitely arrives.
+  - name: marker
+    action: admin_api_graphql
+    admin_api_request:
+      variables: "{}"
+      query: |
+        mutation {
+          addRoleToUsers(input: {
+            roleKey: "writer",
+            userIDs: ["{{ nodeID "User" (printf "%s-user-b" .AppID) }}"]
+          }) { role { key } }
+        }
+    admin_api_output:
+      result: |
+        { "data": { "addRoleToUsers": { "role": { "key": "writer" } } } }
+
+  # Rows are ordered by seq. An event leaked by the rolled-back request would
+  # have a smaller seq and come before the marker's.
+  - name: only_the_marker_arrived
+    action: hook_server_query
+    hook_server_path: "{{ .AppID }}/role-group"
+    hook_server_min_count: 1
+    hook_server_output:
+      rows: |
+        [
+          {
+            "type": "role.user.added",
+            "payload": {
+              "roles": [{ "key": "writer" }],
+              "user_ids": ["{{ .AppID }}-user-b"]
+            }
+          }
+        ]

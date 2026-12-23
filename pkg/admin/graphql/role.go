@@ -40,7 +40,7 @@ func init() {
 
 	nodeRole.AddFieldConfig("users", &graphql.Field{
 		Type:        connUser.ConnectionType,
-		Description: "The list of users who has this role.",
+		Description: "The list of users who have this role directly.",
 		Args:        relay.NewConnectionArgs(graphql.FieldConfigArgument{}),
 		Resolve: func(p graphql.ResolveParams) (any, error) {
 			source := p.Source.(*model.Role)
@@ -49,6 +49,33 @@ func init() {
 			pageArgs := graphqlutil.NewPageArgs(relay.NewConnectionArguments(p.Args))
 
 			refs, result, err := gqlCtx.RolesGroupsFacade.ListUserIDsByRoleID(ctx, source.ID, pageArgs)
+			if err != nil {
+				return nil, err
+			}
+
+			var lazyItems []graphqlutil.LazyItem
+			for _, ref := range refs {
+				lazyItems = append(lazyItems, graphqlutil.LazyItem{
+					Lazy:   gqlCtx.Users.Load(ctx, ref.ID),
+					Cursor: graphqlutil.Cursor(ref.Cursor),
+				})
+			}
+
+			return graphqlutil.NewConnectionFromResult(lazyItems, result)
+		},
+	})
+
+	nodeRole.AddFieldConfig("effectiveUsers", &graphql.Field{
+		Type:        connUser.ConnectionType,
+		Description: "The list of users who have this role directly or through a group.",
+		Args:        relay.NewConnectionArgs(graphql.FieldConfigArgument{}),
+		Resolve: func(p graphql.ResolveParams) (any, error) {
+			source := p.Source.(*model.Role)
+			ctx := p.Context
+			gqlCtx := GQLContext(ctx)
+			pageArgs := graphqlutil.NewPageArgs(relay.NewConnectionArguments(p.Args))
+
+			refs, result, err := gqlCtx.RolesGroupsFacade.ListEffectiveUserIDsByRoleID(ctx, source.ID, pageArgs)
 			if err != nil {
 				return nil, err
 			}

@@ -58,6 +58,16 @@
       - [identity.biometric.enabled](#identitybiometricenabled)
       - [identity.biometric.disabled](#identitybiometricdisabled)
       - [usage.alert.triggered](#usagealerttriggered)
+      - [role.user.added](#roleuseradded)
+      - [role.user.removed](#roleuserremoved)
+      - [group.user.added](#groupuseradded)
+      - [group.user.removed](#groupuserremoved)
+      - [group.role.added](#grouproleadded)
+      - [group.role.removed](#grouproleremoved)
+      - [role.updated](#roleupdated)
+      - [role.deleted](#roledeleted)
+      - [group.updated](#groupupdated)
+      - [group.deleted](#groupdeleted)
     + [Events that support audit log](#events-that-support-audit-log)
   * [Trigger Points Diagrams](#trigger-points-diagrams)
     + [Signup](#signup)
@@ -101,6 +111,7 @@ All fields are guaranteed that only backward-compatible changes would be made.
 
 - Existing fields would not be removed or changed in meaning.
 - New fields may be added.
+- New event types may be added. A receiver must ignore event types it does not recognize.
 
 ### Event Context
 
@@ -629,6 +640,16 @@ Use this event to add custom fields to the ID token.
 - [oauth.client.registration.failed](#oauthclientregistrationfailed)
 - [oauth.client.resolved](#oauthclientresolved)
 - [oauth.client.resolution.failed](#oauthclientresolutionfailed)
+- [role.user.added](#roleuseradded)
+- [role.user.removed](#roleuserremoved)
+- [group.user.added](#groupuseradded)
+- [group.user.removed](#groupuserremoved)
+- [group.role.added](#grouproleadded)
+- [group.role.removed](#grouproleremoved)
+- [role.updated](#roleupdated)
+- [role.deleted](#roledeleted)
+- [group.updated](#groupupdated)
+- [group.deleted](#groupdeleted)
 
 #### user.created
 
@@ -1462,6 +1483,166 @@ Payload:
 - `served_stale_record`: `true` when a persisted record already existed and was served despite this failure, so the client still works on its last-known metadata; `false` when the client was left unresolvable. Always `false` for `limit_exceeded`, which only arises when there was no record. See [Error Handling](./cimd.md#error-handling).
 
 **`unavailable` is deliberately one indistinguishable bucket.** The fetch target is chosen by an unauthenticated caller, so distinguishing "connection refused" from "timeout" from "TLS failure" would turn the audit log into a probe of what Authgear's network can reach — at higher privilege than the HTTP response, which reveals nothing. `invalid` does carry its message, because reaching it proves a parseable document was retrieved, so the message describes the client author's own published content. See [Authgear as an SSRF/Probing Oracle](./cimd.md#authgear-as-an-ssrfprobing-oracle).
+
+#### role.user.added
+
+Occurs when roles are added to users directly. Read [Events of Roles and Groups](./roles-groups.md#events-of-roles-and-groups) for the rules shared by role and group events.
+
+```json5
+{
+  "payload": {
+    "roles": [ { /* ... */ } ],
+    "user_ids": [ "..." ]
+  }
+}
+```
+
+- `roles`: The [roles](./event_models.md#role) added.
+- `user_ids`: The IDs of the users the roles were added to.
+
+#### role.user.removed
+
+Occurs when roles are removed from users directly. Read [Events of Roles and Groups](./roles-groups.md#events-of-roles-and-groups) for the rules shared by role and group events.
+
+```json5
+{
+  "payload": {
+    "roles": [ { /* ... */ } ],
+    "user_ids": [ "..." ]
+  }
+}
+```
+
+- `roles`: The [roles](./event_models.md#role) removed.
+- `user_ids`: The IDs of the users the roles were removed from.
+
+#### group.user.added
+
+Occurs when users are added to groups. Read [Events of Roles and Groups](./roles-groups.md#events-of-roles-and-groups) for the rules shared by role and group events.
+
+```json5
+{
+  "payload": {
+    "groups": [ { /* ... */ } ],
+    "user_ids": [ "..." ]
+  }
+}
+```
+
+- `groups`: The [groups](./event_models.md#group) the users were added to.
+- `user_ids`: The IDs of the users added.
+
+#### group.user.removed
+
+Occurs when users are removed from groups. Read [Events of Roles and Groups](./roles-groups.md#events-of-roles-and-groups) for the rules shared by role and group events.
+
+```json5
+{
+  "payload": {
+    "groups": [ { /* ... */ } ],
+    "user_ids": [ "..." ]
+  }
+}
+```
+
+- `groups`: The [groups](./event_models.md#group) the users were removed from.
+- `user_ids`: The IDs of the users removed.
+
+#### group.role.added
+
+Occurs when roles are added to groups. Read [Events of Roles and Groups](./roles-groups.md#events-of-roles-and-groups) for the rules shared by role and group events.
+
+```json5
+{
+  "payload": {
+    "groups": [ { /* ... */ } ],
+    "roles": [ { /* ... */ } ]
+  }
+}
+```
+
+- `groups`: The [groups](./event_models.md#group) the roles were added to.
+- `roles`: The [roles](./event_models.md#role) added.
+
+#### group.role.removed
+
+Occurs when roles are removed from groups. Read [Events of Roles and Groups](./roles-groups.md#events-of-roles-and-groups) for the rules shared by role and group events.
+
+```json5
+{
+  "payload": {
+    "groups": [ { /* ... */ } ],
+    "roles": [ { /* ... */ } ]
+  }
+}
+```
+
+- `groups`: The [groups](./event_models.md#group) the roles were removed from.
+- `roles`: The [roles](./event_models.md#role) removed.
+
+#### role.updated
+
+Occurs when the key, name or description of a role is updated. Read [Events of Roles and Groups](./roles-groups.md#events-of-roles-and-groups) for the rules shared by role and group events.
+
+```json5
+{
+  "payload": {
+    "old_role": { /* ... */ },
+    "new_role": { /* ... */ }
+  }
+}
+```
+
+- `old_role`: The [role](./event_models.md#role) before the update.
+- `new_role`: The [role](./event_models.md#role) after the update.
+
+#### role.deleted
+
+Occurs when a role is deleted. Read [Events of Roles and Groups](./roles-groups.md#events-of-roles-and-groups) for the rules shared by role and group events.
+
+```json5
+{
+  "payload": {
+    "role": { /* ... */ },
+    "groups": [ { /* ... */ } ]
+  }
+}
+```
+
+- `role`: The deleted [role](./event_models.md#role).
+- `groups`: The [groups](./event_models.md#group) that had the role.
+
+#### group.updated
+
+Occurs when the key, name or description of a group is updated. Read [Events of Roles and Groups](./roles-groups.md#events-of-roles-and-groups) for the rules shared by role and group events.
+
+```json5
+{
+  "payload": {
+    "old_group": { /* ... */ },
+    "new_group": { /* ... */ }
+  }
+}
+```
+
+- `old_group`: The [group](./event_models.md#group) before the update.
+- `new_group`: The [group](./event_models.md#group) after the update.
+
+#### group.deleted
+
+Occurs when a group is deleted. Read [Events of Roles and Groups](./roles-groups.md#events-of-roles-and-groups) for the rules shared by role and group events.
+
+```json5
+{
+  "payload": {
+    "group": { /* ... */ },
+    "roles": [ { /* ... */ } ]
+  }
+}
+```
+
+- `group`: The deleted [group](./event_models.md#group).
+- `roles`: The [roles](./event_models.md#role) the group had.
 
 ### Events that support audit log
 

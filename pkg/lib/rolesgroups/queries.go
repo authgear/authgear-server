@@ -218,6 +218,27 @@ func (q *Queries) ListUserIDsByRoleID(ctx context.Context, roleID string, pageAr
 	return models, nil
 }
 
+func (q *Queries) ListEffectiveUserIDsByRoleID(ctx context.Context, roleID string, pageArgs graphqlutil.PageArgs) ([]model.PageItemRef, error) {
+	userIDs, offset, err := q.Store.ListEffectiveUserIDsByRoleID(ctx, roleID, pageArgs)
+	if err != nil {
+		return nil, err
+	}
+
+	models := make([]model.PageItemRef, len(userIDs))
+	for i, r := range userIDs {
+		//nolint:gosec // G115
+		i_uint64 := uint64(i)
+		pageKey := db.PageKey{Offset: offset + i_uint64}
+		cursor, err := pageKey.ToPageCursor()
+		if err != nil {
+			return nil, err
+		}
+
+		models[i] = model.PageItemRef{ID: r, Cursor: cursor}
+	}
+	return models, nil
+}
+
 func (q *Queries) ListAllUserIDsByRoleIDs(ctx context.Context, roleIDs []string) ([]string, error) {
 	return q.Store.ListAllUserIDsByRoleID(ctx, roleIDs)
 }

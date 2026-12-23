@@ -4,6 +4,7 @@ import (
 	"context"
 	"sort"
 
+	sq "github.com/Masterminds/squirrel"
 	"github.com/lib/pq"
 
 	"github.com/authgear/authgear-server/pkg/api/apierrors"
@@ -115,6 +116,44 @@ func (s *Store) ListUserIDsByRoleID(ctx context.Context, roleID string, pageArgs
 		From(s.SQLBuilder.TableName("_auth_user_role"), "ur").
 		Join(s.SQLBuilder.TableName("_auth_user"), "u", "ur.user_id = u.id").
 		Where("ur.role_id = ?", roleID)
+
+	q, offset, err := db.ApplyPageArgs(q, pageArgs)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	userIDs, err := s.queryUserIDs(ctx, q)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return userIDs, offset, nil
+}
+
+func (s *Store) ListEffectiveUserIDsByRoleID(ctx context.Context, roleID string, pageArgs graphqlutil.PageArgs) ([]string, uint64, error) {
+	// Read only the link tables, so the cost depends on how many users have the
+	// role, not on how many users the app has. Joining _auth_user is not needed:
+	// links reference _auth_user and are removed with the user. UNION lists each
+	// user once, even if they have the role both directly and through a group.
+	// Offset-based cursors need a stable order.
+	q := s.SQLBuilder.Select(
+		"h.user_id",
+	).
+		PrefixExpr(sq.Expr(
+			"WITH holders AS ("+
+				"SELECT ur.app_id, ur.user_id FROM "+s.SQLBuilder.TableName("_auth_user_role")+" ur"+
+				" WHERE ur.role_id = ?"+
+				" UNION "+
+				"SELECT ug.app_id, ug.user_id FROM "+s.SQLBuilder.TableName("_auth_user_group")+" ug"+
+				" JOIN "+s.SQLBuilder.TableName("_auth_group_role")+" gr"+
+				" ON ug.group_id = gr.group_id AND ug.app_id = gr.app_id"+
+				" WHERE gr.role_id = ?"+
+				")",
+			roleID,
+			roleID,
+		)).
+		From("holders", "h").
+		OrderBy("h.user_id")
 
 	q, offset, err := db.ApplyPageArgs(q, pageArgs)
 	if err != nil {

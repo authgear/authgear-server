@@ -3,6 +3,7 @@ package facade
 import (
 	"context"
 
+	"github.com/authgear/authgear-server/pkg/api/event/nonblocking"
 	"github.com/authgear/authgear-server/pkg/api/model"
 	"github.com/authgear/authgear-server/pkg/lib/rolesgroups"
 	"github.com/authgear/authgear-server/pkg/util/graphqlutil"
@@ -46,6 +47,7 @@ type RolesGroupsQueries interface {
 	ListRolesByUserID(ctx context.Context, userID string) ([]*model.Role, error)
 	ListGroupsByUserID(ctx context.Context, userID string) ([]*model.Group, error)
 	ListUserIDsByRoleID(ctx context.Context, roleID string, pageArgs graphqlutil.PageArgs) ([]model.PageItemRef, error)
+	ListEffectiveUserIDsByRoleID(ctx context.Context, roleID string, pageArgs graphqlutil.PageArgs) ([]model.PageItemRef, error)
 	ListUserIDsByGroupID(ctx context.Context, groupID string, pageArgs graphqlutil.PageArgs) ([]model.PageItemRef, error)
 	ListEffectiveRolesByUserID(ctx context.Context, userID string) ([]*model.Role, error)
 	ListAllUserIDsByGroupIDs(ctx context.Context, groupIDs []string) ([]string, error)
@@ -61,6 +63,7 @@ type RolesGroupsQueries interface {
 type RolesGroupsFacade struct {
 	RolesGroupsCommands RolesGroupsCommands
 	RolesGroupsQueries  RolesGroupsQueries
+	Events              EventService
 }
 
 func (f *RolesGroupsFacade) CreateRole(ctx context.Context, options *rolesgroups.NewRoleOptions) (roleID string, err error) {
@@ -74,7 +77,17 @@ func (f *RolesGroupsFacade) CreateRole(ctx context.Context, options *rolesgroups
 }
 
 func (f *RolesGroupsFacade) UpdateRole(ctx context.Context, options *rolesgroups.UpdateRoleOptions) (err error) {
-	_, err = f.RolesGroupsCommands.UpdateRole(ctx, options)
+	oldRole, err := f.RolesGroupsQueries.GetRole(ctx, options.ID)
+	if err != nil {
+		return
+	}
+
+	newRole, err := f.RolesGroupsCommands.UpdateRole(ctx, options)
+	if err != nil {
+		return
+	}
+
+	err = f.Events.DispatchEventOnCommit(ctx, &nonblocking.RoleUpdatedEventPayload{OldRole: *oldRole, NewRole: *newRole})
 	if err != nil {
 		return
 	}
@@ -83,7 +96,27 @@ func (f *RolesGroupsFacade) UpdateRole(ctx context.Context, options *rolesgroups
 }
 
 func (f *RolesGroupsFacade) DeleteRole(ctx context.Context, id string) (err error) {
-	return f.RolesGroupsCommands.DeleteRole(ctx, id)
+	role, err := f.RolesGroupsQueries.GetRole(ctx, id)
+	if err != nil {
+		return
+	}
+
+	groups, err := f.RolesGroupsQueries.ListGroupsByRoleID(ctx, id)
+	if err != nil {
+		return
+	}
+
+	err = f.RolesGroupsCommands.DeleteRole(ctx, id)
+	if err != nil {
+		return
+	}
+
+	err = f.Events.DispatchEventOnCommit(ctx, nonblocking.NewRoleDeletedEventPayload(role, groups))
+	if err != nil {
+		return
+	}
+
+	return
 }
 
 func (f *RolesGroupsFacade) ListRoles(ctx context.Context, options *rolesgroups.ListRolesOptions, pageArgs graphqlutil.PageArgs) ([]model.PageItemRef, *graphqlutil.PageResult, error) {
@@ -117,7 +150,17 @@ func (f *RolesGroupsFacade) CreateGroup(ctx context.Context, options *rolesgroup
 }
 
 func (f *RolesGroupsFacade) UpdateGroup(ctx context.Context, options *rolesgroups.UpdateGroupOptions) (err error) {
-	_, err = f.RolesGroupsCommands.UpdateGroup(ctx, options)
+	oldGroup, err := f.RolesGroupsQueries.GetGroup(ctx, options.ID)
+	if err != nil {
+		return
+	}
+
+	newGroup, err := f.RolesGroupsCommands.UpdateGroup(ctx, options)
+	if err != nil {
+		return
+	}
+
+	err = f.Events.DispatchEventOnCommit(ctx, &nonblocking.GroupUpdatedEventPayload{OldGroup: *oldGroup, NewGroup: *newGroup})
 	if err != nil {
 		return
 	}
@@ -126,7 +169,27 @@ func (f *RolesGroupsFacade) UpdateGroup(ctx context.Context, options *rolesgroup
 }
 
 func (f *RolesGroupsFacade) DeleteGroup(ctx context.Context, id string) (err error) {
-	return f.RolesGroupsCommands.DeleteGroup(ctx, id)
+	group, err := f.RolesGroupsQueries.GetGroup(ctx, id)
+	if err != nil {
+		return
+	}
+
+	roles, err := f.RolesGroupsQueries.ListRolesByGroupID(ctx, id)
+	if err != nil {
+		return
+	}
+
+	err = f.RolesGroupsCommands.DeleteGroup(ctx, id)
+	if err != nil {
+		return
+	}
+
+	err = f.Events.DispatchEventOnCommit(ctx, nonblocking.NewGroupDeletedEventPayload(group, roles))
+	if err != nil {
+		return
+	}
+
+	return
 }
 
 func (f *RolesGroupsFacade) ListGroups(ctx context.Context, options *rolesgroups.ListGroupsOptions, pageArgs graphqlutil.PageArgs) ([]model.PageItemRef, *graphqlutil.PageResult, error) {
@@ -150,7 +213,17 @@ func (f *RolesGroupsFacade) ListRolesByGroupID(ctx context.Context, groupID stri
 }
 
 func (f *RolesGroupsFacade) AddRoleToGroups(ctx context.Context, options *rolesgroups.AddRoleToGroupsOptions) (roleID string, err error) {
+	groups, err := f.RolesGroupsQueries.ListAllGroupsByKeys(ctx, options.GroupKeys)
+	if err != nil {
+		return
+	}
+
 	r, err := f.RolesGroupsCommands.AddRoleToGroups(ctx, options)
+	if err != nil {
+		return
+	}
+
+	err = f.Events.DispatchEventOnCommit(ctx, nonblocking.NewGroupRoleAddedEventPayload(groups, []*model.Role{r}))
 	if err != nil {
 		return
 	}
@@ -160,7 +233,17 @@ func (f *RolesGroupsFacade) AddRoleToGroups(ctx context.Context, options *rolesg
 }
 
 func (f *RolesGroupsFacade) RemoveRoleFromGroups(ctx context.Context, options *rolesgroups.RemoveRoleFromGroupsOptions) (roleID string, err error) {
+	groups, err := f.RolesGroupsQueries.ListAllGroupsByKeys(ctx, options.GroupKeys)
+	if err != nil {
+		return
+	}
+
 	r, err := f.RolesGroupsCommands.RemoveRoleFromGroups(ctx, options)
+	if err != nil {
+		return
+	}
+
+	err = f.Events.DispatchEventOnCommit(ctx, nonblocking.NewGroupRoleRemovedEventPayload(groups, []*model.Role{r}))
 	if err != nil {
 		return
 	}
@@ -175,6 +258,11 @@ func (f *RolesGroupsFacade) AddRoleToUsers(ctx context.Context, options *rolesgr
 		return
 	}
 
+	err = f.Events.DispatchEventOnCommit(ctx, nonblocking.NewRoleUserAddedEventPayload([]*model.Role{r}, options.UserIDs))
+	if err != nil {
+		return
+	}
+
 	roleID = r.ID
 	return
 }
@@ -185,52 +273,97 @@ func (f *RolesGroupsFacade) RemoveRoleFromUsers(ctx context.Context, options *ro
 		return
 	}
 
+	err = f.Events.DispatchEventOnCommit(ctx, nonblocking.NewRoleUserRemovedEventPayload([]*model.Role{r}, options.UserIDs))
+	if err != nil {
+		return
+	}
+
 	roleID = r.ID
 	return
 }
 
 func (f *RolesGroupsFacade) AddGroupToUsers(ctx context.Context, options *rolesgroups.AddGroupToUsersOptions) (groupID string, err error) {
-	r, err := f.RolesGroupsCommands.AddGroupToUsers(ctx, options)
+	g, err := f.RolesGroupsCommands.AddGroupToUsers(ctx, options)
 	if err != nil {
 		return
 	}
 
-	groupID = r.ID
+	err = f.Events.DispatchEventOnCommit(ctx, nonblocking.NewGroupUserAddedEventPayload([]*model.Group{g}, options.UserIDs))
+	if err != nil {
+		return
+	}
+
+	groupID = g.ID
 	return
 }
 
 func (f *RolesGroupsFacade) RemoveGroupFromUsers(ctx context.Context, options *rolesgroups.RemoveGroupFromUsersOptions) (groupID string, err error) {
-	r, err := f.RolesGroupsCommands.RemoveGroupFromUsers(ctx, options)
+	g, err := f.RolesGroupsCommands.RemoveGroupFromUsers(ctx, options)
 	if err != nil {
 		return
 	}
 
-	groupID = r.ID
+	err = f.Events.DispatchEventOnCommit(ctx, nonblocking.NewGroupUserRemovedEventPayload([]*model.Group{g}, options.UserIDs))
+	if err != nil {
+		return
+	}
+
+	groupID = g.ID
 	return
 }
 
 func (f *RolesGroupsFacade) AddGroupToRoles(ctx context.Context, options *rolesgroups.AddGroupToRolesOptions) (groupID string, err error) {
-	r, err := f.RolesGroupsCommands.AddGroupToRoles(ctx, options)
+	roles, err := f.RolesGroupsQueries.ListAllRolesByKeys(ctx, options.RoleKeys)
 	if err != nil {
 		return
 	}
 
-	groupID = r.ID
+	g, err := f.RolesGroupsCommands.AddGroupToRoles(ctx, options)
+	if err != nil {
+		return
+	}
+
+	err = f.Events.DispatchEventOnCommit(ctx, nonblocking.NewGroupRoleAddedEventPayload([]*model.Group{g}, roles))
+	if err != nil {
+		return
+	}
+
+	groupID = g.ID
 	return
 }
 
 func (f *RolesGroupsFacade) RemoveGroupFromRoles(ctx context.Context, options *rolesgroups.RemoveGroupFromRolesOptions) (groupID string, err error) {
-	r, err := f.RolesGroupsCommands.RemoveGroupFromRoles(ctx, options)
+	roles, err := f.RolesGroupsQueries.ListAllRolesByKeys(ctx, options.RoleKeys)
 	if err != nil {
 		return
 	}
 
-	groupID = r.ID
+	g, err := f.RolesGroupsCommands.RemoveGroupFromRoles(ctx, options)
+	if err != nil {
+		return
+	}
+
+	err = f.Events.DispatchEventOnCommit(ctx, nonblocking.NewGroupRoleRemovedEventPayload([]*model.Group{g}, roles))
+	if err != nil {
+		return
+	}
+
+	groupID = g.ID
 	return
 }
 
 func (f *RolesGroupsFacade) AddUserToRoles(ctx context.Context, options *rolesgroups.AddUserToRolesOptions) (err error) {
+	roles, err := f.RolesGroupsQueries.ListAllRolesByKeys(ctx, options.RoleKeys)
+	if err != nil {
+		return
+	}
+
 	err = f.RolesGroupsCommands.AddUserToRoles(ctx, options)
+	if err != nil {
+		return
+	}
+
+	err = f.Events.DispatchEventOnCommit(ctx, nonblocking.NewRoleUserAddedEventPayload(roles, []string{options.UserID}))
 	if err != nil {
 		return
 	}
@@ -239,7 +372,17 @@ func (f *RolesGroupsFacade) AddUserToRoles(ctx context.Context, options *rolesgr
 }
 
 func (f *RolesGroupsFacade) RemoveUserFromRoles(ctx context.Context, options *rolesgroups.RemoveUserFromRolesOptions) (err error) {
+	roles, err := f.RolesGroupsQueries.ListAllRolesByKeys(ctx, options.RoleKeys)
+	if err != nil {
+		return
+	}
+
 	err = f.RolesGroupsCommands.RemoveUserFromRoles(ctx, options)
+	if err != nil {
+		return
+	}
+
+	err = f.Events.DispatchEventOnCommit(ctx, nonblocking.NewRoleUserRemovedEventPayload(roles, []string{options.UserID}))
 	if err != nil {
 		return
 	}
@@ -248,7 +391,17 @@ func (f *RolesGroupsFacade) RemoveUserFromRoles(ctx context.Context, options *ro
 }
 
 func (f *RolesGroupsFacade) AddUserToGroups(ctx context.Context, options *rolesgroups.AddUserToGroupsOptions) (err error) {
+	groups, err := f.RolesGroupsQueries.ListAllGroupsByKeys(ctx, options.GroupKeys)
+	if err != nil {
+		return
+	}
+
 	err = f.RolesGroupsCommands.AddUserToGroups(ctx, options)
+	if err != nil {
+		return
+	}
+
+	err = f.Events.DispatchEventOnCommit(ctx, nonblocking.NewGroupUserAddedEventPayload(groups, []string{options.UserID}))
 	if err != nil {
 		return
 	}
@@ -257,7 +410,17 @@ func (f *RolesGroupsFacade) AddUserToGroups(ctx context.Context, options *rolesg
 }
 
 func (f *RolesGroupsFacade) RemoveUserFromGroups(ctx context.Context, options *rolesgroups.RemoveUserFromGroupsOptions) (err error) {
+	groups, err := f.RolesGroupsQueries.ListAllGroupsByKeys(ctx, options.GroupKeys)
+	if err != nil {
+		return
+	}
+
 	err = f.RolesGroupsCommands.RemoveUserFromGroups(ctx, options)
+	if err != nil {
+		return
+	}
+
+	err = f.Events.DispatchEventOnCommit(ctx, nonblocking.NewGroupUserRemovedEventPayload(groups, []string{options.UserID}))
 	if err != nil {
 		return
 	}
@@ -281,6 +444,18 @@ func (f *RolesGroupsFacade) ListUserIDsByRoleID(ctx context.Context, roleID stri
 
 	return refs, graphqlutil.NewPageResult(pageArgs, len(refs), graphqlutil.NewLazy(func() (any, error) {
 		// No need to report the total number of groups. So we return nil here.
+		return nil, nil
+	})), nil
+}
+
+func (f *RolesGroupsFacade) ListEffectiveUserIDsByRoleID(ctx context.Context, roleID string, pageArgs graphqlutil.PageArgs) ([]model.PageItemRef, *graphqlutil.PageResult, error) {
+	refs, err := f.RolesGroupsQueries.ListEffectiveUserIDsByRoleID(ctx, roleID, pageArgs)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return refs, graphqlutil.NewPageResult(pageArgs, len(refs), graphqlutil.NewLazy(func() (any, error) {
+		// No need to report the total number of users. So we return nil here.
 		return nil, nil
 	})), nil
 }
