@@ -21,7 +21,7 @@ import { extractRawID } from "../../util/graphql";
 import { useDebounced } from "../../hook/useDebounced";
 
 import styles from "./AuditLogList.module.css";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 const PLACEHOLDER = "-";
 const SHIMMER_ROW_COUNT = 5;
@@ -115,6 +115,7 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
   const searchParams = props.searchParams;
 
   const { appID } = useParams() as { appID: string };
+  const navigate = useNavigate();
 
   const [loading] = useDebounced(rawLoading, 500);
 
@@ -224,6 +225,13 @@ const AuditLogList: React.VFC<AuditLogListProps> = function AuditLogList(
                   key={item.id}
                   clickable={true}
                   className={styles.tableRow}
+                  onClick={(e) => {
+                    // The row's own links handle their clicks.
+                    if ((e.target as HTMLElement).closest("a") != null) {
+                      return;
+                    }
+                    navigate(detailHref, { state: detailState });
+                  }}
                 >
                   <CardTable.Cell className={styles.cellUser}>
                     {userHref != null ? (
