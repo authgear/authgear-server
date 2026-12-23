@@ -186,10 +186,7 @@ function CardTableHeader({
   children,
 }: CardTableHeaderProps): React.ReactElement {
   return (
-    <div
-      className={cn(styles.header, className)}
-      data-card-table-header="true"
-    >
+    <div className={cn(styles.header, className)} data-card-table-header="true">
       {children}
     </div>
   );

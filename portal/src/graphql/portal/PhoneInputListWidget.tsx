@@ -360,9 +360,7 @@ const CountryCallingCodeList: React.VFC<CountryCallingCodeListProps> =
             return (
               <CardTable.Row
                 key={item.key}
-                className={cn(
-                  isLastPinnedRow && styles.lastPinnedCallingCode
-                )}
+                className={cn(isLastPinnedRow && styles.lastPinnedCallingCode)}
               >
                 <CardTable.Cell className={styles.cellSelected}>
                   <Checkbox

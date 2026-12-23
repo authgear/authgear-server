@@ -65,14 +65,20 @@ export const ApplicationResourcesList: React.FC<ApplicationResourcesListProps> =
               scrollResetKey={pagination.offset}
             >
               <CardTable.Header>
-                <CardTable.HeaderCell className={styles.tableHeaderCellResources}>
+                <CardTable.HeaderCell
+                  className={styles.tableHeaderCellResources}
+                >
                   <FormattedMessage id="ApplicationResourcesList.columns.resources" />
                 </CardTable.HeaderCell>
-                <CardTable.HeaderCell className={styles.tableHeaderCellAuthorized}>
+                <CardTable.HeaderCell
+                  className={styles.tableHeaderCellAuthorized}
+                >
                   <FormattedMessage id="ApplicationResourcesList.columns.authorized" />
                 </CardTable.HeaderCell>
                 {onManageScopes ? (
-                  <CardTable.HeaderCell className={styles.tableHeaderCellActions} />
+                  <CardTable.HeaderCell
+                    className={styles.tableHeaderCellActions}
+                  />
                 ) : null}
               </CardTable.Header>
               {resources.map((item) => {

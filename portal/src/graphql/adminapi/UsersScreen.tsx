@@ -195,12 +195,7 @@ const UsersScreen: React.VFC = function UsersScreen() {
       {messageBar}
       <div className={styles.header}>
         <div className={styles.pageTitleRow}>
-          <Heading
-            as="h1"
-            size="5"
-            weight="bold"
-            className={styles.pageTitle}
-          >
+          <Heading as="h1" size="5" weight="bold" className={styles.pageTitle}>
             <FormattedMessage id="UsersScreen.title" />
           </Heading>
           <PrimaryButton

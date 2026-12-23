@@ -169,7 +169,11 @@
   left: 0;
   right: var(--ct-sb-right, 0px);
   height: 10px;
-  background: linear-gradient(to bottom, var(--ct-edge-shadow) 0%, transparent 100%);
+  background: linear-gradient(
+    to bottom,
+    var(--ct-edge-shadow) 0%,
+    transparent 100%
+  );
 }
 
 .fadeBottom {
@@ -177,7 +181,11 @@
   left: 0;
   right: var(--ct-sb-right, 0px);
   height: 32px;
-  background: linear-gradient(to top, var(--color-panel-solid) 0%, transparent 100%);
+  background: linear-gradient(
+    to top,
+    var(--color-panel-solid) 0%,
+    transparent 100%
+  );
 }
 
 .fadeRight {
@@ -185,7 +193,11 @@
   bottom: var(--ct-sb-bottom, 0px);
   right: var(--ct-sb-right, 0px);
   width: 48px;
-  background: linear-gradient(to left, var(--color-panel-solid) 0%, transparent 100%);
+  background: linear-gradient(
+    to left,
+    var(--color-panel-solid) 0%,
+    transparent 100%
+  );
 }
 
 .fadeRight::before {

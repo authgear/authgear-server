@@ -98,7 +98,9 @@ function RolesAndGroupsBaseList<T>(
             <CardTable.Row
               key={getItemKey?.(item, index) ?? index}
               clickable={onItemClick != null}
-              onClick={onItemClick != null ? () => onItemClick(item) : undefined}
+              onClick={
+                onItemClick != null ? () => onItemClick(item) : undefined
+              }
             >
               {columns.map((column) => (
                 <CardTable.Cell

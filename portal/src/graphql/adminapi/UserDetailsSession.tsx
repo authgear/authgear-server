@@ -198,11 +198,7 @@ const UserDetailsSession: React.VFC<Props> = function UserDetailsSession(
                       {deviceName != null ? (
                         deviceName
                       ) : (
-                        <Text
-                          size="2"
-                          color="gray"
-                          className={styles.unknown}
-                        >
+                        <Text size="2" color="gray" className={styles.unknown}>
                           <FormattedMessage id="UserDetails.session.devices.unknown" />
                         </Text>
                       )}
@@ -223,8 +219,7 @@ const UserDetailsSession: React.VFC<Props> = function UserDetailsSession(
                           </Link>
                         </Tooltip>
                       ) : (
-                        dynamicClients.get(item.clientID)?.name ??
-                        item.clientID
+                        dynamicClients.get(item.clientID)?.name ?? item.clientID
                       )}
                     </CardTable.Cell>
                     <CardTable.Cell className={styles.ipColumn}>

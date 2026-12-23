@@ -414,7 +414,10 @@ export const ActivityTypeFilterDropdown: React.VFC<ActivityTypeFilterDropdownPro
                   >
                     <FormattedMessage id="AuditLogScreen.activity-types-selected-section" />
                   </Text>
-                  {renderOptions(pinnedSelectedOptions, styles.itemSelectedList)}
+                  {renderOptions(
+                    pinnedSelectedOptions,
+                    styles.itemSelectedList
+                  )}
                 </div>
               ) : null}
               {groupSections.length === 0 ? (

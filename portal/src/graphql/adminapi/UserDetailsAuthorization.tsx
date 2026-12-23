@@ -333,11 +333,7 @@ const UserDetailsAuthorization: React.VFC<Props> =
                           ))}
                         {item.details.authorizedPermissionScopes.length >
                         VISIBLE_SCOPE_BADGES ? (
-                          <Badge
-                            color="gray"
-                            radius="small"
-                            variant="outline"
-                          >
+                          <Badge color="gray" radius="small" variant="outline">
                             <FormattedMessage
                               id="UserDetails.authorization.scopes.more"
                               values={{
@@ -365,27 +361,27 @@ const UserDetailsAuthorization: React.VFC<Props> =
                     onClick={(e) => e.stopPropagation()}
                     onKeyDown={(e) => e.stopPropagation()}
                   >
-                      <Tooltip
-                        content={renderToString(
+                    <Tooltip
+                      content={renderToString(
+                        "UserDetails.authorization.action.revoke-access"
+                      )}
+                    >
+                      <IconButton
+                        variant="ghost"
+                        color="gray"
+                        size="2"
+                        aria-label={renderToString(
                           "UserDetails.authorization.action.revoke-access"
                         )}
+                        onClick={item.remove}
                       >
-                        <IconButton
-                          variant="ghost"
-                          color="gray"
-                          size="2"
-                          aria-label={renderToString(
-                            "UserDetails.authorization.action.revoke-access"
-                          )}
-                          onClick={item.remove}
-                        >
-                          <CrossCircledIcon width="1rem" height="1rem" />
-                        </IconButton>
-                      </Tooltip>
-                    </CardTable.Cell>
-                  </CardTable.Row>
-                ))}
-              </CardTable>
+                        <CrossCircledIcon width="1rem" height="1rem" />
+                      </IconButton>
+                    </Tooltip>
+                  </CardTable.Cell>
+                </CardTable.Row>
+              ))}
+            </CardTable>
           )}
         </div>
         {confirmDialogProps ? (
