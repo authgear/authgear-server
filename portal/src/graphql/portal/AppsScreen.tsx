@@ -169,6 +169,7 @@ const AppListPanel: React.VFC<AppListPanelProps> = function AppListPanel(
   props: AppListPanelProps
 ) {
   const { apps, viewer, isAuthgearOnce, onCreateClick } = props;
+  const { mcpEnabled } = useSystemConfig();
   const { renderToString } = React.useContext(Context);
   const projectQuotaReached = isProjectQuotaReached(viewer);
   const createButtonDisabled = projectQuotaReached || isAuthgearOnce;
@@ -292,11 +293,13 @@ const AppListPanel: React.VFC<AppListPanelProps> = function AppListPanel(
           <Heading id={titleID} as="h1" size="6" weight="bold">
             <FormattedMessage id="AppsScreen.title" />
           </Heading>
-          <Text as="p" size="2">
-            <TextLink to="/connect-ai-agent">
-              <FormattedMessage id="AppsScreen.connect-ai-agent" />
-            </TextLink>
-          </Text>
+          {mcpEnabled ? (
+            <Text as="p" size="2">
+              <TextLink to="/connect-ai-agent">
+                <FormattedMessage id="AppsScreen.connect-ai-agent" />
+              </TextLink>
+            </Text>
+          ) : null}
         </div>
         <div className={styles.toolbar}>
           <div className={styles.search}>

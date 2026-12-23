@@ -23,6 +23,7 @@ import styles from "./ScreenHeader.module.css";
 import { useLogout } from "./graphql/portal/Authenticated";
 import { useCapture } from "./gtm_v2";
 import { useSettingsAnchor } from "./hook/authgear";
+import { useSystemConfig } from "./context/SystemConfigContext";
 import { Logo } from "./components/common/Logo";
 import logoStyles from "./components/common/Logo.module.css";
 import ProjectSelector from "./components/header/ProjectSelector";
@@ -95,6 +96,7 @@ const ScreenHeader: React.VFC<ScreenNavProps> = function ScreenHeader(props) {
   const { showHamburger = true } = props;
   const { renderToString } = useContext(Context);
   const capture = useCapture();
+  const { mcpEnabled } = useSystemConfig();
   const { appID } = useParams() as { appID: string };
   const { viewer } = useViewerQuery();
   const [isNavbarOpen, setIsNavbarOpen] = useState(false);
@@ -332,9 +334,11 @@ const ScreenHeader: React.VFC<ScreenNavProps> = function ScreenHeader(props) {
                   {renderToString("ScreenHeader.cookie-preference")}
                 </DropdownMenu.Item>
               ) : null}
-              <DropdownMenu.Item onSelect={onClickConnectAIAgent}>
-                {renderToString("ScreenHeader.connect-ai-agent")}
-              </DropdownMenu.Item>
+              {mcpEnabled ? (
+                <DropdownMenu.Item onSelect={onClickConnectAIAgent}>
+                  {renderToString("ScreenHeader.connect-ai-agent")}
+                </DropdownMenu.Item>
+              ) : null}
               <DropdownMenu.Item asChild={true}>
                 <a href={settingURL} onClick={onClickSettings}>
                   {renderToString("ScreenHeader.settings")}
