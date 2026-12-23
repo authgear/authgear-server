@@ -128,7 +128,17 @@ export const EditApplicationScopesList: React.VFC<EditApplicationScopesListProps
             </CardTable.HeaderCell>
           </CardTable.Header>
           {filteredScopes.map((item) => (
-            <CardTable.Row key={item.scope} clickable={true}>
+            <CardTable.Row
+              key={item.scope}
+              clickable={true}
+              onClick={(e) => {
+                // The label toggles the checkbox itself.
+                if ((e.target as HTMLElement).closest("label") != null) {
+                  return;
+                }
+                onToggleAssignedScopes([item], !item.isAssigned);
+              }}
+            >
               <CardTable.Cell className={styles.tableCellScope}>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <Checkbox
