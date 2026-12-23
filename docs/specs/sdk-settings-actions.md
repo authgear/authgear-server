@@ -6,6 +6,7 @@ This document specifies the API design of settings actions.
 - [Add / Change / Remove Phone](#add--change--remove-phone)
 - [Add / Change / Remove Username](#add--change--remove-username)
 - [Link / Unlink OAuth](#link--unlink-oauth)
+- [Manage Passkeys](#manage-passkeys)
 - [Setup / Change Password](#setup--change-password)
 - [Manage MFA](#manage-mfa)
 - [Setup / Change / Remove MFA Phone](#setup--change--remove-MFA-phone)
@@ -135,6 +136,31 @@ await authgear.unlinkOAuth({
   oauthProviderAlias: "google",
   redirectURI: "com.example://complete",
 });
+```
+
+## Manage Passkeys
+
+### Intention
+
+App developers might want a custom button in the native App which opens the page where the user lists, adds and removes their passkeys.
+
+### SDK Design
+
+- Manage Passkeys
+
+```typescript
+await authgear.open(Page.Passkey);
+```
+
+It does not return to the app.
+
+When `passkey` is not in `authentication.primary_authenticators`, the page only tells the user that passkey is not enabled, and a passkey cannot be added.
+
+- Display Passkey Status
+
+```typescript
+const userInfo = await authgear.fetchUserInfo();
+const hasPasskey = userInfo.authenticators.some((a) => a.type === "passkey");
 ```
 
 ## Setup / Change Password
