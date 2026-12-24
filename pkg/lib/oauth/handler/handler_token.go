@@ -1619,8 +1619,7 @@ func (h *TokenHandler) handleApp2AppRequest(
 		return nil, ErrInvalidRefreshToken
 	}
 
-	// FIXME(DEV-1430): The new scopes should be validated against the new client
-	projectScopes := slice.Filter(rt.Scopes, func(s string) bool { return !oauth.IsResourceScope(s) })
+	projectScopes := oauth.GrantedScopes(client, rt.Scopes, nil)
 
 	originalClient := h.ClientResolver.ResolveClient(ctx, rt.ClientID)
 	if originalClient == nil {
