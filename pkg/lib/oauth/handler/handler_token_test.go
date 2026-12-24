@@ -16,7 +16,9 @@ import (
 	. "github.com/smartystreets/goconvey/convey"
 
 	"github.com/authgear/authgear-server/pkg/api/model"
+	"github.com/authgear/authgear-server/pkg/lib/app2app"
 	"github.com/authgear/authgear-server/pkg/lib/authn/authenticationinfo"
+	"github.com/authgear/authgear-server/pkg/lib/authn/challenge"
 	"github.com/authgear/authgear-server/pkg/lib/config"
 	"github.com/authgear/authgear-server/pkg/lib/oauth"
 	"github.com/authgear/authgear-server/pkg/lib/oauth/handler"
@@ -2005,6 +2007,165 @@ func TestTokenHandler(t *testing.T) {
 				err := json.Unmarshal(resp.Body.Bytes(), &body)
 				So(err, ShouldBeNil)
 				So(body["error"], ShouldEqual, "invalid_request")
+			})
+		})
+
+		Convey("handle app2app request", func() {
+			app2appEnabled := true
+			h.OAuthFeatureConfig.Client = &config.OAuthClientFeatureConfig{
+				App2AppEnabled: &app2appEnabled,
+			}
+
+			deviceKeyJSON := `{"kty":"oct","k":"c2VjcmV0"}`
+			deviceKey, err := jwk.ParseKey([]byte(deviceKeyJSON))
+			So(err, ShouldBeNil)
+
+			originalScopes := []string{
+				oauth.ScopeOpenID,
+				oauth.ScopeProfile,
+				oauth.OfflineAccess,
+				oauth.FullAccessScope,
+				oauth.FullUserInfoScope,
+				oauth.DeviceSSOScope,
+				oauth.PreAuthenticatedURLScope,
+				"read:orders",
+			}
+
+			runApp2AppTest := func(targetClient *config.OAuthClientConfig, expectedScopes []string) {
+				clientResolver.ClientConfigs["app-a"] = &config.OAuthClientConfig{
+					ClientID:                   "app-a",
+					ApplicationType:            config.OAuthClientApplicationTypeNative,
+					App2appEnabled:             true,
+					PreAuthenticatedURLEnabled: true,
+				}
+				clientResolver.ClientConfigs[targetClient.ClientID] = targetClient
+
+				refreshTokenHash := "hash-app-a"
+				offlineGrant := &oauth.OfflineGrant{
+					ID:              "offline-grant-id",
+					Attrs:           *session.NewAttrs("user-id"),
+					InitialClientID: "app-a",
+					RefreshTokens: []oauth.OfflineGrantRefreshToken{{
+						ClientID:         "app-a",
+						Scopes:           originalScopes,
+						InitialTokenHash: refreshTokenHash,
+					}},
+					App2AppDeviceKeyJWKJSON:    deviceKeyJSON,
+					ExpireAtForResolvedSession: time.Date(2020, 02, 01, 1, 0, 0, 0, time.UTC),
+				}
+
+				rateLimiter.EXPECT().Allow(gomock.Any(), gomock.Any()).AnyTimes().Return(nil, nil)
+				tokenService.EXPECT().ParseRefreshToken(gomock.Any(), "refresh-token-a").Return(&oauth.Authorization{}, offlineGrant, refreshTokenHash, nil)
+
+				purpose := challenge.PurposeApp2AppRequest
+				app2appService.EXPECT().ParseTokenUnverified("app2app-jwt").Return(&app2app.Request{
+					Key:       deviceKey,
+					Challenge: "challenge-token",
+				}, nil)
+				challenges.EXPECT().Consume(gomock.Any(), "challenge-token").Return(&purpose, nil)
+				app2appService.EXPECT().ParseToken("app2app-jwt", gomock.Any()).Return(&app2app.Request{
+					Key:       deviceKey,
+					Challenge: "challenge-token",
+				}, nil)
+
+				authz := &oauth.Authorization{
+					ID:       "authz-id",
+					ClientID: targetClient.ClientID,
+					UserID:   "user-id",
+				}
+				authorizations.EXPECT().CheckAndGrant(
+					gomock.Any(),
+					targetClient.ClientID,
+					"user-id",
+					"",
+					expectedScopes,
+				).Return(authz, nil)
+
+				var capturedOpts *handler.CreateCodeGrantOptions
+				codeGrantService.EXPECT().CreateCodeGrant(gomock.Any(), gomock.Any()).DoAndReturn(
+					func(ctx context.Context, opts *handler.CreateCodeGrantOptions) (string, *oauth.CodeGrant, error) {
+						capturedOpts = opts
+						return "app2app-auth-code", &oauth.CodeGrant{}, nil
+					},
+				)
+
+				req, _ := http.NewRequest("POST", "/token", nil)
+				r := protocol.TokenRequest{
+					"grant_type":    []string{oauth.App2AppRequestGrantType},
+					"client_id":     []string{targetClient.ClientID},
+					"redirect_uri":  []string{"https://appb.example.com/callback"},
+					"refresh_token": []string{"refresh-token-a"},
+					"jwt":           []string{"app2app-jwt"},
+				}
+				resp := handle(context.Background(), req, r)
+
+				So(resp.Result().StatusCode, ShouldEqual, 200)
+				var body map[string]any
+				err := json.Unmarshal(resp.Body.Bytes(), &body)
+				So(err, ShouldBeNil)
+				So(body["code"], ShouldEqual, "app2app-auth-code")
+				So(capturedOpts, ShouldNotBeNil)
+				So(capturedOpts.AuthorizationRequest.Scope(), ShouldResemble, expectedScopes)
+			}
+
+			Convey("drops pre-authenticated URL scopes when target native client does not enable them", func() {
+				runApp2AppTest(&config.OAuthClientConfig{
+					ClientID:        "app-b",
+					ApplicationType: config.OAuthClientApplicationTypeNative,
+					RedirectURIs:    []string{"https://appb.example.com/callback"},
+					App2appEnabled:  true,
+				}, []string{
+					oauth.ScopeOpenID,
+					oauth.ScopeProfile,
+					oauth.OfflineAccess,
+					oauth.FullAccessScope,
+					oauth.FullUserInfoScope,
+				})
+			})
+
+			Convey("drops full-access and pre-authenticated URL scopes for confidential target client", func() {
+				runApp2AppTest(&config.OAuthClientConfig{
+					ClientID:        "app-b",
+					ApplicationType: config.OAuthClientApplicationTypeConfidential,
+					RedirectURIs:    []string{"https://appb.example.com/callback"},
+					App2appEnabled:  true,
+				}, []string{
+					oauth.ScopeOpenID,
+					oauth.ScopeProfile,
+					oauth.OfflineAccess,
+					oauth.FullUserInfoScope,
+				})
+			})
+
+			Convey("drops first-party and pre-authenticated URL scopes for third-party target client", func() {
+				runApp2AppTest(&config.OAuthClientConfig{
+					ClientID:        "app-b",
+					ApplicationType: config.OAuthClientApplicationTypeThirdPartyApp,
+					RedirectURIs:    []string{"https://appb.example.com/callback"},
+					App2appEnabled:  true,
+				}, []string{
+					oauth.ScopeOpenID,
+					oauth.ScopeProfile,
+					oauth.OfflineAccess,
+				})
+			})
+
+			Convey("keeps all granted project-level scopes when target native client enables pre-authenticated URL", func() {
+				runApp2AppTest(&config.OAuthClientConfig{
+					ClientID:                   "app-b",
+					ApplicationType:            config.OAuthClientApplicationTypeNative,
+					RedirectURIs:               []string{"https://appb.example.com/callback"},
+					App2appEnabled:             true,
+					PreAuthenticatedURLEnabled: true,
+				}, []string{
+					oauth.ScopeOpenID,
+					oauth.ScopeProfile,
+					oauth.OfflineAccess,
+					oauth.FullAccessScope,
+					oauth.FullUserInfoScope,
+					oauth.DeviceSSOScope,
+					oauth.PreAuthenticatedURLScope,
+				})
 			})
 		})
 	})
