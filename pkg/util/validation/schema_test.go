@@ -2,8 +2,12 @@ package validation_test
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"io"
 	"strings"
 	"testing"
+	"testing/iotest"
 
 	. "github.com/smartystreets/goconvey/convey"
 
@@ -178,5 +182,71 @@ func TestSchemaValidate(t *testing.T) {
 			},
 		})
 
+	})
+}
+
+func TestSchemaValidatorParse(t *testing.T) {
+	ctx := context.Background()
+	Convey("Parse", t, func() {
+		schema := validation.NewSimpleSchema(`{
+			"type": "object",
+			"properties": {
+				"a": { "type": "string" }
+			}
+		}`)
+
+		type T struct {
+			A string `json:"a"`
+		}
+
+		test := func(input string, expectedOffset int64) {
+			var value T
+			err := schema.Validator().Parse(ctx, strings.NewReader(input), &value)
+
+			var syntaxError *json.SyntaxError
+			So(errors.As(err, &syntaxError), ShouldBeTrue)
+			So(syntaxError.Error(), ShouldEqual, "unexpected end of JSON input")
+			So(syntaxError.Offset, ShouldEqual, expectedOffset)
+			So(value, ShouldResemble, T{})
+		}
+
+		Convey("return *json.SyntaxError on empty input", func() {
+			test(``, 0)
+		})
+
+		Convey("return *json.SyntaxError on truncated input", func() {
+			test(`{`, 1)
+			test(`{"a"`, 4)
+			test(`{"a":`, 5)
+			test(`{"a":"b`, 7)
+			test(`{"a":"b"`, 8)
+			test(`{"a":"b",`, 9)
+		})
+
+		Convey("return *json.SyntaxError on truncated literal", func() {
+			var value T
+			err := schema.Validator().Parse(ctx, strings.NewReader(`{"a":nul`), &value)
+
+			var syntaxError *json.SyntaxError
+			So(errors.As(err, &syntaxError), ShouldBeTrue)
+		})
+
+		Convey("do not treat a read error as a syntax error", func() {
+			r := io.MultiReader(strings.NewReader(`{"a":`), iotest.ErrReader(io.ErrUnexpectedEOF))
+
+			var value T
+			err := schema.Validator().Parse(ctx, r, &value)
+
+			var syntaxError *json.SyntaxError
+			So(errors.As(err, &syntaxError), ShouldBeFalse)
+			So(errors.Is(err, io.ErrUnexpectedEOF), ShouldBeTrue)
+		})
+
+		Convey("parse complete input", func() {
+			var value T
+			err := schema.Validator().Parse(ctx, strings.NewReader(`{"a":"b"}`), &value)
+			So(err, ShouldBeNil)
+			So(value, ShouldResemble, T{A: "b"})
+		})
 	})
 }

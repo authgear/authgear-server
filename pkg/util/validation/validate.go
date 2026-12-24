@@ -40,6 +40,16 @@ func (v *SchemaValidator) ParseWithMessage(ctx context.Context, r io.Reader, msg
 
 	err = v.ValidateWithMessage(ctx, bytes.NewReader(data), msg)
 	if err != nil {
+		// When the input is truncated, json.NewDecoder.Decode returns io.ErrUnexpectedEOF
+		// while json.Unmarshal returns *json.SyntaxError.
+		// data was read in full, so io.ErrUnexpectedEOF here is not a read error.
+		if errors.Is(err, io.ErrUnexpectedEOF) {
+			var unimportant any
+			if syntaxErr := json.Unmarshal(data, &unimportant); syntaxErr != nil {
+				return fmt.Errorf("%s: %w", msg, syntaxErr)
+			}
+		}
+
 		return err
 	}
 
