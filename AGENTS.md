@@ -229,7 +229,7 @@ Commit only when these pass. If `fmt` rewrites files you did not change, leave t
 
 ### Generated / bookkeeping files
 
-- After line-number changes, run `make update-vettedpositions` (or the equivalent skill) rather than editing `.vettedpositions` by hand.
+- After line-number changes, use the `update-vettedpositions` skill (it ends with `make sort-vettedpositions`) rather than editing `.vettedpositions` by hand.
 - Never edit generated files (`wire_gen.go`, GraphQL codegen output) manually — rerun their generators.
 - The `translation.json` of every language except `en` is generated too: never write or edit it by hand. Add the key to `en/translation.json` and generate the rest, as the `update-translations` skill describes.
 
