@@ -28,10 +28,10 @@
     "lodash": "^4.18.1",
     "esbuild": "^0.28.1",
     "tailwindcss": {
-      "postcss-selector-parser": "^7.1.6"
+      "postcss-selector-parser": "^7.1.8"
     },
     "postcss-nested": {
-      "postcss-selector-parser": "^7.1.6"
+      "postcss-selector-parser": "^7.1.8"
     },
     "@graphql-tools/utils": "^12.0.3",
     "@typescript-eslint/typescript-estree": {
@@ -44,19 +44,19 @@
       "minimatch": "^11.0.10"
     },
     "@joshwooding/vite-plugin-react-docgen-typescript": {
-      "glob": "^14.0.6"
+      "glob": "^14.0.9"
     },
     "@jest/reporters": {
-      "glob": "^14.0.6"
+      "glob": "^14.0.9"
     },
     "jest-config": {
-      "glob": "^14.0.6"
+      "glob": "^14.0.9"
     },
     "jest-runtime": {
-      "glob": "^14.0.6"
+      "glob": "^14.0.9"
     },
     "test-exclude": {
-      "glob": "^14.0.6",
+      "glob": "^14.0.9",
       "minimatch": "^11.0.10"
     }
   },
@@ -122,7 +122,7 @@
     "@sentry/react": "^10.25.0",
     "@tabler/icons": "^1.119.0",
     "@zod/mini": "^4.0.0-beta.0",
-    "axios": "^1.13.2",
+    "axios": "^1.22.0",
     "base64-js": "^1.5.1",
     "bignumber.js": "^9.3.1",
     "chart.js": "^4.5.1",
@@ -137,7 +137,7 @@
     "immer": "^10.2.0",
     "intl-tel-input": "18.5.3",
     "ip-address": "^10.7.4",
-    "js-yaml": "^4.1.1",
+    "js-yaml": "^4.3.3",
     "libphonenumber-js": "^1.12.27",
     "luxon": "^3.7.2",
     "monaco-editor": "0.44.0",
