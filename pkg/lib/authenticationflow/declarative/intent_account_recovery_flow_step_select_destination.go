@@ -12,7 +12,10 @@ import (
 	"github.com/authgear/authgear-server/pkg/lib/config"
 	"github.com/authgear/authgear-server/pkg/lib/infra/mail"
 	"github.com/authgear/authgear-server/pkg/util/phone"
+	"github.com/authgear/authgear-server/pkg/util/slogutil"
 )
+
+var accountRecoveryLogger = slogutil.NewLogger("account-recovery")
 
 func init() {
 	authflow.RegisterIntent(&IntentAccountRecoveryFlowStepSelectDestination{})
@@ -234,17 +237,33 @@ func deriveAccountRecoveryDestinationOptions(
 		}
 	default:
 		// Existing email/phone non-enumerate path. Also covers username + enumerate=true + user not found.
+		targetLoginID := normalizeAccountRecoveryLoginID(ctx, deps, iden.IdentitySpec.LoginID)
 		for _, channel := range allowedChannels {
-			opts := deriveAllowedAccountRecoveryDestinationOptions(channel, iden)
+			opts := deriveAllowedAccountRecoveryDestinationOptions(channel, iden, targetLoginID)
 			options = append(options, opts...)
 		}
 	}
 	return options, nil
 }
 
+// normalizeAccountRecoveryLoginID normalizes what the end-user typed.
+// Login IDs are stored normalized, and the code is looked up by TargetLoginID.
+func normalizeAccountRecoveryLoginID(ctx context.Context, deps *authflow.Dependencies, spec *identity.LoginIDSpec) string {
+	loginID := spec.Value.TrimSpace()
+	normalized, _, err := deps.Identities.Normalize(ctx, spec.Type, loginID)
+	if err != nil {
+		// No user can have this login ID. Carry on so that the flow does not reveal that.
+		logger := accountRecoveryLogger.GetLogger(ctx)
+		logger.WithError(err).Warn(ctx, "failed to normalize login ID")
+		return loginID
+	}
+	return normalized
+}
+
 func deriveAllowedAccountRecoveryDestinationOptions(
 	allowedChannel *config.AccountRecoveryChannel,
 	iden AccountRecoveryIdentity,
+	targetLoginID string,
 ) []*AccountRecoveryDestinationOptionInternal {
 	switch allowedChannel.Channel {
 	case config.AccountRecoveryCodeChannelEmail:
@@ -258,7 +277,7 @@ func deriveAllowedAccountRecoveryDestinationOptions(
 					Channel:           AccountRecoveryChannelEmail,
 					OTPForm:           AccountRecoveryOTPForm(allowedChannel.OTPForm),
 				},
-				TargetLoginID: iden.IdentitySpec.LoginID.Value.TrimSpace(),
+				TargetLoginID: targetLoginID,
 			},
 		}
 	case config.AccountRecoveryCodeChannelSMS:
@@ -272,7 +291,7 @@ func deriveAllowedAccountRecoveryDestinationOptions(
 					Channel:           AccountRecoveryChannelSMS,
 					OTPForm:           AccountRecoveryOTPForm(allowedChannel.OTPForm),
 				},
-				TargetLoginID: iden.IdentitySpec.LoginID.Value.TrimSpace(),
+				TargetLoginID: targetLoginID,
 			},
 		}
 	case config.AccountRecoveryCodeChannelWhatsapp:
@@ -286,7 +305,7 @@ func deriveAllowedAccountRecoveryDestinationOptions(
 					Channel:           AccountRecoveryChannelWhatsapp,
 					OTPForm:           AccountRecoveryOTPForm(allowedChannel.OTPForm),
 				},
-				TargetLoginID: iden.IdentitySpec.LoginID.Value.TrimSpace(),
+				TargetLoginID: targetLoginID,
 			},
 		}
 	}

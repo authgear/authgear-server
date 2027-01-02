@@ -209,6 +209,10 @@ func (c *Coordinator) IdentityListByClaim(ctx context.Context, name string, valu
 	return c.Identities.ListByClaim(ctx, name, value)
 }
 
+func (c *Coordinator) IdentityNormalize(ctx context.Context, typ model.LoginIDKeyType, value string) (normalized string, uniqueKey string, err error) {
+	return c.Identities.Normalize(ctx, typ, value)
+}
+
 func (c *Coordinator) IdentityListRefsByUsers(ctx context.Context, userIDs []string, identityType *model.IdentityType) ([]*model.IdentityRef, error) {
 	return c.Identities.ListRefsByUsers(ctx, userIDs, identityType)
 }

@@ -45,6 +45,7 @@ type IdentityService interface {
 	SearchBySpec(ctx context.Context, spec *identity.Spec) (exactMatch *identity.Info, otherMatches []*identity.Info, err error)
 	ListByClaim(ctx context.Context, name string, value string) ([]*identity.Info, error)
 	ListByUser(ctx context.Context, userID string) ([]*identity.Info, error)
+	Normalize(ctx context.Context, typ model.LoginIDKeyType, value string) (normalized string, uniqueKey string, err error)
 	CheckDuplicatedByUniqueKey(ctx context.Context, info *identity.Info) (*identity.Info, error)
 	Create(ctx context.Context, is *identity.Info) error
 	Update(ctx context.Context, oldIs *identity.Info, newIs *identity.Info) error
