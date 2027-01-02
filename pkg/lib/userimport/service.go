@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"slices"
 
 	"github.com/authgear/authgear-server/pkg/api/apierrors"
 	"github.com/authgear/authgear-server/pkg/api/model"
 	"github.com/authgear/authgear-server/pkg/lib/authn/attrs"
 	"github.com/authgear/authgear-server/pkg/lib/authn/authenticator"
 	"github.com/authgear/authgear-server/pkg/lib/authn/identity"
+	"github.com/authgear/authgear-server/pkg/lib/authn/identity/loginid"
 	"github.com/authgear/authgear-server/pkg/lib/authn/stdattrs"
 	"github.com/authgear/authgear-server/pkg/lib/authn/user"
 	"github.com/authgear/authgear-server/pkg/lib/config"
@@ -209,6 +211,17 @@ func (s *UserImportService) importRecordInConn(
 	}
 }
 
+// normalizeLoginID returns value as is when it cannot be normalized.
+// Creating the login ID is what reports an invalid value to the api caller.
+func (s *UserImportService) normalizeLoginID(typ model.LoginIDKeyType, value string) string {
+	factory := loginid.NormalizerFactory{Config: s.LoginIDConfig}
+	normalized, err := factory.NormalizerWithLoginIDType(typ).Normalize(stringutil.NewUserInputString(value).TrimSpace())
+	if err != nil {
+		return value
+	}
+	return normalized
+}
+
 func (s *UserImportService) importRecordInTxn(ctx context.Context, detail *Detail, options *Options, rawMessage json.RawMessage) (record Record, err error) {
 	err = options.RecordSchema().Validator().ParseJSONRawMessage(ctx, rawMessage, &record)
 	if err != nil {
@@ -217,22 +230,31 @@ func (s *UserImportService) importRecordInTxn(ctx context.Context, detail *Detai
 		return
 	}
 
-	var infos []*identity.Info
-	switch options.Identifier {
-	case IdentifierEmail:
-		emailPtr, _ := record.Email()
-		infos, err = s.Identities.ListByClaim(ctx, IdentifierEmail, *emailPtr)
-	case IdentifierPhoneNumber:
-		phoneNumberPtr, _ := record.PhoneNumber()
-		infos, err = s.Identities.ListByClaim(ctx, IdentifierPhoneNumber, *phoneNumberPtr)
-	case IdentifierPreferredUsername:
-		preferredUsernamePtr, _ := record.PreferredUsername()
-		infos, err = s.Identities.ListByClaim(ctx, IdentifierPreferredUsername, *preferredUsernamePtr)
-	default:
+	typ, ok := model.GetClaimLoginIDKeyType(model.ClaimName(options.Identifier))
+	if !ok {
 		err = fmt.Errorf("unknown identifier: %v", options.Identifier)
+		return
 	}
+	value, _ := mapGetNonNull[Record, string](record, options.Identifier)
+	normalized := s.normalizeLoginID(typ, value)
+	infos, err := s.Identities.ListByClaim(ctx, options.Identifier, normalized)
 	if err != nil {
 		return
+	}
+
+	// OAuth and LDAP preserve preferred_username as supplied by the provider.
+	if typ == model.LoginIDKeyTypeUsername && value != normalized {
+		exact, err := s.Identities.ListByClaim(ctx, options.Identifier, value)
+		if err != nil {
+			return record, err
+		}
+		for _, info := range infos {
+			sameUser := slices.ContainsFunc(exact, func(e *identity.Info) bool { return e.UserID == info.UserID })
+			if info.Type == model.IdentityTypeLoginID && !sameUser {
+				exact = append(exact, info)
+			}
+		}
+		infos = exact
 	}
 
 	switch len(infos) {
@@ -1084,11 +1106,12 @@ func (s *UserImportService) upsertEmailVerifiedInTxn(ctx context.Context, detail
 				Message: "email_verified has no effect when email = null.",
 			})
 		} else {
+			normalized := s.normalizeLoginID(model.LoginIDKeyTypeEmail, *emailPtr)
 			var c *claim
 			for _, info := range infos {
 				if info.Type == model.IdentityTypeLoginID && info.LoginID.LoginIDType == model.LoginIDKeyTypeEmail && info.LoginID.LoginIDKey == string(model.LoginIDKeyTypeEmail) {
 					claims := info.AllStandardClaims()
-					if email, ok := claims["email"].(string); ok && email == *emailPtr {
+					if email, ok := claims["email"].(string); ok && email == normalized {
 						c = &claim{
 							Name:  "email",
 							Value: email,
@@ -1120,11 +1143,12 @@ func (s *UserImportService) upsertPhoneNumberVerifiedInTxn(ctx context.Context, 
 				Message: "phone_number_verified has no effect when phone_number = null.",
 			})
 		} else {
+			normalized := s.normalizeLoginID(model.LoginIDKeyTypePhone, *phoneNumberPtr)
 			var c *claim
 			for _, info := range infos {
 				if info.Type == model.IdentityTypeLoginID && info.LoginID.LoginIDType == model.LoginIDKeyTypePhone && info.LoginID.LoginIDKey == string(model.LoginIDKeyTypePhone) {
 					claims := info.AllStandardClaims()
-					if phoneNumber, ok := claims["phone_number"].(string); ok && phoneNumber == *phoneNumberPtr {
+					if phoneNumber, ok := claims["phone_number"].(string); ok && phoneNumber == normalized {
 						c = &claim{
 							Name:  "phone_number",
 							Value: phoneNumber,
