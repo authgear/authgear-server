@@ -13,16 +13,6 @@ import (
 	"github.com/iawaknahc/jsonschema/pkg/jsonschema"
 )
 
-var errJSONSyntaxErrorOfEmptyInput error
-
-func init() {
-	var unimportant any
-	// errJSONSyntaxErrorOfEmptyInput is a *json.SyntaxError with msg set.
-	// We have to do this because *json.SyntaxError.msg is private,
-	// we cannot initialize msg.
-	errJSONSyntaxErrorOfEmptyInput = json.Unmarshal(nil, &unimportant)
-}
-
 type SchemaValidator struct {
 	Schema    *jsonschema.Collection
 	Reference string
@@ -72,16 +62,20 @@ func (v *SchemaValidator) Validate(ctx context.Context, r io.Reader) error {
 }
 
 func (v *SchemaValidator) ValidateWithMessage(ctx context.Context, r io.Reader, msg string) error {
-	node, err := v.Schema.Apply(ctx, v.Reference, r)
+	var input bytes.Buffer
+	node, err := v.Schema.Apply(ctx, v.Reference, io.TeeReader(r, &input))
 	if err != nil {
 		// It is observed that json.NewDecoder.Decode and json.Unmarshal
-		// returns different error with the input is empty.
+		// returns different error with the input is empty or truncated.
 		// json.Unmarshal returns *json.SyntaxError while
-		// json.NewDecoder.Decode returns io.EOF
+		// json.NewDecoder.Decode returns io.EOF or io.ErrUnexpectedEOF
 		// https://go.dev/play/p/WHEtDYzJKTo
-		// So we convert the io.EOF here.
-		if errors.Is(err, io.EOF) {
-			return errJSONSyntaxErrorOfEmptyInput
+		// So we take the error from json.Unmarshal here.
+		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+			var unimportant any
+			if syntaxErr := json.Unmarshal(input.Bytes(), &unimportant); syntaxErr != nil {
+				return syntaxErr
+			}
 		}
 
 		return fmt.Errorf("%s: %w", msg, err)
