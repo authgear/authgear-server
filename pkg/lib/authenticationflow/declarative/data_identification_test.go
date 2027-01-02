@@ -80,6 +80,9 @@ func (s *fakeIdentityServiceForSelectAccount) ListByClaim(ctx context.Context, n
 func (s *fakeIdentityServiceForSelectAccount) ListByUser(ctx context.Context, userID string) ([]*identity.Info, error) {
 	return s.identitiesByUser[userID], nil
 }
+func (s *fakeIdentityServiceForSelectAccount) Normalize(ctx context.Context, typ model.LoginIDKeyType, value string) (string, string, error) {
+	panic("not implemented")
+}
 func (s *fakeIdentityServiceForSelectAccount) CheckDuplicatedByUniqueKey(ctx context.Context, info *identity.Info) (*identity.Info, error) {
 	panic("not implemented")
 }

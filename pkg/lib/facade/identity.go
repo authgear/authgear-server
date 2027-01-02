@@ -31,6 +31,10 @@ func (i IdentityFacade) ListByClaim(ctx context.Context, name string, value stri
 	return i.Coordinator.IdentityListByClaim(ctx, name, value)
 }
 
+func (i IdentityFacade) Normalize(ctx context.Context, typ apimodel.LoginIDKeyType, value string) (normalized string, uniqueKey string, err error) {
+	return i.Coordinator.IdentityNormalize(ctx, typ, value)
+}
+
 func (i IdentityFacade) ListRefsByUsers(ctx context.Context, userIDs []string, identityType *apimodel.IdentityType) ([]*apimodel.IdentityRef, error) {
 	return i.Coordinator.IdentityListRefsByUsers(ctx, userIDs, identityType)
 }
